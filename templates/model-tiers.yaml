@@ -1,41 +1,57 @@
-# 模型路由档位定义
-# 主代理在 Brief 阶段读这个文件决定 dispatch 子代理时用哪个模型
+# 模型路由档位定义（auto-dev 0.5+）
+# 主代理在 Brief 阶段读这个文件决定 dispatch 子代理时用哪个模型 + effort 档位
+#
+# Effort 档位（subagent frontmatter 标准字段）：
+#   - low / medium / high / xhigh / max
+#   - Sonnet 只支持 low/medium/high；Opus 支持全部 5 档；Haiku 支持 low/medium/high
+#
+# 9 个 agent（0.5 起合并 后端/前端/单测 → 全栈实现）
 
 modes:
   quality:
-    description: 全 Opus，最高质量，约 100% 基线成本
+    description: 全 Opus + max effort，最高质量，约 100% 基线成本
     routing:
       "*": opus
+    effort:
+      "*": max
 
   balanced:
-    description: 推荐模式，决策点 Opus，实现 Sonnet，杂事 Haiku，约 30% 成本
+    description: 推荐模式 — 决策/实现 Opus，扫描/收尾 Sonnet；effort 按任务复杂度分级
     routing:
       需求分析师: opus
       架构师: opus
+      全栈实现: opus
+      E2E工程师: opus
       调试工程师: opus
       安全审计员: opus
-      后端实现: sonnet
-      前端实现: sonnet
-      单测工程师: sonnet
-      E2E工程师: sonnet
-      拓扑探测: haiku
-      工作树管理: haiku
-      交付经理: haiku
+      拓扑探测: sonnet
+      工作树管理: sonnet
+      交付经理: sonnet
+    effort:
+      架构师: max         # 一次定型，错了全盘崩
+      调试工程师: max     # 跨栈根因定位
+      安全审计员: max     # 漏一个就是事故
+      需求分析师: xhigh   # 不确定项识别要深
+      全栈实现: xhigh     # Phase 内端到端决策
+      E2E工程师: high     # 按契约写测试
+      交付经理: medium    # 收尾汇总
+      拓扑探测: low       # 文件扫描
+      工作树管理: low     # git 操作
 
   economy:
-    description: 极致省钱，约 10% 成本（注意：安全审计降级会增加漏报）
+    description: 全 Sonnet（决策点保留 high，其他 medium），约 30% 成本（安全审计降级会增加漏报）
     routing:
-      需求分析师: sonnet
-      架构师: sonnet
-      调试工程师: sonnet
-      安全审计员: sonnet
-      后端实现: haiku
-      前端实现: haiku
-      单测工程师: haiku
-      E2E工程师: haiku
-      拓扑探测: haiku
-      工作树管理: haiku
-      交付经理: haiku
+      "*": sonnet
+    effort:
+      架构师: high
+      调试工程师: high
+      安全审计员: high
+      需求分析师: high
+      全栈实现: medium
+      E2E工程师: medium
+      交付经理: low
+      拓扑探测: low
+      工作树管理: low
 
 # 实际模型 ID 映射（不同 Claude 版本时调整）
 model_ids:
@@ -43,5 +59,5 @@ model_ids:
   sonnet: claude-sonnet-4-6
   haiku: claude-haiku-4-5
 
-# 用户自定义覆盖（项目根 .auto-dev/routing.local.yaml 优先）
+# 默认模式（用户在 Brief 阶段会被询问；不回复则用此默认）
 default_mode: balanced

@@ -1,10 +1,10 @@
 # auto-dev
 
-> 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 安全审计 + PR
+> 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 视觉验证 + 安全审计 + PR
+>
+> 当前版本：**0.5.2** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
-
-CLI 方式（推荐）：
 
 ```bash
 claude plugin marketplace add ~/.claude/plugins/local/auto-dev
@@ -18,76 +18,129 @@ claude plugin install auto-dev@auto-dev
 /plugin install auto-dev@auto-dev
 ```
 
-## 快速开始
+后续升级：
 
 ```bash
-# 1. 进入你的项目根目录
-cd /path/to/your-project
-
-# 2. 一键初始化（建目录 + 复制模板 + 配 hooks + 探测 repo）
-/auto-dev:init
-
-# 3. 检查 docs/02-计划/仓库拓扑.yaml 内容是否对，把需求和原型放好
-#    - 需求文档 → docs/00-需求/
-#    - 原型图   → docs/03-原型/
-
-# 4. 启动 harness
-/auto-dev:auto-dev "实现登录页面，需求见 docs/00-需求/login.md，原型在 docs/03-原型/login.png"
+claude plugin update auto-dev@auto-dev
 ```
 
-## 6 个 slash 命令
+## 快速开始（5 步）
+
+```bash
+# 1. 进入你的项目根
+cd /path/to/your-project
+
+# 2. 一键初始化（建中文目录骨架 + 自动归档已有素材 + 配 hooks + 探测 repo）
+/auto-dev:init
+
+# 3. （可选）init 已经把根目录里的素材归位；如还没放，按提示扔进 docs/00-需求/、docs/03-原型/
+
+# 4. 启动 harness（balanced 模式默认）
+/auto-dev:auto-dev "实现登录页面，需求见 docs/00-需求/原始需求.md，原型在 docs/03-原型/"
+
+# 5. Brief 阶段对齐后回 confirm，Run 阶段不打扰你跑完
+```
+
+## 6 个 Slash 命令
 
 | 命令 | 用途 |
 |---|---|
-| `/auto-dev:init` | 项目初始化（建目录、配模板、探测 repo） |
+| `/auto-dev:init` | 项目初始化（建中文目录骨架 + 智能素材归档 + 探测 repo） |
 | `/auto-dev:auto-dev <需求>` | 端到端跑全流程（Brief → Run → 交付） |
-| `/auto-dev:brief <需求>` | 只对齐，不实现 |
-| `/auto-dev:run` | 已 brief 完跑实现 |
+| `/auto-dev:brief <需求>` | 只对齐，不实现；末尾自动生成精简项目级 CLAUDE.md |
+| `/auto-dev:run` | 已 Brief 完跑实现 |
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
-| `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
+| `/auto-dev:cleanup` | 清理临时产物，保留代码和文档 |
 
-## 11 个子代理
+## 9 个 Sub-agent
 
-| Agent | 默认模型 | 角色 |
-|---|---|---|
-| 需求分析师 | Opus | 读需求+原型，产 PRD |
-| 架构师 | Opus | 数据库+API+阶段切片 |
-| 拓扑探测 | Haiku | 扫 repo 结构 |
-| 工作树管理 | Haiku | git worktree 编排 |
-| 后端实现 | Sonnet | Spring Boot/Node 等 |
-| 前端实现 | Sonnet | Vue3/React 等 |
-| 单测工程师 | Sonnet | TDD 红测试 |
-| E2E工程师 | Sonnet | Playwright 全套件 |
-| 调试工程师 | Opus | 失败回流修复 |
-| 安全审计员 | Opus | OWASP Top 10 扫描 |
-| 交付经理 | Haiku | 汇总+commit+PR |
+| Agent | 模型 | Effort | 角色 |
+|---|---|---|---|
+| 需求分析师 | Opus | xhigh | 读需求+原型，产 PRD/不确定项/词表 |
+| 架构师 | Opus | max | 数据库+API+阶段切片+技术决策 |
+| 拓扑探测 | Sonnet | low | 扫 repo 结构 |
+| 工作树管理 | Sonnet | low | git worktree 编排 |
+| **全栈实现** ⭐ | Opus | xhigh | 一个 Phase 一次端到端：先勘探→后端+单测→前端→视觉验证→联调 |
+| E2E工程师 | Opus | high | Playwright 全套件 |
+| 调试工程师 | Opus | max | 测试/构建/视觉失败回流定位+修复 |
+| 安全审计员 | Opus | max | OWASP Top 10 全代码扫 |
+| 交付经理 | Sonnet | medium | 汇总+commit+(可选)PR |
 
-## 核心概念
+> 0.5 起把旧版「后端实现 || 前端实现 || 单测工程师」三 agent 并行合并为「全栈实现」单 agent — 见 [CLAUDE.md "历史教训" 一节](./CLAUDE.md#历史教训为什么合并到全栈实现单-agent)。
 
-详见 [CLAUDE.md](./CLAUDE.md)。
+## 8 个 Skill
 
-## 目录结构
+| Skill | 主要消费方 |
+|---|---|
+| **先勘探** ⭐ | 全栈实现 Step 0：grep 既有规范，输出 RECON.md |
+| **视觉验证** ⭐ | 全栈实现 Step 2.5：preview 截图对比原型 |
+| **素材归档** ⭐ | init Step 3.5：扫描杂乱素材自动归到 `docs/<阶段>/` |
+| 原型图理解 | 需求分析师 |
+| 上下文预算 | 架构师 |
+| 阻塞分级 | 全栈实现 / 调试工程师 |
+| 多仓协同 | 工作树管理 / 交付经理 |
+| 模型路由 | 主对话 Brief 阶段 |
+
+## 项目目录约定（10 阶段中文 + 英文机房）
 
 ```
-auto-dev/
-├── .claude-plugin/      # plugin 元数据（marketplace/plugin）
-├── CLAUDE.md            # 总览（建议先读）
-├── agents/              # 11 个专业子代理
-├── commands/            # 6 个入口命令
-├── skills/              # 5 个核心技能
-├── hooks/               # 4 个事件钩子
-├── scripts/             # 6 个辅助脚本（agent 调用，非用户入口）
-├── templates/           # docs/02-计划/仓库拓扑.yaml / playwright.config / model-tiers
-├── mcp-configs/         # MCP 服务配置模板（postgres/mysql/filesystem）
-├── output-styles/       # 中文专家输出风格
-└── docs/                # 流程图、工件契约
+项目根/
+├── backend/  front/             # 业务代码（不动）
+├── docs/                        # 中文 — 项目交付物
+│   ├── 00-需求/   01-设计/   02-计划/   03-原型/
+│   ├── 04-测试/  (E2E用例/E2E报告/视觉对比)
+│   ├── 05-交付/   06-质量与安全/
+│   ├── 07-沟通管理/  08-验收与上线/  09-项目收尾/
+├── .auto-dev/                   # 英文 — 机房内部，可整删
+│   ├── state/  logs/  worktrees/  e2e/  artifacts/
+└── .claude/                     # Claude Code 项目配置
 ```
 
 ## 设计理念
 
 1. **两段式**：Brief 对齐 → Run 不打扰
 2. **阻塞分级**：L0 才停，L1/L2 写清单继续
-3. **模型路由**：三档预设按性价比分配（quality / balanced / economy）
-4. **多仓并行**：worktree 隔离 + OpenAPI 契约协调
-5. **可观测**：自动 commit、进度追踪、artifacts 归档
-6. **纯 slash 体验**：用户只用 `/auto-dev:*`，shell 脚本只供 agent 内部调用
+3. **单 agent 端到端**：一个 Phase 一次写完前后端 + 单测，避免跨 agent 信息丢失
+4. **强制先勘探**：写代码前必须 grep 项目既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n）
+5. **强制视觉验证**：前端 commit 前必须 preview 截图对比原型，对齐度 < 80% 不许 commit
+6. **中英分工**：`docs/` 中文（交付物） + `.auto-dev/` 英文（机房）
+7. **多仓并行**：worktree 隔离 + OpenAPI 契约协调
+8. **可观测**：自动 commit、进度追踪、artifacts 归档
+9. **模型 Effort 分级**：按任务复杂度分配 max/xhigh/high/medium/low，不一刀切
+
+## 目录结构（插件源码）
+
+```
+auto-dev/
+├── .claude-plugin/      # marketplace.json / plugin.json
+├── CLAUDE.md            # 总览（建议先读）
+├── README.md            # 本文档
+├── agents/              # 9 个 sub-agent
+├── commands/            # 6 个入口命令
+├── skills/              # 8 个 skill
+├── hooks/               # 4 个事件钩子
+├── scripts/             # 辅助脚本（含 migrate-to-v0.5.sh 升级工具）
+├── templates/           # playwright.config / model-tiers / .gitignore.append / settings.json
+├── output-styles/       # 中文专家输出风格
+└── docs/                # 流程图、工件契约
+```
+
+## 版本历史
+
+| 版本 | 主要改动 |
+|---|---|
+| **0.5.2** | 新增「素材归档」skill — init 自动归位用户已有素材 |
+| **0.5.1** | `.auto-dev/` 内部子目录回退英文（state/logs/worktrees/artifacts），避免中英混用风险 |
+| **0.5.0** | 10 阶段中文 docs 目录 + 全栈实现单 agent + 视觉验证 + 先勘探 + brief 末尾自动生成精简 CLAUDE.md |
+| **0.4.1** | model 字段去 `[1m]` 后缀 + effort 字段按任务分级 |
+| **0.4.0** | 调试医生 → 调试工程师 命名工程化 |
+| **0.3.x** | 11 agent 三 agent 并行实现（已废止） |
+
+## 升级旧项目
+
+`< 0.5` 的项目要升级到 `0.5+` 的中文目录：
+
+```bash
+bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh"           # dry-run 预览
+bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh" --apply   # 真执行
+```

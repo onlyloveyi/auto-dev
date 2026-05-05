@@ -1,108 +1,136 @@
 # auto-dev 全自动开发 harness
 
-> 用于把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 安全审计 + PR"的一站式编排工程。
+> 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
+>
+> 当前版本：**0.5.2**
 
 ## 核心理念
 
-**两段式执行，前对齐后不打扰：**
+**两段式执行，前对齐后不打扰**：
 
 ```
-Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑完）→ 终态汇报
+Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气跑完）→ 终态汇报
 ```
 
 - **Brief**：拓扑探测、需求理解、技术方案、阶段切片、模型档位选择 — 一次性对齐
-- **Run**：多 agent 并行（worktree 隔离）按计划执行，遇到 L1/L2 问题不停（写 BLOCKERS/DECISIONS 继续），只有 L0 致命才停
-- **终态**：交付经理汇总报告，含 commit 列表、测试报告链接、待跟进清单
+- **Run**：按 Phase 串行 dispatch 全栈实现 agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
+- **终态**：交付经理汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 入口命令
+## 6 个入口命令
 
 | 命令 | 用途 |
 |---|---|
-| `/auto-dev:init` | 项目初始化（建目录、配模板、探测 repo） |
+| `/auto-dev:init` | 项目初始化（建中文目录骨架 + 自动归档已有素材 + 配模板/hooks + 探测 repo） |
 | `/auto-dev:auto-dev <需求或文档路径>` | 端到端跑完 Brief→Run→交付 |
-| `/auto-dev:brief <需求或文档路径>` | 只跑 Brief，产出对齐文档 |
+| `/auto-dev:brief <需求或文档路径>` | 只跑 Brief，产出对齐文档；末尾自动生成精简项目级 CLAUDE.md |
 | `/auto-dev:run` | 已 Brief 完，单独执行 Run |
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
 | `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
 
-## 架构总览
+## 9 个 Agent 架构（0.5 起合并）
 
 ```
-主代理 (Opus 4.7 1M)
+主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
-  │    ├─ 需求分析师  (Opus)  ← 读 PRD/原型图，输出理解+不确定项
-  │    ├─ 拓扑探测    (Haiku) ← 扫描 repo 结构
-  │    ├─ 架构师      (Opus)  ← 数据库+API设计+阶段切片
-  │    └─ 等用户确认 ✋
+  │    ├─ 拓扑探测     sonnet/low      ← 扫 repo 结构
+  │    ├─ 需求分析师   opus/xhigh      ← 读 PRD/原型，识别不确定项
+  │    ├─ 架构师       opus/max        ← 数据库+API+阶段切片+技术决策
+  │    └─ ⛳ 等用户 confirm
   │
-  └─ Run 阶段（并行 dispatch）
+  └─ Run 阶段（按 Phase 串行）
        │
-       ├─ 工作树管理  (Haiku) ← 建 worktree
+       ├─ 工作树管理   sonnet/low      ← 建 git worktree
        │
-       ├─ ┌─ 后端实现  (Sonnet) ─┐
-       │  ├─ 前端实现  (Sonnet) ─┤  并行
-       │  └─ 单测工程师 (Sonnet) ─┘
+       ├─ 全栈实现 ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端
+       │       │   （内含强制 Step 0 先勘探 + Step 2.5 视觉验证）
+       │       │
+       │       └─ 调试工程师 opus/max  ← 测试/构建/视觉失败时回流
        │
-       ├─ E2E工程师   (Sonnet)  ← 等所有实现完成
+       ├─ E2E工程师    opus/high       ← Playwright 全套件
        │
-       ├─ 调试工程师    (Opus)    ← 测试失败回流
+       ├─ 安全审计员   opus/max        ← OWASP Top 10 全代码扫
        │
-       ├─ 安全审计员  (Opus)    ← 全代码扫一遍
-       │
-       └─ 交付经理    (Haiku)   ← 汇总+commit+(可选)PR
+       └─ 交付经理     sonnet/medium   ← 汇总+commit+(可选)PR
 ```
 
-## 项目目录约定
+### 历史教训：为什么合并到「全栈实现」单 agent
 
-每个使用 harness 的项目根目录应有：
+旧版（≤ 0.3）把 Phase 切成"后端实现 || 前端实现 || 单测工程师"3 个 agent 并行，结果：
+- 跨 agent 信息丢失，前后端字段对不上
+- 三个 agent 各自踩重复的坑（DB 方言、命名风格、UI 细节）
+- 单测工程师写的红测试与实现路径不一致就废了
+- UI 跑偏原型没人发现
+
+0.5 合并为单 agent 端到端：**像人类工程师一样思考，前后端互相印证**。
+
+## 8 个 Skill（agent 调用，可独立调用）
+
+| Skill | 主要消费方 | 何时用 |
+|---|---|---|
+| **先勘探** ⭐ | 全栈实现 Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n），输出 RECON.md，**强制** |
+| **视觉验证** ⭐ | 全栈实现 Step 2.5 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
+| **素材归档** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
+| **原型图理解** | 需求分析师 | 把 PNG/Figma 转成组件级规格 |
+| **上下文预算** | 架构师 | 估算总 token，决定 Phase 切片粒度 |
+| **阻塞分级** | 全栈实现 / 调试工程师 | L0/L1/L2 分级处理 |
+| **多仓协同** | 工作树管理 / 交付经理 | repos.yaml 拓扑下的 worktree + OpenAPI 契约协调 |
+| **模型路由** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
+
+## 项目目录约定（10 阶段中文 + 英文机房）
 
 ```
 <项目根>/
-├── docs/02-计划/仓库拓扑.yaml              # 多仓声明（从 templates/ 复制）
-├── docs/
-│   ├── spec/               # PRD、需求文档
-│   └── prototypes/         # 原型图（PNG/Figma 导出 JSON）
-├── shared/
-│   └── openapi.yaml        # 跨仓 API 契约
-├── .worktrees/             # Run 阶段自动建（自动清理）
-├── docs/05-交付/进度日志.md            # 进度追踪（hook 自动写）
-├── docs/05-交付/阻塞登记.md             # L1 阻塞项（Run 阶段自动写）
-├── docs/05-交付/实施决策.md            # L2 默认决策（Run 阶段自动写）
-└── .auto-dev/artifacts/
-    ├── unit/               # 单测报告+覆盖率
-    └── e2e/                # Playwright trace+截图+视频
+├── backend/                       # 业务代码（不动）
+├── front/                         # 业务代码（不动）
+├── docs/                          # 中文 — 项目交付物（给人看）
+│   ├── 00-需求/                  ← 需求分析师 + 用户
+│   │   ├── 原始需求.md
+│   │   ├── 产品需求文档.md
+│   │   ├── 不确定项.md
+│   │   └── 领域词表.md
+│   ├── 01-设计/                  ← 架构师
+│   │   ├── 数据库设计.md
+│   │   ├── API契约.yaml          # 跨仓 single source of truth
+│   │   └── 技术决策.md
+│   ├── 02-计划/                  ← 架构师 + 拓扑探测
+│   │   ├── 阶段切片.md
+│   │   ├── 风险登记.md
+│   │   └── 仓库拓扑.yaml
+│   ├── 03-原型/                  ← 用户提供（init 自动归档）
+│   ├── 04-测试/
+│   │   ├── E2E用例/              ← E2E 工程师
+│   │   ├── E2E报告/              ← Playwright 输出
+│   │   └── 视觉对比/             ← 视觉验证 skill
+│   ├── 05-交付/                  ← 全栈实现 + 交付经理
+│   │   ├── 阻塞登记.md
+│   │   ├── 实施决策.md
+│   │   ├── 进度日志.md           # progress-tracker hook 写
+│   │   └── 交付报告.md
+│   ├── 06-质量与安全/             ← 安全审计员
+│   │   └── 安全审计.md
+│   ├── 07-沟通管理/               ← 用户为主
+│   │   ├── 会议纪要/
+│   │   ├── 临时材料/
+│   │   └── 现场照片/
+│   ├── 08-验收与上线/             ← 用户为主（业务签字）
+│   └── 09-项目收尾/               ← 用户为主（维护合同）
+├── .auto-dev/                     # 英文 — harness 机房（给程序看，可整删）
+│   ├── state/                    # RUNNING 锁、current-task
+│   ├── logs/                     # 各 agent 输出日志
+│   ├── worktrees/                # manifest.json 等指针
+│   ├── e2e/                      # Playwright runtime（package.json + node_modules）
+│   └── artifacts/
+│       ├── e2e/                  # 过程截图、trace
+│       └── unit/                 # 单测报告
+└── .claude/                       # Claude Code 项目级配置（hooks/permissions）
 ```
 
-## Agent 调用方式 — 4 种用法
+**中英分工原则**（0.5.1 起）：
+- `docs/` 中文：项目交付物，给 PM/业务/客户看
+- `.auto-dev/` 英文：机房内部，给脚本/AI/CI 用，避免中英混用导致的 locale/路径处理坑
 
-### ① 显式调用单个 agent
-```
-让 ecc:planner 帮我做规划
-```
-→ 主代理用 Agent 工具派给 planner，等结果返回。
-
-### ② 自动分派
-```
-这段代码安全吗？
-```
-→ 主代理读所有 agent 的 description，自动选 security-reviewer。
-
-### ③ ⭐ 并行 dispatch（关键技术点）
-```
-请同时让 后端实现 跑 A，前端实现 跑 B，单测工程师 跑 C
-```
-→ 主代理在**一个 message 里**发 3 个 Agent tool call → 3 个独立 session 同时跑。
-
-**判断标准**：任务之间无依赖才能并行。我们的 Run 阶段后端/前端/单测就是天然并行。
-
-### ④ command 内编排
-```
-/auto-dev:run
-```
-→ command 文本里写"调度 @后端实现 @前端实现 并行" → 主代理执行 command 时按指令派。
-
-## 阻塞分级（Run 阶段不打扰你的关键）
+## 阻塞分级（Run 阶段不打扰用户的关键）
 
 | 等级 | 例子 | 处理 |
 |---|---|---|
@@ -110,27 +138,17 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 | **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `docs/05-交付/阻塞登记.md` |
 | **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `docs/05-交付/实施决策.md` |
 
-## 模型路由（三档预设）
+## 模型路由 + Effort 分级
 
-| 模式 | 路由策略 | 估算成本 |
+3 档预设见 `templates/model-tiers.yaml`。每个 agent 的 `effort` 字段（low/medium/high/xhigh/max）会**覆盖**主对话的 session effort。
+
+| 模式 | 特点 | 估算成本 |
 |---|---|---|
-| `quality` | 全 Opus | 100% 基线 |
-| `balanced` ⭐默认 | 决策点 Opus，实现 Sonnet，杂事 Haiku | ~30% |
-| `economy` | 决策点 Sonnet，其他 Haiku | ~10% |
+| `quality` | 全 Opus + max effort | 100% 基线 |
+| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配 | ~40% |
+| `economy` | 全 Sonnet，effort 适当下调 | ~15% |
 
-详见 `templates/model-tiers.yaml`。
-
-## 上下文切片阈值
-
-按当前模型动态判断（留 30% 余量给输出）：
-
-| 模型 | 总窗口 | 切片阈值 |
-|---|---|---|
-| Opus 4.7 (1M) | 1,000,000 | ~700K |
-| Opus 4.7 / Sonnet 4.6 | 200,000 | ~140K |
-| Haiku 4.5 | 200,000 | ~140K |
-
-详见 `skills/上下文预算/SKILL.md`。
+**为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
 
 ## Git 自动化策略
 
@@ -139,11 +157,41 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 | 建分支 `feat/<task>` | ✅ 自动 | Run 阶段开始时 |
 | `git add` + `git commit` | ✅ 自动 | 每个子阶段完成后，conventional commit |
 | `git push` | ❌ 需授权 | Brief 阶段勾 `--auto-push` 才开 |
-| `gh pr create` | ❌ 需授权 | 同上 |
+| `gh pr create` | ❌ 需授权 | 同上 `--auto-pr` |
 | `gh pr merge` | ❌ **永远不自动** | 必须人工 |
 
 ## 多仓 + worktree
 
-`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段为每个 repo 建 worktree 并行 dispatch，OpenAPI 契约协调跨仓接口对齐。
+`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段为每个 repo 建 worktree，`docs/01-设计/API契约.yaml` 协调跨仓接口对齐。
 
 详见 `skills/多仓协同/SKILL.md`。
+
+## 0.5 关键设计决策（吸取的教训）
+
+| 决策 | 起因 | 解决 |
+|---|---|---|
+| 合并「后端/前端/单测」→「全栈实现」 | 三 agent 并行信息丢失，前后端不一致 | Phase 内单 agent 端到端 |
+| 强制 Step 0「先勘探」 | 之前 agent 用 MySQL 语法写 PostgreSQL 项目 | 写代码前 grep 7 大维度生成 RECON.md |
+| 强制 Step 2.5「视觉验证」 | 前端做出来的页面与原型相差很远，没人发现 | preview 截图 + 多模态对比，对齐度 < 80% 不许 commit |
+| docs/ 中文 + .auto-dev/ 英文 | 全英文项目交付物 PM 看不懂；全中文机房又有 locale 风险 | 分而治之 |
+| init 加「素材归档」 | 用户开新项目时已有杂乱素材（需求初稿/原型/手册），init 只建空骨架不够友好 | 自动扫顶层 + 规则匹配 + 多模态兜底 + 用户 confirm |
+| 移除 `effort: max` 一刀切 | 浪费成本 + 实际上简单任务不需要 max | 按 agent 任务复杂度分配 max/xhigh/high/medium/low |
+
+## Hook 列表（项目级 .claude/settings.json 启用）
+
+| Hook | 触发 | 作用 |
+|---|---|---|
+| `progress-tracker.sh` | SessionStart/Stop, Phase begin/end | 写 `docs/05-交付/进度日志.md` |
+| `auto-commit.sh` | PostToolUse (Edit/Write) | 每个子阶段完成自动 conventional commit |
+| `security-pretool.sh` | PreToolUse (Bash) | 拦截 `rm -rf /`、`curl|sh` 等高危命令 |
+| `format-postedit.sh` | PostToolUse (Edit) | 按文件类型自动 prettier/gofmt/black |
+
+## 一次性迁移脚本
+
+旧项目（≤ 0.4）升级到 0.5 的中文目录：
+
+```bash
+# 在项目根跑：
+bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh"           # dry-run 预览
+bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh" --apply   # 真执行
+```
