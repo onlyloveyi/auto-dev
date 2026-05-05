@@ -23,14 +23,30 @@ echo "========================================"
 echo ""
 
 # ============ 函数：移动文件（保留父目录结构） ============
+# 修正 v0.5 dry-run bug：dst 是空目录时不再跳过，而是把 src 内容搬入
 mv_path() {
   local src="$1"
   local dst="$2"
   if [ ! -e "$src" ]; then
     return 0  # 源不存在，跳过
   fi
+  # dst 已存在时分两种情况：
   if [ -e "$dst" ]; then
-    echo "  ⏭  $dst 已存在，跳过 $src"
+    # 1) dst 是空目录 + src 也是目录 → 把 src 内容搬入并删 src
+    if [ -d "$dst" ] && [ -z "$(ls -A "$dst" 2>/dev/null)" ] && [ -d "$src" ]; then
+      if [ "$DRY_RUN" = true ]; then
+        echo "  📦 [dry] $src/* → $dst/  (dst 空目录，搬入内容)"
+      else
+        cp -R "$src"/* "$dst"/ 2>/dev/null
+        # 兼容隐藏文件
+        find "$src" -mindepth 1 -maxdepth 1 -name ".*" -exec cp -R {} "$dst"/ \; 2>/dev/null
+        rm -rf "$src"
+        echo "  ✅ $src/* → $dst/  (内容搬入)"
+      fi
+      return 0
+    fi
+    # 2) dst 已是非空 / 是文件 → 跳过避免覆盖
+    echo "  ⏭  $dst 已存在（非空），跳过 $src"
     return 0
   fi
   if [ "$DRY_RUN" = true ]; then
@@ -83,13 +99,13 @@ mv_path "docs/spec/PRD.md"                          "docs/00-需求/产品需求
 mv_path "docs/spec/QUESTIONS.md"                    "docs/00-需求/不确定项.md"
 mv_path "docs/spec/GLOSSARY.md"                     "docs/00-需求/领域词表.md"
 mv_path "docs/spec/UI_SPEC.md"                      "docs/00-需求/界面规格.md"
-# 用户原始资料（按文件名特征推断归宿）
+# 用户原始资料（按文件名特征推断归宿；跳过 2.1 已处理的）
 for f in docs/spec/*.md docs/spec/*.docx docs/spec/*.pdf; do
   [ -f "$f" ] || continue
   base=$(basename "$f")
   case "$base" in
+    PRD.md|QUESTIONS.md|GLOSSARY.md|UI_SPEC.md) continue ;;  # 2.1 已显式处理
     *原型*|*UI*|*设计提示词*) mv_path "$f" "docs/03-原型/$base" ;;
-    *初稿*|*需求*) mv_path "$f" "docs/00-需求/$base" ;;
     *) mv_path "$f" "docs/00-需求/$base" ;;
   esac
 done
