@@ -1,39 +1,50 @@
-// auto-dev 标准 Playwright 配置
-// 复制到项目根目录或 e2e/ 目录后即用
-// 含：trace / screenshot / video / HTML 报告
+// auto-dev 标准 Playwright 配置（v0.5.6+）
+// 位置：.auto-dev/e2e/playwright.config.ts
+// 含：trace / screenshot / video / HTML 报告 + storageState 复用登录态
 
 import { defineConfig, devices } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
+
+// storageState 路径（相对项目根，在 .auto-dev/state/ 下）
+const AUTH_FILE = path.resolve(__dirname, '../state/auth.json');
+const HAS_AUTH = fs.existsSync(AUTH_FILE);
 
 export default defineConfig({
-  testDir: './tests',
+  // ⭐ spec 文件在 docs/04-测试/E2E用例/（项目交付物）
+  testDir: path.resolve(__dirname, '../../docs/04-测试/E2E用例'),
+
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
 
   reporter: [
-    ['html', { outputFolder: 'artifacts/e2e/playwright-report', open: 'never' }],
-    ['json', { outputFile: 'artifacts/e2e/results.json' }],
+    // HTML 报告归到 docs/04-测试/E2E报告/（项目交付物）
+    ['html', { outputFolder: path.resolve(__dirname, '../../docs/04-测试/E2E报告'), open: 'never' }],
+    // 过程产物归 .auto-dev/artifacts/e2e/（机房，可清）
+    ['json', { outputFile: path.resolve(__dirname, '../artifacts/e2e/results.json') }],
     ['list'],
   ],
 
-  outputDir: 'artifacts/e2e/test-results',
+  outputDir: path.resolve(__dirname, '../artifacts/e2e/test-results'),
 
   use: {
     baseURL: process.env.BASE_URL || 'http://localhost:5173',
 
     // 全程录 trace（含失败）— 可用 npx playwright show-trace 打开
     trace: 'on',
-
     // 每步截图
     screenshot: 'on',
-
     // 失败用例必录视频
     video: 'retain-on-failure',
 
-    // 网络日志
     actionTimeout: 10_000,
     navigationTimeout: 30_000,
+
+    // ⭐ 登录态复用：如果 .auto-dev/state/auth.json 存在就自动注入
+    //   由 全栈实现 Step 3 联调 / E2E工程师 Step 2 重建 写入
+    ...(HAS_AUTH ? { storageState: AUTH_FILE } : {}),
   },
 
   projects: [
@@ -41,11 +52,11 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
-    // 需要的话开 firefox / webkit
     // { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    // { name: 'webkit',  use: { ...devices['Desktop Safari'] } },
   ],
 
-  // 如果项目是前后端在 repos.yaml 已配，建议在 globalSetup/Teardown 里调 up-all.sh / down-all.sh
+  // globalSetup 用来在跑前自动验证 / 重建 storageState
+  // E2E工程师 agent 可以选择性启用
   // globalSetup: require.resolve('./global-setup'),
-  // globalTeardown: require.resolve('./global-teardown'),
 });

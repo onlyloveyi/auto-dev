@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.6** | 全栈实现/E2E工程师 tools 加 preview MCP 全套 + 视觉验证 skill 加 Playwright 兜底 + 登录后自动导出 storageState 给 E2E 复用 — 修复"sub-agent preview MCP 不可用导致视觉验证降级源码对比"的 bug |
 | **0.5.5** | 拓扑探测加强制 datasource 真值探测 + 架构师 Step 0 锁定真值 — 修复"只看 README 推断 MySQL，实际跑 PG"导致 SCHEMA 全盘返工的根因 |
 | **0.5.4** | 修复 `skills/模型路由/SKILL.md` 还停留在 0.4 旧 11 agent 表的 bug — 主对话会基于此误报"全栈实现走 Sonnet"，实际配置一直是 Opus + xhigh |
 | **0.5.3** | auto-dev/brief 命令开头加环境自检 — 未 init / 顶层有杂乱素材时自动调用 `/auto-dev:init` |
