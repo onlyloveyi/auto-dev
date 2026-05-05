@@ -1,0 +1,14 @@
+{
+  "_comment": "Filesystem MCP 模板。让 AI 安全访问指定目录（不是整个磁盘）。比如限定可读 docs/ 和 shared/",
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "./docs",
+        "./shared"
+      ]
+    }
+  }
+}

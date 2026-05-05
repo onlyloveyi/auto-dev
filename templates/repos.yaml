@@ -1,0 +1,41 @@
+# auto-dev 多仓声明
+# 复制到项目根目录后按实际情况编辑
+
+project: 我的项目
+
+repos:
+  - name: backend
+    path: ./backend
+    type: spring-boot          # 选项: spring-boot | gradle | nestjs | node | vue3 | react | nextjs | python | rust | golang | unknown
+    git: independent           # independent | monorepo
+    build: "mvn clean compile"
+    test: "mvn test"
+    run: "mvn spring-boot:run"
+    health: "http://localhost:8080/actuator/health"
+
+  - name: frontend
+    path: ./front
+    type: vue3
+    git: independent
+    build: "npm run build"
+    test: "npm run test:unit"
+    run: "npm run dev"
+    health: "http://localhost:5173"
+
+  # - name: ai-service
+  #   path: ./ai-service
+  #   type: python
+  #   git: independent
+  #   build: "pip install -r requirements.txt"
+  #   test: "pytest"
+  #   run: "python main.py"
+  #   health: "http://localhost:9000/health"
+
+contracts:
+  openapi: ./shared/openapi.yaml   # 跨仓 API 契约（架构师产出）
+
+workflow:
+  parallel: true                # 多 repo 并行 dispatch
+  worktree:
+    enabled: true               # 用 git worktree 隔离并行任务
+    location: .worktrees/       # worktree 集中存放位置（每个 repo 内）

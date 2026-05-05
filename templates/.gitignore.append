@@ -1,0 +1,9 @@
+# auto-dev harness（运行时产物）
+.worktrees/
+.auto-dev/
+artifacts/
+.progress.md
+
+# 但是要保留这些（人工维护）
+!BLOCKERS.md
+!DECISIONS.md

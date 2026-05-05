@@ -1,0 +1,47 @@
+# 模型路由档位定义
+# 主代理在 Brief 阶段读这个文件决定 dispatch 子代理时用哪个模型
+
+modes:
+  quality:
+    description: 全 Opus，最高质量，约 100% 基线成本
+    routing:
+      "*": opus
+
+  balanced:
+    description: 推荐模式，决策点 Opus，实现 Sonnet，杂事 Haiku，约 30% 成本
+    routing:
+      需求分析师: opus
+      架构师: opus
+      调试工程师: opus
+      安全审计员: opus
+      后端实现: sonnet
+      前端实现: sonnet
+      单测工程师: sonnet
+      E2E工程师: sonnet
+      拓扑探测: haiku
+      工作树管理: haiku
+      交付经理: haiku
+
+  economy:
+    description: 极致省钱，约 10% 成本（注意：安全审计降级会增加漏报）
+    routing:
+      需求分析师: sonnet
+      架构师: sonnet
+      调试工程师: sonnet
+      安全审计员: sonnet
+      后端实现: haiku
+      前端实现: haiku
+      单测工程师: haiku
+      E2E工程师: haiku
+      拓扑探测: haiku
+      工作树管理: haiku
+      交付经理: haiku
+
+# 实际模型 ID 映射（不同 Claude 版本时调整）
+model_ids:
+  opus: claude-opus-4-7
+  sonnet: claude-sonnet-4-6
+  haiku: claude-haiku-4-5
+
+# 用户自定义覆盖（项目根 .auto-dev/routing.local.yaml 优先）
+default_mode: balanced

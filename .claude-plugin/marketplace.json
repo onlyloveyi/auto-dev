@@ -1,0 +1,31 @@
+{
+  "name": "auto-dev",
+  "owner": {
+    "name": "Wayson",
+    "email": "Aekennanjim0VDTf6@adexec.com"
+  },
+  "metadata": {
+    "description": "Wayson 个人通用全自动开发 harness — 从需求文档+原型图到代码+测试+安全审计+PR 的一站式编排"
+  },
+  "plugins": [
+    {
+      "name": "auto-dev",
+      "source": "./",
+      "description": "全自动开发流水线：Brief 阶段对齐 → Run 阶段无打扰执行 → 多仓并行 + 模型路由 + 安全/E2E 闭环",
+      "version": "0.4.1",
+      "author": {
+        "name": "Wayson"
+      },
+      "license": "MIT",
+      "keywords": [
+        "harness",
+        "auto-dev",
+        "multi-agent",
+        "worktree",
+        "model-routing",
+        "chinese"
+      ],
+      "category": "workflow"
+    }
+  ]
+}

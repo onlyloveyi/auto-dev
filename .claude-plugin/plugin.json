@@ -1,0 +1,22 @@
+{
+  "name": "auto-dev",
+  "version": "0.4.1",
+  "description": "全自动开发 harness — 需求文档+原型图 → 可交付代码的一站式流水线",
+  "author": {
+    "name": "Wayson"
+  },
+  "license": "MIT",
+  "agents": [
+    "./agents/需求分析师.md",
+    "./agents/架构师.md",
+    "./agents/拓扑探测.md",
+    "./agents/工作树管理.md",
+    "./agents/全栈实现.md",
+    "./agents/E2E工程师.md",
+    "./agents/调试工程师.md",
+    "./agents/安全审计员.md",
+    "./agents/交付经理.md"
+  ],
+  "skills": ["./skills/"],
+  "commands": ["./commands/"]
+}
