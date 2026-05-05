@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.4** | 修复 `skills/模型路由/SKILL.md` 还停留在 0.4 旧 11 agent 表的 bug — 主对话会基于此误报"全栈实现走 Sonnet"，实际配置一直是 Opus + xhigh |
 | **0.5.3** | auto-dev/brief 命令开头加环境自检 — 未 init / 顶层有杂乱素材时自动调用 `/auto-dev:init` |
 | **0.5.2** | 新增「素材归档」skill — init 自动归位用户已有素材 |
 | **0.5.1** | `.auto-dev/` 内部子目录回退英文（state/logs/worktrees/artifacts），避免中英混用风险 |

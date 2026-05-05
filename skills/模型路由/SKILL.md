@@ -1,101 +1,131 @@
 ---
 name: 模型路由
-description: 决定每个 agent 用哪个模型档位。当 Brief 阶段选完 mode 后、或主代理派发 agent 前使用。
+description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶段选完 mode 后、或主代理派发 agent 前使用。
 ---
 
 # 模型路由
 
-按"决策成本 vs 创造性 vs 容错性"给每个 agent 分配模型档位，省钱不省质量。
+按"决策成本 vs 创造性 vs 容错性"给每个 agent 分配模型 + effort 档位，省钱不省质量。
 
-## 三档预设
+> **权威源是 `templates/model-tiers.yaml`**，本文件是给 Claude Code 主对话快速理解用。两者不一致以 yaml 为准。
 
-### `quality` 模式 — 全 Opus
+## 9 个 agent 路由表
 
-| Agent | 模型 |
-|---|---|
-| 全部 | Opus |
+### `quality` 模式 — 全 Opus + max effort
+
+| Agent | 模型 | Effort |
+|---|---|---|
+| 全部 | Opus | max |
 
 成本：基线 100%。用于：关键交付、正式上线前最后一轮。
 
 ### `balanced` 模式 ⭐ 默认
 
-| Agent | 模型 | 理由 |
+| Agent | 模型 | Effort | 理由 |
+|---|---|---|---|
+| 需求分析师 | **Opus** | xhigh | 理解错全盘错；不确定项识别要深 |
+| 架构师 | **Opus** | **max** | 一次定型，错了全盘崩 |
+| **全栈实现** ⭐ | **Opus** | xhigh | Phase 内端到端决策；不能用 Sonnet（实现质量崩盘风险） |
+| E2E工程师 | **Opus** | high | 按契约写测试，但需深度推理覆盖路径 |
+| 调试工程师 | **Opus** | **max** | 跨栈根因定位，弱模型乱修 |
+| 安全审计员 | **Opus** | **max** | 漏报后果严重 |
+| 拓扑探测 | Sonnet | low | 纯文件扫描 |
+| 工作树管理 | Sonnet | low | git 命令编排 |
+| 交付经理 | Sonnet | medium | 收尾汇总 |
+
+成本：约 40%。用于：日常开发、迭代、PoC。
+
+⚠️ **重要**：0.5 起 balanced 模式下**实现 agent 也用 Opus**（不再降到 Sonnet）。原因：之前 0.4 时代用 Sonnet 写代码出现"实现质量崩盘 + 跑偏原型"问题，决定保住实现层质量。
+
+### `economy` 模式 — 全 Sonnet（不用 Haiku，避免实现质量崩盘）
+
+| Agent | 模型 | Effort |
 |---|---|---|
-| 需求分析师 | Opus | 理解错全盘错 |
-| 架构师 | Opus | 影响全局 |
-| 拓扑探测 | Haiku | 纯文件扫描 |
-| 工作树管理 | Haiku | git 命令编排 |
-| 后端实现 | Sonnet | 主流量代码生成 |
-| 前端实现 | Sonnet | 同上 |
-| 单测工程师 | Sonnet | 测试模板化程度高 |
-| E2E工程师 | Sonnet | Playwright 模板化 |
-| 调试工程师 | **Opus** | 找 bug 需深度推理，弱模型乱修 |
-| 安全审计员 | **Opus** | 漏报后果严重 |
-| 交付经理 | Haiku | 模板化汇总 |
+| 架构师 / 调试工程师 / 安全审计员 / 需求分析师 | Sonnet | high |
+| 全栈实现 / E2E工程师 | Sonnet | medium |
+| 交付经理 / 拓扑探测 / 工作树管理 | Sonnet | low |
 
-成本：约 30%。用于：日常开发、迭代、PoC。
+成本：约 15%。用于：探索、验证想法、可丢弃 demo。
 
-### `economy` 模式 — 极致省钱
+⚠️ 警告：
+- 安全审计员降级会增加漏报
+- 全栈实现降级 Sonnet 会损失实现质量（可能跑偏 PRD 或踩历史坑）
+- 不用 Haiku 是用户偏好（Haiku 在长 system prompt 下表现不稳定）
 
-| Agent | 模型 |
-|---|---|
-| 需求分析师 / 架构师 | Sonnet |
-| 调试工程师 / 安全审计员 | Sonnet |
-| 其他 | Haiku |
+## Effort 档位说明
 
-成本：约 10%。用于：探索、验证想法、可丢弃 demo。
-⚠️ 警告：安全审计员降级会增加漏报。
+Claude Code subagent frontmatter 标准字段，覆盖主对话的 session effort：
+
+| 档位 | Opus 4.7 | Sonnet 4.6 | Haiku 4.5 |
+|---|---|---|---|
+| `low` | ✅ | ✅ | ✅ |
+| `medium` | ✅ | ✅ | ✅ |
+| `high` | ✅ | ✅ | ✅ |
+| `xhigh` | ✅ | ❌ | ❌ |
+| `max` | ✅ | ❌ | ❌ |
+
+只有 Opus 支持 5 档；Sonnet/Haiku 都只支持 low/medium/high 3 档。
+
+**在 economy 模式（全 Sonnet）下原本想用 max 的 agent 自动降到 high**——这是 Sonnet 上限。
 
 ## 实现机制
 
-agent frontmatter 已写死默认模型（balanced 模式）。如果用户选了别的模式：
+agent `frontmatter` 已写死 balanced 模式的默认模型 + effort。如果用户选了别的模式：
 
-### 方案 A（推荐）：通过环境变量覆盖
+### 方案 A（默认）：主对话覆盖
 
-主代理在 dispatch 子代理前，根据 mode 设置模型：
+主对话在 dispatch 子代理前，根据 mode 显式覆盖：
 
 ```
-mode=quality   → 主代理调 Agent tool 时显式传 model="opus"
-mode=balanced  → 用 agent frontmatter 默认（无需覆盖）
-mode=economy   → 主代理调时显式降档
+quality   → 主对话调 Agent tool 时传 model="opus" + effort 升到 max
+balanced  → 用 agent frontmatter 默认（无需覆盖）
+economy   → 主对话调时降到 sonnet + effort 适当下调
 ```
 
-### 方案 B：写入运行时配置
+### 方案 B：写入运行时配置（暂不实现，留接口）
 
-`.auto-dev/runtime.yaml`（每次 Brief 写一次）：
+`.auto-dev/state/runtime.yaml`：
 
 ```yaml
 mode: balanced
 overrides:
-  调试工程师: opus
-  安全审计员: opus
+  全栈实现:
+    model: claude-opus-4-7
+    effort: max     # 用户特别想给某个 agent 加档位
 ```
 
-每个 agent 启动时 Read 这个文件，决定自己的运行模型（如 Claude Code 支持 runtime model override；不支持则忽略）。
+## 自适应升降档（高级，目前未启用）
 
-## 自适应升降档（高级）
-
-**质量门**：每个 Sonnet/Haiku agent 完成后，由 Opus 主代理或 Opus 调试工程师抽检。
-
-抽检失败的处理：
-1. 第一次失败 → 用同档位重做（提示词加强）
-2. 第二次失败 → 升一档（Sonnet→Opus 或 Haiku→Sonnet）重做
+**质量门**：每个非-Opus agent 完成后由调试工程师抽检：
+1. 第一次失败 → 同档重做（提示词加强）
+2. 第二次失败 → 升一档（Sonnet→Opus）重做
 3. 第三次失败 → 升 L0 BLOCKER 写报告
 
 ## 用户自定义
 
-允许用户在项目根 `.auto-dev/routing.local.yaml` 完全覆盖：
+允许在项目根 `.auto-dev/state/routing.local.yaml` 完全覆盖：
 
 ```yaml
 mode: custom
 agents:
-  后端实现: opus       # 我项目特别复杂，后端要 opus
-  前端实现: sonnet
-  单测工程师: haiku    # 测试就那点东西，haiku 够
+  全栈实现:
+    model: opus
+    effort: max     # 我这个项目特别复杂，全栈 max thinking
+  E2E工程师:
+    model: sonnet
+    effort: medium  # E2E 简单，省点
 ```
 
 ## 何时调用
 
-- Brief 阶段最后一步问用户选 mode
-- 主代理 dispatch 子代理前查路由表
+- Brief 阶段最后一步（1.5）问用户选 mode
+- 主对话 dispatch 子代理前查路由表
 - 用户问"这次会花多少钱"时给估算
+
+## 模型 ID 映射
+
+```yaml
+opus:   claude-opus-4-7
+sonnet: claude-sonnet-4-6
+haiku:  claude-haiku-4-5    # 当前不在 balanced/economy 中使用
+```
