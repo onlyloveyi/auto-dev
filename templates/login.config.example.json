@@ -1,0 +1,21 @@
+{
+  "_comment_": "auto-dev playwright-login.mjs 配置模板。位置：.auto-dev/state/login.config.json。agent 在勘探完登录页后填写此文件。",
+
+  "url_base": "http://localhost:3300",
+  "login_path": "/login",
+  "home_path": "/",
+
+  "_comment_selectors_": "selector 必须能唯一定位到目标。input_selector 是范围（form 内可编辑 input），input_order 决定每个 input 填什么。",
+  "captcha_img_selector": "img[src^=\"data:image\"]",
+  "input_selector": "form input:not([type=checkbox]):not([type=hidden]):not([type=button]):not([type=submit]):not([type=radio])",
+  "input_order": ["username", "password", "captcha"],
+  "submit_selector": "button:has-text(\"登\"), button[type=submit]",
+
+  "_comment_credentials_": "测试账号。建议放 .env 而不是这里（避免 commit）。agent 检测到 .env 里有 E2E_USER/E2E_PASS 时优先用 env。",
+  "username": "admin",
+  "password": "123456",
+
+  "fail_indicator": "失败|错误|incorrect|invalid|wrong|不正确|过期",
+  "captcha_min_len": 4,
+  "captcha_wait_timeout_sec": 300
+}

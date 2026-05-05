@@ -40,53 +40,35 @@ AUTH_FILE=".auto-dev/state/auth.json"
 - 直接用，跳到 Step 3
 - 过期判断：跑一个 1-行验证 spec，访问受保护页面，如果返回 401/302 跳登录则视为过期
 
-**情况 B：`auth.json` 不存在或已过期 → 用 preview MCP 重建**
+**情况 B：`auth.json` 不存在或已过期 → 用 Playwright 重建**
 
-```javascript
-// 1. 启动 preview
-preview_start({ command: "pnpm dev", cwd: "<frontend-worktree>", port: 3300 })
+⭐ **直接用 0.5.7 已验证模板** `.auto-dev/e2e/playwright-login.mjs`：
 
-// 2. 跑到登录页
-preview_navigate({ url: "http://localhost:3300/login" })
+```bash
+# 1. 确认登录配置
+[ -f .auto-dev/state/login.config.json ] || cp .auto-dev/state/login.config.example.json .auto-dev/state/login.config.json
+# 编辑配置（账号密码、selector 等，按 RECON.md 调）
 
-// 3. 截图（含验证码）
-preview_screenshot({ path: ".auto-dev/state/captcha.png" })
+# 2. 启动登录脚本（后台跑等验证码）
+cd .auto-dev/e2e
+node playwright-login.mjs "$(pwd)/../.." > ../logs/login.log 2>&1 &
 
-// 4. Read 截图 → 多模态识别验证码（你是 Opus 多模态，能直接看图）
-//    识别出验证码字符串，例如 "K3F9"
+# 3. 等 captcha.png 出现
+until [ -f ../state/captcha.png ] && grep -q "WAITING_FOR_CAPTCHA_INPUT" ../logs/login.log; do sleep 2; done
 
-// 5. 填表 + 提交
-preview_fill({ selector: "input[name=username]", value: "admin" })
-preview_fill({ selector: "input[name=password]", value: "<from .env or DECISIONS.md>" })
-preview_fill({ selector: "input[name=captcha]", value: "K3F9" })
-preview_click({ selector: "button[type=submit]" })
+# 4. Read .auto-dev/state/captcha.png（你是多模态 Opus）→ 识别字符
+# 5. echo -n "<识别字符>" > ../state/captcha-input.txt
+# 6. 等 DONE / LOGIN_FAILED
+until grep -qE "DONE|LOGIN_FAILED|TIMEOUT" ../logs/login.log; do sleep 2; done
 
-// 6. 等登录成功（看 URL 跳转到 /dashboard 或类似）
-preview_eval({ code: "new Promise(r => { const i = setInterval(() => { if (location.pathname !== '/login') { clearInterval(i); r() } }, 200); setTimeout(() => { clearInterval(i); r() }, 10000) })" })
-
-// 7. 导出 cookies + localStorage 为 Playwright storageState 格式
-preview_eval({ code: `
-  (async () => {
-    const cookies = document.cookie.split('; ').map(c => {
-      const [name, ...v] = c.split('=');
-      return { name, value: v.join('='), domain: location.hostname, path: '/' };
-    });
-    const origins = [{
-      origin: location.origin,
-      localStorage: Object.entries(localStorage).map(([name, value]) => ({ name, value }))
-    }];
-    return JSON.stringify({ cookies, origins }, null, 2);
-  })()
-` })
-// → 把返回值写入 .auto-dev/state/auth.json
-
-// 8. preview_stop
-preview_stop()
+# 7. 验证
+grep "STORAGESTATE_VALID" ../logs/login.log
+# 期望：STORAGESTATE_VALID: YES ✅
 ```
 
-⚠️ 验证码识别失败重试 3 次后还是失败 → 写 L1 BLOCKER：「需要人工辅助登录」
+⚠️ 验证码识别失败重试 3 次后仍失败 → 写 L1 BLOCKER：「需要人工辅助登录」
 
-**情况 C：preview MCP 不可用** → 降级用 Playwright headed 模式 + Read 多模态读截图（参考视觉验证 skill 的兜底方案）
+成功后 `.auto-dev/state/auth.json` 含**全部 cookies（含 httpOnly）+ 全部 localStorage**——能覆盖 Spring Security session 项目和 JeecgBoot localStorage token 项目。
 
 ### 3. 准备 Playwright 项目
 

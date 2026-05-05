@@ -22,252 +22,154 @@ description: 前端实现完成后，启动 dev server、跑到指定页面、�
 - 目标页面 URL（带路由）
 - 登录凭证（如需登录：从 `.env` 或 `docs/05-交付/实施决策.md` 取测试账号）
 
-## Step 0：选择技术路径（强制）
+## Step 0：技术路径选择
 
-```bash
-# 检测 preview MCP 是否可用（你的 tools 里如果列了就可用）
-# 实际判断：尝试调用 preview_list 看是否报错
-```
+**核心原则**：登录用 **Playwright**（已端到端验证，0.5.7 起所有项目通用）；视觉对比可选 Preview 或 Playwright headless。
 
-| 情况 | 选哪条路径 |
-|---|---|
-| Preview MCP 可用 | ⭐ **路径 A：Preview**（首选 — 截图自动进视觉上下文，1 步识图）|
-| Preview MCP 不可用（用户没装/sub-agent tools 没列）| **路径 B：Playwright + Read**（兜底）|
-
-如果既没 Preview MCP 也没 Playwright（极少）→ 写 L0 BLOCKER 求人工。
+| 任务 | 推荐工具 | 为什么 |
+|---|---|---|
+| **登录 + 导出 storageState** | **Playwright**（必须）| `ctx.storageState()` 拿全 cookies（含 httpOnly）+ localStorage，对所有项目通用；Preview 路径用 `document.cookie` 拿不到 httpOnly cookies，只对 jeecg 这种 token-in-localStorage 项目能用 |
+| 视觉验证截图 | Preview 优先，Playwright 兜底 | Preview 同步交互体验好；Playwright 不依赖 MCP |
+| 调试探查"页面长啥样" | Preview | 一行一调像在浏览器 |
 
 ---
 
-## 路径 A：Preview MCP（首选）
+## 标准流程（4 步）
 
-### A.1 启动 dev server
-
-```javascript
-preview_start({
-  command: "pnpm dev",
-  cwd: "<frontend-worktree-path>",
-  port: 3300,
-  ready_timeout_seconds: 120
-})
-```
-
-### A.2 登录（如果需要）
-
-#### A.2.1 检查 storageState 是否存在
-
-```bash
-[ -f ".auto-dev/state/auth.json" ] && echo "已有登录态，可注入" || echo "需要新登录"
-```
-
-如果有，直接注入到 Preview：
-
-```javascript
-// 读取 storageState 并通过 preview_eval 注入 cookies + localStorage
-const state = JSON.parse(/* read .auto-dev/state/auth.json */);
-preview_navigate({ url: "http://localhost:3300/" });
-preview_eval({ code: `
-  ${state.cookies.map(c => `document.cookie = '${c.name}=${c.value}; path=${c.path}';`).join('\n')}
-  ${state.origins[0]?.localStorage.map(({ name, value }) =>
-    `localStorage.setItem('${name}', \`${value}\`);`).join('\n') || ''}
-` });
-preview_navigate({ url: "<目标页面 URL>" });  // 重新跳转，cookies 已生效
-```
-
-注入后访问目标页 → 检查是否仍跳登录（如跳了说明 storageState 过期，走 A.2.2 重新登录）。
-
-#### A.2.2 全新登录（含验证码）
-
-```javascript
-preview_navigate({ url: "http://localhost:3300/login" })
-preview_screenshot({ path: ".auto-dev/state/captcha.png", fullPage: false })
-
-// 你是 Opus 多模态，截图自动进上下文 → 直接识别验证码字符
-// 例如识别出 "K3F9"
-
-preview_fill({ selector: "input[name=username]", value: "<admin>" })
-preview_fill({ selector: "input[name=password]", value: "<password>" })
-preview_fill({ selector: "input[name=captcha]", value: "K3F9" })
-preview_click({ selector: "button[type=submit]" })
-
-// 等登录成功（URL 跳转）
-preview_eval({ code: "new Promise(r => setTimeout(r, 2000))" })
-
-// ⭐ 强制导出 storageState 给 E2E 复用
-const stateJson = await preview_eval({ code: `(() => {
-  const cookies = document.cookie.split('; ').filter(Boolean).map(c => {
-    const [name, ...v] = c.split('=');
-    return { name, value: v.join('='), domain: location.hostname, path: '/', httpOnly: false, secure: location.protocol === 'https:', sameSite: 'Lax' };
-  });
-  const origins = [{
-    origin: location.origin,
-    localStorage: Object.entries(localStorage).map(([name, value]) => ({ name, value }))
-  }];
-  return JSON.stringify({ cookies, origins }, null, 2);
-})()` });
-
-// 用 Write 工具把 stateJson 存到 .auto-dev/state/auth.json
-```
-
-⚠️ 验证码识别失败重试 3 次 → 写 L1 BLOCKER：「需要人工辅助登录」
-
-### A.3 跑到目标页面
-
-```javascript
-preview_navigate({ url: "<目标页面 URL>" })
-preview_eval({ code: "new Promise(r => setTimeout(r, 2000))" })  // 等首屏渲染
-```
-
-### A.4 截图
-
-```javascript
-preview_screenshot({
-  path: "docs/04-测试/视觉对比/<page-name>.png",
-  fullPage: true   // ⭐ 必须 fullPage
-})
-```
-
-### A.5 检查 console + network
-
-```javascript
-preview_console_logs()  // 看有没有 [error] / [PAGE-ERR]
-preview_network()        // 看有没有 4xx/5xx
-```
-
-### A.6 清理
-
-```javascript
-preview_stop()
-```
-
----
-
-## 路径 B：Playwright + Read（兜底）
-
-前提：项目根有 `.auto-dev/e2e/`（已含 playwright runtime + node_modules）。如果 init 时没复制，先：
-
-```bash
-cd .auto-dev/e2e && npm init -y && npm i -D @playwright/test && npx playwright install chromium
-```
-
-### B.1 启动 dev server
+### Step A：启动 dev server
 
 ```bash
 cd <frontend-worktree>
-pnpm dev > /tmp/dev.log 2>&1 &
+pnpm dev > .auto-dev/logs/front-dev.log 2>&1 &
 DEV_PID=$!
 # 等端口 listening
-for i in {1..60}; do
-  curl -sf http://localhost:3300 >/dev/null && break
-  sleep 2
-done
+until curl -sf http://localhost:3300 >/dev/null; do sleep 2; done
 ```
 
-### B.2 登录（如需要）
-
-#### B.2.1 storageState 已存在
-直接进 B.3，Playwright 起 context 时传 `storageState`。
-
-#### B.2.2 全新登录（含验证码）
-
-写脚本 `.auto-dev/e2e/login.mjs`：
-
+或用 Preview MCP（需要时）：
 ```javascript
-import { chromium } from 'playwright';
-
-const url = 'http://localhost:3300/login';
-const browser = await chromium.launch({ headless: true });
-const ctx = await browser.newContext();
-const page = await ctx.newPage();
-
-await page.goto(url);
-await page.locator('input[name=captcha]').first().scrollIntoViewIfNeeded();
-// 截验证码图（精确到验证码 div）
-await page.locator('img[alt*=captcha], img.captcha, #captcha').screenshot({
-  path: '.auto-dev/state/captcha.png'
-});
-
-// 暂停脚本，等外部填入验证码
-console.log('CAPTCHA_SAVED');
-process.exit(0);
+preview_start({ command: "pnpm dev", cwd: "<frontend-worktree>", port: 3300, ready_timeout_seconds: 120 })
 ```
 
-跑：
+### Step B：登录 + 导出 storageState（**统一用 Playwright，已验证**）
+
+#### B.1 检查 storageState 是否存在 + 有效
+
 ```bash
-cd .auto-dev/e2e && node login.mjs
+if [ -f .auto-dev/state/auth.json ]; then
+  # 跑一次 1-行验证：访问受保护页，看是否跳 login
+  node -e "import('playwright').then(async ({chromium}) => {
+    const b = await chromium.launch({headless:true});
+    const c = await b.newContext({storageState:'.auto-dev/state/auth.json'});
+    const p = await c.newPage();
+    await p.goto('http://localhost:3300/').catch(()=>{});
+    await p.waitForTimeout(2000);
+    console.log(p.url().includes('/login') ? 'EXPIRED' : 'VALID');
+    await b.close();
+  })"
+fi
 ```
 
-→ **Read** `.auto-dev/state/captcha.png`（多模态识别验证码字符）
+输出 `VALID` → 跳到 Step C。
+输出 `EXPIRED` 或文件不存在 → 走 B.2 重建。
 
-写脚本 `.auto-dev/e2e/login-submit.mjs`：
+#### B.2 全新登录（含验证码识别）
+
+⭐ **直接用 0.5.7 已验证模板**：
+
+```bash
+# 1. （首次）写登录配置 .auto-dev/state/login.config.json
+#    参考 .auto-dev/state/login.config.example.json（init 已复制）
+#    typical：
+#      url_base: http://localhost:3300
+#      login_path: /login
+#      input_order: [username, password, captcha]
+#      username/password: 测试账号
+
+# 2. 启动登录脚本（后台跑，等验证码输入）
+cd .auto-dev/e2e
+node playwright-login.mjs "$(pwd)/../.." > ../logs/login.log 2>&1 &
+LOGIN_PID=$!
+
+# 3. 等 captcha.png 出现（轮询）
+until [ -f ../state/captcha.png ] && grep -q "WAITING_FOR_CAPTCHA_INPUT" ../logs/login.log; do sleep 2; done
+
+# 4. ⭐ Read .auto-dev/state/captcha.png（你是多模态 Opus，看图识别字符）
+#    例如识别出 "PnAj"
+
+# 5. 写入识别结果 → 脚本继续
+echo -n "PnAj" > ../state/captcha-input.txt
+
+# 6. 等脚本完成
+until grep -qE "DONE|LOGIN_FAILED|TIMEOUT" ../logs/login.log; do sleep 2; done
+
+# 7. 看结果
+grep -E "STORAGESTATE_VALID|COOKIE_COUNT|LOCAL_STORAGE_KEYS" ../logs/login.log
+# 期望：STORAGESTATE_VALID: YES ✅
+```
+
+如果 `LOGIN_FAILED` → 看 `.auto-dev/state/after-login-page.png` debug；可能验证码识别错（重试整个 B.2，最多 3 次）；或者账号密码不对（写到 docs/05-交付/阻塞登记.md L1 求人工）。
+
+成功后 `.auto-dev/state/auth.json` 已就绪，含：
+- 全部 cookies（包括 httpOnly，Spring Security 派项目的 session cookie 在这）
+- 全部 localStorage（JeecgBoot 派项目的 token 在这）
+
+### Step C：跑到目标页面截图（Preview 优先 / Playwright 兜底）
+
+#### Step C.1 Preview MCP 路径（如果可用）
+
+注入 storageState 给 preview（非 httpOnly cookies + localStorage）：
 
 ```javascript
-import { chromium } from 'playwright';
-import fs from 'fs';
+const auth = /* Read .auto-dev/state/auth.json */;
+preview_navigate({ url: "http://localhost:3300/" })
+preview_eval({ code: `
+  ${auth.cookies.filter(c => !c.httpOnly).map(c => `document.cookie = '${c.name}=${c.value}; path=${c.path}';`).join('\n')}
+  ${(auth.origins[0]?.localStorage || []).map(o => `localStorage.setItem('${o.name}', \`${o.value}\`);`).join('\n')}
+` })
+preview_navigate({ url: "<目标 URL>" })
 
-const CAPTCHA = '<识别出的字符>';   // 这一行由 sub-agent 替换
-const USERNAME = process.env.E2E_USER || 'admin';
-const PASSWORD = process.env.E2E_PASS || '';
+// ⚠️ 注意：preview 拿不到 httpOnly cookies。
+//    如果项目用 Spring Security session（httpOnly），preview 注入后仍会跳登录！
+//    这种情况降级到 C.2
+
+preview_screenshot({ path: "docs/04-测试/视觉对比/<page>.png", fullPage: true })
+preview_console_logs()
+preview_network()
+preview_stop()
+```
+
+#### Step C.2 Playwright 路径（推荐，最通用）
+
+```javascript
+// .auto-dev/e2e/screenshot.mjs
+import { chromium } from 'playwright';
 
 const browser = await chromium.launch({ headless: true });
-const ctx = await browser.newContext();
+const ctx = await browser.newContext({ storageState: '.auto-dev/state/auth.json' });
 const page = await ctx.newPage();
 
-await page.goto('http://localhost:3300/login');
-await page.fill('input[name=username]', USERNAME);
-await page.fill('input[name=password]', PASSWORD);
-await page.fill('input[name=captcha]', CAPTCHA);
-await Promise.all([
-  page.waitForURL(url => !url.toString().includes('/login'), { timeout: 10000 }),
-  page.click('button[type=submit]'),
-]);
+const consoleErrs = [], netErrs = [];
+page.on('console', m => m.type() === 'error' && consoleErrs.push(m.text()));
+page.on('response', r => r.status() >= 400 && netErrs.push(`${r.status()} ${r.url()}`));
 
-// ⭐ 导出 storageState
-await ctx.storageState({ path: '.auto-dev/state/auth.json' });
-console.log('AUTH_SAVED');
+await page.goto('<目标 URL>', { waitUntil: 'networkidle' });
+await page.screenshot({ path: 'docs/04-测试/视觉对比/<page>.png', fullPage: true });
 
+console.log('CONSOLE_ERRORS:', JSON.stringify(consoleErrs));
+console.log('NETWORK_ERRORS:', JSON.stringify(netErrs));
 await browser.close();
 ```
 
-跑：
 ```bash
-cd .auto-dev/e2e && node login-submit.mjs
+cd .auto-dev/e2e && node screenshot.mjs
 ```
 
-⚠️ 验证码识别失败重试 3 次 → L1 BLOCKER。
-
-### B.3 截图（用 storageState 跳过登录）
-
-写脚本 `.auto-dev/e2e/screenshot.mjs`：
-
-```javascript
-import { chromium } from 'playwright';
-
-const browser = await chromium.launch({ headless: true });
-const ctx = await browser.newContext({
-  storageState: '.auto-dev/state/auth.json'   // 直接载入登录态
-});
-const page = await ctx.newPage();
-
-const consoleErrors = [];
-const networkErrors = [];
-page.on('console', msg => msg.type() === 'error' && consoleErrors.push(msg.text()));
-page.on('response', resp => resp.status() >= 400 && networkErrors.push(`${resp.status()} ${resp.url()}`));
-
-await page.goto('<目标页面 URL>', { waitUntil: 'networkidle' });
-await page.screenshot({ path: 'docs/04-测试/视觉对比/<page-name>.png', fullPage: true });
-
-console.log('CONSOLE_ERRORS:', JSON.stringify(consoleErrors));
-console.log('NETWORK_ERRORS:', JSON.stringify(networkErrors));
-
-await browser.close();
-```
-
-跑后从 stdout 收集 errors 信息。
-
-### B.4 清理
+### Step D：清理
 
 ```bash
-kill $DEV_PID 2>/dev/null
+kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev
+# 或 preview_stop()
 ```
 
 ---
