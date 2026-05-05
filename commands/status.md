@@ -72,10 +72,10 @@ cd -
 ### 6. Artifacts 检查
 
 ```bash
-[ -d .auto-dev/工件/unit ] && echo "📊 单测 artifacts: $(find .auto-dev/工件/unit -type f | wc -l) 文件"
-[ -d .auto-dev/工件/e2e ] && echo "📊 E2E artifacts: $(find .auto-dev/工件/e2e -type f | wc -l) 文件"
-[ -f .auto-dev/工件/e2e/SUMMARY.md ] && echo "  📄 E2E 摘要: .auto-dev/工件/e2e/SUMMARY.md"
-[ -f .auto-dev/工件/e2e/docs/04-测试/E2E报告/index.html ] && echo "  🌐 E2E 报告: .auto-dev/工件/e2e/docs/04-测试/E2E报告/index.html"
+[ -d .auto-dev/artifacts/unit ] && echo "📊 单测 artifacts: $(find .auto-dev/artifacts/unit -type f | wc -l) 文件"
+[ -d .auto-dev/artifacts/e2e ] && echo "📊 E2E artifacts: $(find .auto-dev/artifacts/e2e -type f | wc -l) 文件"
+[ -f .auto-dev/artifacts/e2e/SUMMARY.md ] && echo "  📄 E2E 摘要: .auto-dev/artifacts/e2e/SUMMARY.md"
+[ -f .auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html ] && echo "  🌐 E2E 报告: .auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html"
 ```
 
 ### 7. 最近进度

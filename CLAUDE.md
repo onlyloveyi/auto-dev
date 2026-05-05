@@ -69,7 +69,7 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 ├── docs/05-交付/进度日志.md            # 进度追踪（hook 自动写）
 ├── docs/05-交付/阻塞登记.md             # L1 阻塞项（Run 阶段自动写）
 ├── docs/05-交付/实施决策.md            # L2 默认决策（Run 阶段自动写）
-└── .auto-dev/工件/
+└── .auto-dev/artifacts/
     ├── unit/               # 单测报告+覆盖率
     └── e2e/                # Playwright trace+截图+视频
 ```

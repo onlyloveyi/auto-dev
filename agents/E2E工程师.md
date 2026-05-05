@@ -59,12 +59,12 @@ npx playwright test --reporter=html,json,list
 ### 5. 收集 artifacts 到项目根
 
 ```bash
-mkdir -p .auto-dev/工件/e2e
-mv playwright-report .auto-dev/工件/e2e/
-mv test-results/* .auto-dev/工件/e2e/
+mkdir -p .auto-dev/artifacts/e2e
+mv playwright-report .auto-dev/artifacts/e2e/
+mv test-results/* .auto-dev/artifacts/e2e/
 ```
 
-### 6. 输出测试报告 → `.auto-dev/工件/e2e/SUMMARY.md`
+### 6. 输出测试报告 → `.auto-dev/artifacts/e2e/SUMMARY.md`
 
 ```markdown
 # E2E 测试报告
@@ -75,11 +75,11 @@ mv test-results/* .auto-dev/工件/e2e/
 - 时长：X 秒
 
 ## 失败详情
-- <用例名> → trace: .auto-dev/工件/e2e/traces/xxx.zip
-  打开命令：`npx playwright show-trace .auto-dev/工件/e2e/traces/xxx.zip`
+- <用例名> → trace: .auto-dev/artifacts/e2e/traces/xxx.zip
+  打开命令：`npx playwright show-trace .auto-dev/artifacts/e2e/traces/xxx.zip`
 
 ## HTML 报告
-`.auto-dev/工件/e2e/docs/04-测试/E2E报告/index.html`
+`.auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html`
 ```
 
 ### 7. 失败处理
@@ -100,6 +100,6 @@ mv test-results/* .auto-dev/工件/e2e/
 ```
 ✅ E2E 完成
 - 通过：M / N
-- 报告：.auto-dev/工件/e2e/SUMMARY.md
+- 报告：.auto-dev/artifacts/e2e/SUMMARY.md
 - 失败时已写入 docs/05-交付/阻塞登记.md
 ```

@@ -75,11 +75,11 @@ DIRS=(
   "docs/07-沟通管理/现场照片"
   "docs/08-验收与上线"
   "docs/09-项目收尾"
-  ".auto-dev/状态"
-  ".auto-dev/日志"
-  ".auto-dev/工作树"
-  ".auto-dev/工件/e2e"
-  ".auto-dev/工件/单测"
+  ".auto-dev/state"
+  ".auto-dev/logs"
+  ".auto-dev/worktrees"
+  ".auto-dev/artifacts/e2e"
+  ".auto-dev/artifacts/unit"
   ".auto-dev/e2e"
 )
 for d in "${DIRS[@]}"; do
@@ -182,7 +182,7 @@ fi
 if [ -d "artifacts/e2e" ]; then
   for f in artifacts/e2e/*; do
     [ -e "$f" ] || continue
-    mv_path "$f" ".auto-dev/工件/e2e/$(basename "$f")"
+    mv_path "$f" ".auto-dev/artifacts/e2e/$(basename "$f")"
   done
   if [ "$DRY_RUN" = false ] && [ -d "artifacts/e2e" ] && [ -z "$(ls -A artifacts/e2e)" ]; then
     rmdir artifacts/e2e
@@ -191,7 +191,7 @@ fi
 if [ -d "artifacts/unit" ]; then
   for f in artifacts/unit/*; do
     [ -e "$f" ] || continue
-    mv_path "$f" ".auto-dev/工件/单测/$(basename "$f")"
+    mv_path "$f" ".auto-dev/artifacts/unit/$(basename "$f")"
   done
   if [ "$DRY_RUN" = false ] && [ -d "artifacts/unit" ] && [ -z "$(ls -A artifacts/unit)" ]; then
     rmdir artifacts/unit
@@ -218,7 +218,7 @@ done
 if [ -f ".worktrees/manifest.json" ]; then
   echo ""
   echo "## 5. 迁移 worktree manifest"
-  mv_path ".worktrees/manifest.json" ".auto-dev/工作树/manifest.json"
+  mv_path ".worktrees/manifest.json" ".auto-dev/worktrees/manifest.json"
   if [ "$DRY_RUN" = false ] && [ -d ".worktrees" ] && [ -z "$(ls -A .worktrees)" ]; then
     rmdir .worktrees && echo "  ✅ rmdir .worktrees"
   fi

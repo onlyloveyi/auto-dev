@@ -23,7 +23,7 @@ description: 清理 auto-dev 运行时产物（worktree、临时文件、artifac
 
 ### ⚠️ 询问后清理
 
-- `.auto-dev/工件/`（单测+E2E 产物。除非 `--all`，否则保留）
+- `.auto-dev/artifacts/`（单测+E2E 产物。除非 `--all`，否则保留）
 - `docs/05-交付/进度日志.md`（默认保留作为历史）
 
 ### 🚫 永不动
@@ -54,7 +54,7 @@ echo "## 准备清理"
 [ -d .auto-dev/logs ] && echo "- .auto-dev/logs/"
 
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
-  [ -d artifacts ] && echo "- .auto-dev/工件/ ($(du -sh artifacts | cut -f1))"
+  [ -d artifacts ] && echo "- .auto-dev/artifacts/ ($(du -sh artifacts | cut -f1))"
 fi
 ```
 
@@ -103,7 +103,7 @@ rm -rf .auto-dev/logs
 
 # Artifacts（仅 --all）
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
-  rm -rf .auto-dev/工件/单测/* .auto-dev/工件/e2e/*
+  rm -rf .auto-dev/artifacts/unit/* .auto-dev/artifacts/e2e/*
 fi
 ```
 
@@ -119,7 +119,7 @@ fi
 - 你的代码
 - 文档：PRD, SCHEMA, BLOCKERS, DECISIONS, AUDIT 等
 - 进度历史：docs/05-交付/进度日志.md
-- 测试报告：.auto-dev/工件/（除非 --all）
+- 测试报告：.auto-dev/artifacts/（除非 --all）
 
 ### 保留的 git 分支（请人工处理）
 - [列表，如有]
