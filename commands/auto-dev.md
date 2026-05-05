@@ -26,6 +26,46 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 
 ## 阶段一：BRIEF（与用户对齐）
 
+### 1.0 环境自检（auto-init）⭐
+
+**先用 Bash 判断项目是否已 init**：
+
+```bash
+NEEDS_INIT=false
+[ ! -f ".claude/settings.json" ] && NEEDS_INIT=true
+[ ! -d "docs/02-计划" ] && NEEDS_INIT=true
+[ ! -d ".auto-dev" ] && NEEDS_INIT=true
+
+# 顶层是否有非标准杂乱素材（用户可能放了需求/原型/手册）
+shopt -s nullglob
+LOOSE=$(ls *.md *.docx *.pdf *.png *.jpg 2>/dev/null | grep -vE "^(README|CLAUDE|LICENSE|CHANGELOG)\.(md|MD)$" | head -1)
+[ -n "$LOOSE" ] && NEEDS_INIT=true
+
+# 顶层是否有非标准目录（如 原型图/、需求/）
+LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|server|client|api|docs|node_modules)/$" | head -1)
+[ -n "$LOOSE_DIR" ] && NEEDS_INIT=true
+```
+
+**如果 `NEEDS_INIT=true`**：
+
+1. 提示用户：
+   ```
+   ⚠️ 检测到项目未完成初始化（缺 .claude/settings.json 或 docs/ 骨架，或顶层有未归档素材）
+   将自动跑 /auto-dev:init 完成：
+     - 建 10 阶段中文目录骨架（docs/00-需求 ~ 09-项目收尾）
+     - 配置 hooks（.claude/settings.json）
+     - 复制 playwright 模板到 .auto-dev/e2e/
+     - 追加 .gitignore（忽略 .auto-dev/、.worktrees/）
+     - 智能归档已有杂乱素材（让你 confirm 后再 mv）
+   完成后才进入 Brief 阶段。
+   ```
+
+2. **完整执行 `/auto-dev:init` 命令的所有步骤**（包括 Step 3.5 素材归档询问 + Step 7 hooks 启用询问）
+
+3. init 完成后**继续往下走** 1.1 解析输入
+
+**如果 `NEEDS_INIT=false`**：直接跳到 1.1。
+
 ### 1.1 解析输入
 
 - 如果 `$ARGUMENTS` 是路径，Read 这些文件

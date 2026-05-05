@@ -12,6 +12,7 @@ description: 只跑 Brief 阶段，产出对齐文档（PRD/SCHEMA/PHASES/openap
 
 按 `/auto-dev:auto-dev` 命令的"阶段一：BRIEF"全部执行：
 
+0. **环境自检**（如果项目未 init 或顶层有杂乱素材，自动调用 `/auto-dev:init`）
 1. 解析输入
 2. 调用 `@拓扑探测`
 3. 调用 `@需求分析师`

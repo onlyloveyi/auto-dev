@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.3** | auto-dev/brief 命令开头加环境自检 — 未 init / 顶层有杂乱素材时自动调用 `/auto-dev:init` |
 | **0.5.2** | 新增「素材归档」skill — init 自动归位用户已有素材 |
 | **0.5.1** | `.auto-dev/` 内部子目录回退英文（state/logs/worktrees/artifacts），避免中英混用风险 |
 | **0.5.0** | 10 阶段中文 docs 目录 + 全栈实现单 agent + 视觉验证 + 先勘探 + brief 末尾自动生成精简 CLAUDE.md |
