@@ -59,17 +59,17 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 
 ```
 <项目根>/
-├── repos.yaml              # 多仓声明（从 templates/ 复制）
+├── docs/02-计划/仓库拓扑.yaml              # 多仓声明（从 templates/ 复制）
 ├── docs/
 │   ├── spec/               # PRD、需求文档
 │   └── prototypes/         # 原型图（PNG/Figma 导出 JSON）
 ├── shared/
 │   └── openapi.yaml        # 跨仓 API 契约
 ├── .worktrees/             # Run 阶段自动建（自动清理）
-├── .progress.md            # 进度追踪（hook 自动写）
-├── BLOCKERS.md             # L1 阻塞项（Run 阶段自动写）
-├── DECISIONS.md            # L2 默认决策（Run 阶段自动写）
-└── artifacts/
+├── docs/05-交付/进度日志.md            # 进度追踪（hook 自动写）
+├── docs/05-交付/阻塞登记.md             # L1 阻塞项（Run 阶段自动写）
+├── docs/05-交付/实施决策.md            # L2 默认决策（Run 阶段自动写）
+└── .auto-dev/工件/
     ├── unit/               # 单测报告+覆盖率
     └── e2e/                # Playwright trace+截图+视频
 ```
@@ -107,8 +107,8 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 | 等级 | 例子 | 处理 |
 |---|---|---|
 | **L0 致命** | 环境炸了、依赖装不上、编译器找不到 | 必须停下来问用户 |
-| **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `BLOCKERS.md` |
-| **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `DECISIONS.md` |
+| **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `docs/05-交付/阻塞登记.md` |
+| **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `docs/05-交付/实施决策.md` |
 
 ## 模型路由（三档预设）
 
@@ -144,6 +144,6 @@ Brief 阶段（人参与）→ 你确认 → Run 阶段（无打扰一口气跑�
 
 ## 多仓 + worktree
 
-`repos.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段为每个 repo 建 worktree 并行 dispatch，OpenAPI 契约协调跨仓接口对齐。
+`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段为每个 repo 建 worktree 并行 dispatch，OpenAPI 契约协调跨仓接口对齐。
 
 详见 `skills/多仓协同/SKILL.md`。

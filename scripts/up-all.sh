@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # up-all.sh
-# 启动 repos.yaml 里所有 repo 的服务（用于 E2E 测试）
+# 启动 docs/02-计划/仓库拓扑.yaml 里所有 repo 的服务（用于 E2E 测试）
 # 后台运行，PID 写到 .auto-dev/pids.txt
 
 set -euo pipefail
 
-if [ ! -f repos.yaml ]; then
-  echo "❌ 没有 repos.yaml" >&2
+if [ ! -f docs/02-计划/仓库拓扑.yaml ]; then
+  echo "❌ 没有 docs/02-计划/仓库拓扑.yaml" >&2
   exit 1
 fi
 
@@ -18,7 +18,7 @@ mkdir -p "$LOGS"
 
 REPOS=$(python3 -c "
 import yaml
-with open('repos.yaml') as f:
+with open('docs/02-计划/仓库拓扑.yaml') as f:
     cfg = yaml.safe_load(f)
 for r in cfg.get('repos', []):
     health = r.get('health', '')

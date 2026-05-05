@@ -1,9 +1,17 @@
-# auto-dev harness（运行时产物）
-.worktrees/
+# ============ auto-dev harness（v0.5+）============
+# 运行时产物（不入版本库）
 .auto-dev/
+.worktrees/
+
+# 临时产物
+node_modules/
+*.log
+playwright-report/
+
+# 旧版 harness 残留（兼容历史项目，可手工删）
 artifacts/
 .progress.md
 
-# 但是要保留这些（人工维护）
-!BLOCKERS.md
-!DECISIONS.md
+# 保留 docs/ 下所有文档（项目交付物）
+!docs/
+!docs/**

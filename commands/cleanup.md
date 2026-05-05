@@ -23,14 +23,14 @@ description: 清理 auto-dev 运行时产物（worktree、临时文件、artifac
 
 ### ⚠️ 询问后清理
 
-- `artifacts/`（单测+E2E 产物。除非 `--all`，否则保留）
-- `.progress.md`（默认保留作为历史）
+- `.auto-dev/工件/`（单测+E2E 产物。除非 `--all`，否则保留）
+- `docs/05-交付/进度日志.md`（默认保留作为历史）
 
 ### 🚫 永不动
 
 - 任何 `*.md` 文档（PRD, SCHEMA, PHASES, PRD, BLOCKERS, DECISIONS, AUDIT）
-- `repos.yaml`
-- `shared/openapi.yaml`
+- `docs/02-计划/仓库拓扑.yaml`
+- `docs/01-设计/API契约.yaml`
 - 任何 `docs/` 下的文件
 - 任何代码 / git 分支 / git worktree（除非用户运行 `cleanup-worktrees.sh` 工具）
 
@@ -40,7 +40,7 @@ description: 清理 auto-dev 运行时产物（worktree、临时文件、artifac
 
 ```bash
 pwd
-[ -f repos.yaml ] || { echo "❌ 不是 auto-dev 项目，退出"; exit 0; }
+[ -f docs/02-计划/仓库拓扑.yaml ] || { echo "❌ 不是 auto-dev 项目，退出"; exit 0; }
 ```
 
 ### 2. 列出将要删除的内容
@@ -54,7 +54,7 @@ echo "## 准备清理"
 [ -d .auto-dev/logs ] && echo "- .auto-dev/logs/"
 
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
-  [ -d artifacts ] && echo "- artifacts/ ($(du -sh artifacts | cut -f1))"
+  [ -d artifacts ] && echo "- .auto-dev/工件/ ($(du -sh artifacts | cut -f1))"
 fi
 ```
 
@@ -103,7 +103,7 @@ rm -rf .auto-dev/logs
 
 # Artifacts（仅 --all）
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
-  rm -rf artifacts/unit/* artifacts/e2e/*
+  rm -rf .auto-dev/工件/单测/* .auto-dev/工件/e2e/*
 fi
 ```
 
@@ -118,8 +118,8 @@ fi
 ### 已保留
 - 你的代码
 - 文档：PRD, SCHEMA, BLOCKERS, DECISIONS, AUDIT 等
-- 进度历史：.progress.md
-- 测试报告：artifacts/（除非 --all）
+- 进度历史：docs/05-交付/进度日志.md
+- 测试报告：.auto-dev/工件/（除非 --all）
 
 ### 保留的 git 分支（请人工处理）
 - [列表，如有]
@@ -133,6 +133,6 @@ fi
 
 - **绝不**直接 `rm -rf`，所有删除都明确路径
 - **绝不**碰 `docs/` 下任何文件
-- **绝不**碰 `*.md`（除 .progress.md 在 --all 时）
+- **绝不**碰 `*.md`（除 docs/05-交付/进度日志.md 在 --all 时）
 - 删除前必须列出，让用户看见
 - worktree 删除走专用脚本（保护未提交改动）

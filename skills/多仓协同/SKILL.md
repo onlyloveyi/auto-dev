@@ -1,6 +1,6 @@
 ---
 name: 多仓协同
-description: 多个独立 git repo（前后端 AI 等）协同开发的工程实践。当 repos.yaml 声明 >1 个 repo 或拓扑探测发现多 repo 时使用。
+description: 多个独立 git repo（前后端 AI 等）协同开发的工程实践。当 docs/02-计划/仓库拓扑.yaml 声明 >1 个 repo 或拓扑探测发现多 repo 时使用。
 ---
 
 # 多仓协同
@@ -10,7 +10,7 @@ description: 多个独立 git repo（前后端 AI 等）协同开发的工程实
 ## 核心思想
 
 ```
-单一真相源：shared/openapi.yaml
+单一真相源：docs/01-设计/API契约.yaml
        ↓
    各 repo 都从契约 codegen
        ↓
@@ -21,7 +21,7 @@ description: 多个独立 git repo（前后端 AI 等）协同开发的工程实
    各 repo 独立 commit / push / PR，但 PR 互相 cross-link
 ```
 
-## repos.yaml 是什么
+## docs/02-计划/仓库拓扑.yaml 是什么
 
 放在项目根目录，声明所有相关 repo：
 
@@ -54,7 +54,7 @@ repos:
     health: http://localhost:9000/health
 
 contracts:
-  openapi: ./shared/openapi.yaml
+  openapi: ./docs/01-设计/API契约.yaml
 
 workflow:
   parallel: true
@@ -67,7 +67,7 @@ workflow:
 
 ### 1. API 契约同步
 
-- 架构师产出 `shared/openapi.yaml` 后，**所有 repo 都从它 codegen**
+- 架构师产出 `docs/01-设计/API契约.yaml` 后，**所有 repo 都从它 codegen**
 - 后端：用 `openapi-generator-cli` 生成 server stub（或手写按契约）
 - 前端：用 `openapi-typescript-codegen` 生成客户端
 - AI 服务：同前端

@@ -10,7 +10,7 @@ description: 查看当前项目的 auto-dev 进度（Brief/Run 阶段、worktree
 
 ```bash
 pwd
-[ -f repos.yaml ] && echo "✅ 已 init" || echo "❌ 未 init（运行 /auto-dev:init）"
+[ -f docs/02-计划/仓库拓扑.yaml ] && echo "✅ 已 init" || echo "❌ 未 init（运行 /auto-dev:init）"
 ```
 
 如果未 init，提示后退出。
@@ -19,9 +19,9 @@ pwd
 
 ```bash
 # Brief 阶段产物
-[ -f docs/spec/PRD.md ] && echo "✅ Brief: PRD 已生成" || echo "⏸  Brief: PRD 未生成"
-[ -f shared/openapi.yaml ] && echo "✅ Brief: API 契约已生成" || echo "⏸  Brief: API 契约未生成"
-[ -f docs/plan/PHASES.md ] && echo "✅ Brief: 阶段切片已生成" || echo "⏸  Brief: 阶段切片未生成"
+[ -f docs/00-需求/产品需求文档.md ] && echo "✅ Brief: PRD 已生成" || echo "⏸  Brief: PRD 未生成"
+[ -f docs/01-设计/API契约.yaml ] && echo "✅ Brief: API 契约已生成" || echo "⏸  Brief: API 契约未生成"
+[ -f docs/02-计划/阶段切片.md ] && echo "✅ Brief: 阶段切片已生成" || echo "⏸  Brief: 阶段切片未生成"
 
 # Run 阶段标志
 [ -f .auto-dev/RUNNING ] && echo "🟢 Run 进行中" || echo "⏸  Run 未进行"
@@ -47,21 +47,21 @@ fi
 ### 4. Blockers 摘要
 
 ```bash
-if [ -f BLOCKERS.md ]; then
-  L0=$(grep -c "^### \[L0" BLOCKERS.md 2>/dev/null || echo 0)
-  L1=$(grep -c "^### \[L1" BLOCKERS.md 2>/dev/null || echo 0)
+if [ -f docs/05-交付/阻塞登记.md ]; then
+  L0=$(grep -c "^### \[L0" docs/05-交付/阻塞登记.md 2>/dev/null || echo 0)
+  L1=$(grep -c "^### \[L1" docs/05-交付/阻塞登记.md 2>/dev/null || echo 0)
   echo "⛔ Blockers: L0=$L0, L1=$L1"
 fi
 
-if [ -f DECISIONS.md ]; then
-  D=$(grep -c "^### \[D" DECISIONS.md 2>/dev/null || echo 0)
+if [ -f docs/05-交付/实施决策.md ]; then
+  D=$(grep -c "^### \[D" docs/05-交付/实施决策.md 2>/dev/null || echo 0)
   echo "📌 Decisions: $D 项"
 fi
 ```
 
 ### 5. 最近 commits（每个 repo）
 
-读 `repos.yaml`，对每个 repo：
+读 `docs/02-计划/仓库拓扑.yaml`，对每个 repo：
 
 ```bash
 cd <repo.path>
@@ -72,19 +72,19 @@ cd -
 ### 6. Artifacts 检查
 
 ```bash
-[ -d artifacts/unit ] && echo "📊 单测 artifacts: $(find artifacts/unit -type f | wc -l) 文件"
-[ -d artifacts/e2e ] && echo "📊 E2E artifacts: $(find artifacts/e2e -type f | wc -l) 文件"
-[ -f artifacts/e2e/SUMMARY.md ] && echo "  📄 E2E 摘要: artifacts/e2e/SUMMARY.md"
-[ -f artifacts/e2e/playwright-report/index.html ] && echo "  🌐 E2E 报告: artifacts/e2e/playwright-report/index.html"
+[ -d .auto-dev/工件/unit ] && echo "📊 单测 artifacts: $(find .auto-dev/工件/unit -type f | wc -l) 文件"
+[ -d .auto-dev/工件/e2e ] && echo "📊 E2E artifacts: $(find .auto-dev/工件/e2e -type f | wc -l) 文件"
+[ -f .auto-dev/工件/e2e/SUMMARY.md ] && echo "  📄 E2E 摘要: .auto-dev/工件/e2e/SUMMARY.md"
+[ -f .auto-dev/工件/e2e/docs/04-测试/E2E报告/index.html ] && echo "  🌐 E2E 报告: .auto-dev/工件/e2e/docs/04-测试/E2E报告/index.html"
 ```
 
 ### 7. 最近进度
 
 ```bash
-if [ -f .progress.md ]; then
+if [ -f docs/05-交付/进度日志.md ]; then
   echo ""
   echo "📋 最近进度（最后 10 行）:"
-  tail -10 .progress.md
+  tail -10 docs/05-交付/进度日志.md
 fi
 ```
 
@@ -118,12 +118,12 @@ fi
 [单测/E2E 数量+链接]
 
 ## 最近进度
-[.progress.md 末尾]
+[docs/05-交付/进度日志.md 末尾]
 
 ## 建议下一步
 - 如果 Brief 未做：/auto-dev:brief <需求>
 - 如果 Brief 完成未 Run：/auto-dev:run
-- 如果 L0 阻塞 > 0：先处理 BLOCKERS.md 里的 L0 项
+- 如果 L0 阻塞 > 0：先处理 docs/05-交付/阻塞登记.md 里的 L0 项
 - 如果都 OK 但要清理：/auto-dev:cleanup
 ```
 

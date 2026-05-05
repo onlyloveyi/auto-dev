@@ -32,7 +32,7 @@ repos:
   #   health: "http://localhost:9000/health"
 
 contracts:
-  openapi: ./shared/openapi.yaml   # 跨仓 API 契约（架构师产出）
+  openapi: ./docs/01-设计/API契约.yaml   # 跨仓 API 契约（架构师产出）
 
 workflow:
   parallel: true                # 多 repo 并行 dispatch

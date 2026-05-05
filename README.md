@@ -27,12 +27,12 @@ cd /path/to/your-project
 # 2. 一键初始化（建目录 + 复制模板 + 配 hooks + 探测 repo）
 /auto-dev:init
 
-# 3. 检查 repos.yaml 内容是否对，把需求和原型放好
-#    - 需求文档 → docs/spec/
-#    - 原型图   → docs/prototypes/
+# 3. 检查 docs/02-计划/仓库拓扑.yaml 内容是否对，把需求和原型放好
+#    - 需求文档 → docs/00-需求/
+#    - 原型图   → docs/03-原型/
 
 # 4. 启动 harness
-/auto-dev:auto-dev "实现登录页面，需求见 docs/spec/login.md，原型在 docs/prototypes/login.png"
+/auto-dev:auto-dev "实现登录页面，需求见 docs/00-需求/login.md，原型在 docs/03-原型/login.png"
 ```
 
 ## 6 个 slash 命令
@@ -77,7 +77,7 @@ auto-dev/
 ├── skills/              # 5 个核心技能
 ├── hooks/               # 4 个事件钩子
 ├── scripts/             # 6 个辅助脚本（agent 调用，非用户入口）
-├── templates/           # repos.yaml / playwright.config / model-tiers
+├── templates/           # docs/02-计划/仓库拓扑.yaml / playwright.config / model-tiers
 ├── mcp-configs/         # MCP 服务配置模板（postgres/mysql/filesystem）
 ├── output-styles/       # 中文专家输出风格
 └── docs/                # 流程图、工件契约

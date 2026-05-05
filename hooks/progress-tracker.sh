@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # progress-tracker hook
 # 触发：SessionStart, SessionEnd, Stop
-# 作用：维护 .progress.md 让用户和 AI 都能看到当前进度
+# 作用：维护 docs/05-交付/进度日志.md 让用户和 AI 都能看到当前进度
 
 set -euo pipefail
 
-PROGRESS_FILE=".progress.md"
+PROGRESS_FILE="docs/05-交付/进度日志.md"
 EVENT="${1:-unknown}"
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 # 不在 git repo 也能用，但要在项目根
-if [ ! -f "repos.yaml" ] && [ ! -f "package.json" ] && [ ! -f "pom.xml" ]; then
+if [ ! -f "docs/02-计划/仓库拓扑.yaml" ] && [ ! -f "package.json" ] && [ ! -f "pom.xml" ]; then
   exit 0
 fi
+
+# 确保父目录存在
+mkdir -p "$(dirname "$PROGRESS_FILE")"
 
 # 创建文件（如果没有）
 if [ ! -f "$PROGRESS_FILE" ]; then

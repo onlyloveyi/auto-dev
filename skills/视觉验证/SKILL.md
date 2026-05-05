@@ -18,7 +18,7 @@ description: 前端实现完成后，用 Claude Preview MCP 启动 dev server、
 - 前端 worktree 路径
 - dev server 启动命令（一般 `pnpm dev` 或 `npm run dev`）
 - dev server 端口（一般 3000 / 3300 / 5173）
-- 原型图路径（`docs/prototypes/<page>.png`）
+- 原型图路径（`docs/03-原型/<page>.png`）
 - 目标页面 URL（带路由）
 
 ## 工作流
@@ -54,7 +54,7 @@ preview_eval({ code: "new Promise(r => setTimeout(r, 2000))" })
 
 ```javascript
 preview_screenshot({
-  path: "artifacts/visual/<page-name>.png",
+  path: "docs/04-测试/视觉对比/<page-name>.png",
   fullPage: true
 })
 ```
@@ -71,17 +71,17 @@ preview_network()        // 看有没有 4xx/5xx
 ### Step 5：对比原型
 
 直接 Read 两个文件（多模态视觉理解）：
-1. 实际截图：`artifacts/visual/<page>.png`
-2. 原型图：`docs/prototypes/<page>.png`
+1. 实际截图：`docs/04-测试/视觉对比/<page>.png`
+2. 原型图：`docs/03-原型/<page>.png`
 
-逐项对比，输出 `artifacts/visual/<page>.diff.md`：
+逐项对比，输出 `docs/04-测试/视觉对比/<page>.diff.md`：
 
 ```markdown
 # 视觉差异报告：<page-name>
 
 **页面**：<URL>
-**原型**：docs/prototypes/<page>.png
-**实际**：artifacts/visual/<page>.png
+**原型**：docs/03-原型/<page>.png
+**实际**：docs/04-测试/视觉对比/<page>.png
 
 ## 整体对齐度评分：<X>%
 
@@ -148,18 +148,18 @@ preview_stop()
 - **截图必须 fullPage**（看全），单屏截图会漏掉表格末尾、底部按钮等
 - **必须看 console + network**，不能只看图（白屏页面截图也好看）
 - **诚实**：80% 就 80%，不要为了过关说成 90%
-- **原型图缺失时**：写到 BLOCKERS.md L2，跳过对比但仍然要截图做证据
+- **原型图缺失时**：写到 docs/05-交付/阻塞登记.md L2，跳过对比但仍然要截图做证据
 - **登录验证码读 3 次失败**：标 L1，请求人工
 
 ## 失败处理
 
 | 故障 | 处理 |
 |---|---|
-| dev server 起不来 | preview_logs 看错误，写到 BLOCKERS.md L0 |
+| dev server 起不来 | preview_logs 看错误，写到 docs/05-交付/阻塞登记.md L0 |
 | 页面白屏 | preview_console_logs 看 JS 报错，preview_network 看资源加载，定位根因 |
 | 截图全是登录页 | 登录态丢失，重新登录 |
 | 验证码识别错 | 重试 3 次，超过则人工介入 |
-| 原型图找不到 | 在 docs/prototypes/ glob 一遍；找不到就 BLOCKERS.md L2 |
+| 原型图找不到 | 在 docs/03-原型/ glob 一遍；找不到就 docs/05-交付/阻塞登记.md L2 |
 
 ## 完成标志
 
@@ -167,7 +167,7 @@ preview_stop()
 ```
 ✅ 视觉验证完成（<page>）
 - 对齐度：<X>%
-- 报告：artifacts/visual/<page>.diff.md
+- 报告：docs/04-测试/视觉对比/<page>.diff.md
 - console errors：0
 - 网络异常：N
 ```

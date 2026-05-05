@@ -19,6 +19,54 @@ description: 只跑 Brief 阶段，产出对齐文档（PRD/SCHEMA/PHASES/openap
 5. 模型档位选择
 6. 汇总展示
 
+## 自动生成精简 CLAUDE.md（Brief 完成后）
+
+如果项目根**没有** `CLAUDE.md`，写一份**精简版**（≤ 30 行），只指出文档位置 + 核心约定，让以后启动 Claude Code 时主对话能快速理解项目。
+
+```markdown
+# <项目名>
+
+> 由 auto-dev harness 在 Brief 阶段自动生成。**禁止 sub-agent 修改本文件**——sub-agent 自带 system prompt，不读 CLAUDE.md。
+
+## 项目档案
+
+| 维度 | 说明 |
+|---|---|
+| 类型 | <从 docs/02-计划/仓库拓扑.yaml 推断：单仓 / 多仓 / monorepo> |
+| 技术栈 | <从拓扑探测推断：Spring Boot 3.5 + Vue3 + PostgreSQL 等> |
+| 业务领域 | <从 PRD 第一段抽取> |
+
+## 文档地图
+
+| 想了解什么 | 看这里 |
+|---|---|
+| 产品需求 | [docs/00-需求/产品需求文档.md](docs/00-需求/产品需求文档.md) |
+| 数据库设计 | [docs/01-设计/数据库设计.md](docs/01-设计/数据库设计.md) |
+| API 契约 | [docs/01-设计/API契约.yaml](docs/01-设计/API契约.yaml) |
+| 阶段计划 | [docs/02-计划/阶段切片.md](docs/02-计划/阶段切片.md) |
+| 当前阻塞 | [docs/05-交付/阻塞登记.md](docs/05-交付/阻塞登记.md) |
+| 进度日志 | [docs/05-交付/进度日志.md](docs/05-交付/进度日志.md) |
+
+## 核心约定（从 RECON.md 抽取）
+
+- **数据库方言**：<从全栈实现的 RECON.md 抽，如 PostgreSQL 14>
+- **后端框架**：<如 Spring Boot 3.5.5 + MyBatis-Plus + Lombok>
+- **前端栈**：<如 Vue3 + Vite + AntDV4 + Pinia>
+- **权限模式**：<如 JeecgBoot BACK（路由从 sys_permission 表加载）>
+
+## 命令速查
+
+```bash
+/auto-dev:auto-dev <需求>   # 全流程
+/auto-dev:brief <需求>      # 只 Brief
+/auto-dev:run               # 续 Run
+/auto-dev:status            # 看进度
+/auto-dev:cleanup           # 清运行时产物
+```
+```
+
+⚠️ **如果已经有 `CLAUDE.md`，不动**——可能是用户自己写的或上次 init 留的。
+
 ## 完成
 
 输出：
@@ -27,14 +75,14 @@ description: 只跑 Brief 阶段，产出对齐文档（PRD/SCHEMA/PHASES/openap
 ✅ Brief 阶段完成
 
 工件清单：
-- docs/spec/PRD.md
-- docs/spec/QUESTIONS.md
-- docs/spec/GLOSSARY.md
-- docs/design/SCHEMA.md
-- shared/openapi.yaml
-- docs/plan/PHASES.md
-- docs/plan/RISKS.md
-- docs/plan/DECISIONS.md
+- docs/00-需求/产品需求文档.md
+- docs/00-需求/不确定项.md
+- docs/00-需求/领域词表.md
+- docs/01-设计/数据库设计.md
+- docs/01-设计/API契约.yaml
+- docs/02-计划/阶段切片.md
+- docs/02-计划/风险登记.md
+- docs/01-设计/技术决策.md
 
 下一步：
 - 如对齐 OK，运行 /auto-dev:run 进入执行

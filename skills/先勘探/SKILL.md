@@ -160,7 +160,7 @@ cat package.json 2>/dev/null | grep -E "vitest|jest|playwright|@vue/test-utils" 
 ```
 后端：JUnit 5 + Mockito（+ Testcontainers / + H2）
 前端单测：Vitest / Jest（@vue/test-utils）
-E2E：Playwright（已存在的 playwright.config.ts）
+E2E：Playwright（已存在的 .auto-dev/e2e/playwright.config.ts）
 ```
 
 ## 输出文件

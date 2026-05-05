@@ -2,16 +2,16 @@
 description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [--auto-push] [--auto-pr]
 ---
 
-你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（`docs/plan/PHASES.md` 已存在）。
+你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（`docs/02-计划/阶段切片.md` 已存在）。
 
 ## 前置检查
 
 如果以下文件任一缺失，**拒绝执行**并提示用户先跑 `/auto-dev:brief`：
-- `docs/spec/PRD.md`
-- `docs/design/SCHEMA.md`
-- `shared/openapi.yaml`
-- `docs/plan/PHASES.md`
-- `repos.yaml`
+- `docs/00-需求/产品需求文档.md`
+- `docs/01-设计/数据库设计.md`
+- `docs/01-设计/API契约.yaml`
+- `docs/02-计划/阶段切片.md`
+- `docs/02-计划/仓库拓扑.yaml`
 
 ## 执行
 
@@ -29,7 +29,7 @@ description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [-
 
 ⚠️ Run 阶段**绝不打扰用户**（除 L0 致命）：
 - L1/L2 → 按「阻塞分级」skill 处理
-- 调试工程师超 3 轮 → 升 L0 写 BLOCKERS.md，**继续下一项**
+- 调试工程师超 3 轮 → 升 L0 写 docs/05-交付/阻塞登记.md，**继续下一项**
 
 ## 完成
 

@@ -15,8 +15,8 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 1. **两段式**：Brief 阶段对齐用户 → 等用户 confirm → Run 阶段一口气跑完
 2. **阻塞策略**：调用「阻塞分级」skill 处理任何卡顿。L0 才停，L1/L2 写清单继续
 3. **模型路由**：调用「模型路由」skill，按 `--mode` 参数（默认 balanced）路由各 agent
-4. **多仓并行**：调用「多仓协同」skill，按 repos.yaml 在 worktree 隔离并行
-5. **进度追踪**：每个阶段开始/结束时追加到 `.progress.md`（hook 也会自动写）
+4. **多仓并行**：调用「多仓协同」skill，按 docs/02-计划/仓库拓扑.yaml 在 worktree 隔离并行
+5. **进度追踪**：每个阶段开始/结束时追加到 `docs/05-交付/进度日志.md`（hook 也会自动写）
 
 ### 输出风格
 
@@ -30,27 +30,27 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 
 - 如果 `$ARGUMENTS` 是路径，Read 这些文件
 - 如果是描述，直接当作需求文本
-- 找出关联的原型图（`docs/prototypes/` 或用户指定）
+- 找出关联的原型图（`docs/03-原型/` 或用户指定）
 
 ### 1.2 拓扑探测
 
-调用 `@拓扑探测` agent。如果项目根没有 `repos.yaml`，让它生成草稿。
+调用 `@拓扑探测` agent。如果项目根没有 `docs/02-计划/仓库拓扑.yaml`，让它生成草稿。
 
 ### 1.3 需求分析
 
 调用 `@需求分析师` agent，产出：
-- `docs/spec/PRD.md`
-- `docs/spec/QUESTIONS.md`
-- `docs/spec/GLOSSARY.md`
+- `docs/00-需求/产品需求文档.md`
+- `docs/00-需求/不确定项.md`
+- `docs/00-需求/领域词表.md`
 
 ### 1.4 架构设计
 
 调用 `@架构师` agent，产出：
-- `docs/design/SCHEMA.md`
-- `shared/openapi.yaml`
-- `docs/plan/PHASES.md`（含切片，调用「上下文预算」skill 计算阈值）
-- `docs/plan/RISKS.md`
-- `docs/plan/DECISIONS.md`
+- `docs/01-设计/数据库设计.md`
+- `docs/01-设计/API契约.yaml`
+- `docs/02-计划/阶段切片.md`（含切片，调用「上下文预算」skill 计算阈值）
+- `docs/02-计划/风险登记.md`
+- `docs/01-设计/技术决策.md`
 
 ### 1.5 模型路由档位选择
 
@@ -72,7 +72,7 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 # Brief 完成 — 等待 confirm
 
 ## 项目拓扑
-<repos.yaml 摘要>
+<docs/02-计划/仓库拓扑.yaml 摘要>
 
 ## 需求理解
 <PRD 摘要 + 不确定项数量>
@@ -110,14 +110,14 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 
 ### 2.2 按 Phase 循环执行
 
-对每个 `docs/plan/PHASES.md` 里的 Phase，**串行**（一次一个 Phase）：
+对每个 `docs/02-计划/阶段切片.md` 里的 Phase，**串行**（一次一个 Phase）：
 
 #### 2.2.1 实现阶段（**单 agent 端到端**）
 
 ⭐ **历史教训**：之前把 Phase 切成"后端 || 前端 || 单测"3 个 agent 并行后，跨 agent 信息丢失导致前后端不一致、UI 跑偏原型。**已废止此模式**。
 
 **正确做法**：调用 `@全栈实现` 单 agent，传入：
-- 当前 Phase 描述（来自 `docs/plan/PHASES.md`）
+- 当前 Phase 描述（来自 `docs/02-计划/阶段切片.md`）
 - 后端 worktree 路径
 - 前端 worktree 路径
 - 原型图所在路径
@@ -143,11 +143,11 @@ agent 内部强制按以下顺序：
 如果单测/E2E/视觉验证有失败：
 - 调用 `@调试工程师` agent 定位根因 + 给最小修复
 - 修复完重跑测试
-- 最多 3 轮，超过 3 轮升级到 L0 写 BLOCKERS.md 但**继续往下**（不停）
+- 最多 3 轮，超过 3 轮升级到 L0 写 docs/05-交付/阻塞登记.md 但**继续往下**（不停）
 
 #### 2.2.4 提交进度
 
-hook 自动 commit；这里追加到 `.progress.md`。
+hook 自动 commit；这里追加到 `docs/05-交付/进度日志.md`。
 
 ### 2.3 安全审计
 
@@ -156,7 +156,7 @@ hook 自动 commit；这里追加到 `.progress.md`。
 如审计发现 Critical/High：
 - 调用 `@调试工程师` 修复
 - 重新审计一次
-- 还有 Critical 则写 BLOCKERS.md 标 L0 + 终态报告里高亮
+- 还有 Critical 则写 docs/05-交付/阻塞登记.md 标 L0 + 终态报告里高亮
 
 ### 2.4 交付收尾
 
@@ -171,5 +171,5 @@ hook 自动 commit；这里追加到 `.progress.md`。
 
 ```
 🎉 全流程完成
-⚠️  有 N 个 L0 BLOCKERS 需要你介入，详见 DELIVERY.md
+⚠️  有 N 个 L0 BLOCKERS 需要你介入，详见 docs/05-交付/交付报告.md
 ```

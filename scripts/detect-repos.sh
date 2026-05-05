@@ -86,7 +86,7 @@ echo "contracts:"
 if [ -n "$openapi" ]; then
   echo "  openapi: ${openapi#$ROOT/}"
 else
-  echo "  openapi: ./shared/openapi.yaml  # 未找到，待架构师生成"
+  echo "  openapi: ./docs/01-设计/API契约.yaml  # 未找到，待架构师生成"
 fi
 
 echo ""

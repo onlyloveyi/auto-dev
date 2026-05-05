@@ -15,7 +15,7 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
 
 ## 输出格式
 
-写入 `docs/spec/UI_SPEC.md`：
+写入 `docs/00-需求/界面规格.md`：
 
 ```markdown
 # UI 规格
@@ -78,4 +78,4 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
 
 - 需求分析师在阅读输入时遇到图片
 - 用户直接说"理解这张图"
-- 主代理在 Brief 阶段发现 `docs/prototypes/` 有未处理的图
+- 主代理在 Brief 阶段发现 `docs/03-原型/` 有未处理的图
