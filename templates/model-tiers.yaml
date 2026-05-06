@@ -34,12 +34,12 @@ modes:
       E2E工程师: max      # 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重
       需求分析师: xhigh   # 不确定项识别要深 + 原型功能清单产出
       全栈实现: xhigh     # Phase 内端到端决策
-      拓扑探测: medium    # 0.5.9 升档：4 项额外真值探测（mock/密码/端口/profile）
+      拓扑探测: medium    # 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架），漏报代价大
       交付经理: medium    # 收尾汇总
       工作树管理: low     # git 操作
 
   economy:
-    description: 全 Sonnet（决策点保留 high，其他 medium），约 30% 成本（安全审计降级会增加漏报）
+    description: 全 Sonnet（决策点保留 high，其他 medium），约 15% 成本（安全审计降级会增加漏报）
     routing:
       "*": sonnet
     effort:

@@ -51,7 +51,7 @@ node baseline-screenshots.mjs "$(pwd)/../.."
 
 ---
 
-## 标准流程（4 步）
+## 标准流程（4 主步 + 2 共用步 = 6 步）
 
 ### Step 1：启动 dev server
 
@@ -317,7 +317,7 @@ interactions 通过率 = 实测通过交互数 / 原型清单 interactions 总�
 |---|---|
 | dev server 起不来 | 看启动日志，写到 docs/05-交付/阻塞登记.md L0 |
 | 页面白屏 | console errors + network 定位根因 |
-| 截图全是登录页 | 登录态丢失，重走 A.2.2 / B.2.2 |
+| 截图全是登录页 | 登录态丢失，重走 Step 2.2（全新登录） |
 | 验证码识别错 | 重试 3 次，超过则 L1 BLOCKER 求人工 |
 | 原型图找不到 | 在 docs/03-原型/ glob 一遍；找不到就 L2 BLOCKER |
 | Preview 和 Playwright 都不可用 | L0 BLOCKER，求人工配 MCP 或装 Playwright |

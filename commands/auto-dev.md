@@ -101,9 +101,9 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 
 ```
 请选择本次任务的模型档位：
-  [1] quality   (全 Opus，约 100% 基线成本)
-  [2] balanced  (推荐，约 30% 成本) ⭐ 默认
-  [3] economy   (约 10% 成本)
+  [1] quality   (全 Opus + max effort，约 100% 基线成本)
+  [2] balanced  (推荐，约 45-50% 成本) ⭐ 默认
+  [3] economy   (约 15% 成本，全 Sonnet，安全审计漏报风险增加)
 默认 30 秒不回复 = balanced
 ```
 

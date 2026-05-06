@@ -117,26 +117,36 @@ feat(ai): add captcha verification [TICKET-001]
 
 E2E 工程师跑 Playwright，结束时调 `scripts/down-all.sh` 清理。
 
-## 并行 dispatch 模式（关键）
+## Dispatch 模式（0.5 起：单 agent 端到端）
+
+⚠️ **0.5 重大变化**：旧版 0.4 的"后端实现 || 前端实现 || 单测工程师 三 agent 并行 dispatch"已**废止**——跨 agent 信息丢失导致前后端不一致、UI 跑偏原型（详见 CLAUDE.md "历史教训"）。
 
 主代理在 `/auto-dev:run` 执行 Phase 时：
 
-⭐ **必须在同一个 message 里同时发出**：
-- `Agent(后端实现, worktree=backend/.worktrees/<task>)`
-- `Agent(前端实现, worktree=frontend/.worktrees/<task>)`
-- `Agent(单测工程师, worktree=对应)`
+⭐ **每 Phase 串行 dispatch 一个 `全栈实现` agent**：
 
-→ 这才是真并行（耗时 = max 而非 sum）。
+```
+@全栈实现 agent
+  ├─ 内部访问 backend/.worktrees/<task>（写后端 + 单测）
+  └─ 内部访问 front/.worktrees/<task>（写前端）
+```
 
-错误示例：
-- ❌ 串行发 3 个 message（变成串行 sum）
+agent 内部按 Step 顺序串行：先勘探 → 后端 + 单测 → 前端 → 视觉验证 → 联调。**前后端互相印证**，不再切片。
+
+**为什么不并行三 agent**：
+- ❌ 跨 agent 看不见全局，前端字段名与后端 DTO 对不上
+- ❌ 单测工程师红测试与实现路径不一致就废了
+- ❌ UI 跑偏原型没人发现（前端 agent 看不见 UI 规格细节）
+- ✅ 单 agent 端到端 = 像一个人类工程师一样整体思考，多 worktree 是**物理隔离**而非任务切片
+
+**真正的并行**发生在 **Phase 之间不存在**（Phase 必须串行因为 Phase N+1 复用 Phase N 产物）。**Phase 内的"后端 + 前端"由同一 agent 处理**，无需跨 agent 协调。
 
 ## 失败隔离
 
-某个 repo 的 agent 失败（如前端构建挂了）：
-- **不影响**其他 repo 继续
-- 主代理收齐所有 repo 结果后统一处理失败
-- 失败的 repo 触发调试工程师（独立 worktree 内修）
+全栈实现 agent 在 Phase 内失败（如前端构建挂了）：
+- 自动 dispatch 调试工程师（同 agent 内联调，最多 3 轮）
+- 3 轮还失败 → 标 **L1**（不是 L0），本 Phase 这块标"未完成"，主代理**继续下一 Phase**
+- L0 仅在环境炸了 / 依赖装不上时才升级
 
 ## 约束
 

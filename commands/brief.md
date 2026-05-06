@@ -79,10 +79,14 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 - docs/00-需求/产品需求文档.md
 - docs/00-需求/不确定项.md
 - docs/00-需求/领域词表.md
+- docs/03-原型/原型功能清单.yaml ⭐（0.5.8 起需求分析师必产出，机器可消费的原型契约）
 - docs/01-设计/数据库设计.md
-- docs/01-设计/API契约.yaml
+- docs/01-设计/API契约.yaml（每个 endpoint 必带 x-auth/x-input-validation/x-rate-limit/x-state-machine）
 - docs/02-计划/阶段切片.md
+- docs/02-计划/Phase-N-context.md ⭐（每 Phase 一份，0.5.8 起架构师必产出）
+- docs/02-计划/Phase-N-prompt.md ⭐（每 Phase 一份，dispatch prompt 模板）
 - docs/02-计划/风险登记.md
+- docs/02-计划/仓库拓扑.yaml（含 datasource/前端 mock/登录加密 真值）
 - docs/01-设计/技术决策.md
 
 下一步：

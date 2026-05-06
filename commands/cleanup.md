@@ -28,7 +28,7 @@ description: 清理 auto-dev 运行时产物（worktree、.auto-dev/state 临时
 
 ### 🚫 永不动
 
-- 任何 `*.md` 文档（PRD, SCHEMA, PHASES, PRD, BLOCKERS, DECISIONS, AUDIT）
+- 任何 `*.md` 文档（产品需求文档/数据库设计/阶段切片/原型功能清单/Phase-N-context/Phase-N-prompt/阻塞登记/实施决策/安全审计/交付报告）
 - `docs/02-计划/仓库拓扑.yaml`
 - `docs/01-设计/API契约.yaml`
 - 任何 `docs/` 下的文件
@@ -117,7 +117,7 @@ fi
 
 ### 已保留
 - 你的代码
-- 文档：PRD, SCHEMA, BLOCKERS, DECISIONS, AUDIT 等
+- 文档：产品需求文档/数据库设计/API契约/阻塞登记/实施决策/安全审计/交付报告 等
 - 进度历史：docs/05-交付/进度日志.md
 - 测试报告：.auto-dev/artifacts/（除非 --all）
 

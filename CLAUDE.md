@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.5.12**
+> 当前版本：**0.5.13**
 
 ## 核心理念
 
@@ -33,7 +33,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
-  │    ├─ 拓扑探测     sonnet/medium   ← 扫 repo 结构 + 4 项真值探测（mock/密码/端口/profile）
+  │    ├─ 拓扑探测     sonnet/medium   ← 扫 repo 结构 + 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架）
   │    ├─ 需求分析师   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml
   │    ├─ 架构师       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
   │    └─ ⛳ 等用户 confirm
@@ -69,7 +69,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
 | **先勘探** ⭐ | 全栈实现 Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n），输出 RECON.md，**强制** |
-| **视觉验证** ⭐ | 全栈实现 Step 2.5 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
+| **视觉验证** ⭐ | 全栈实现 Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
 | **素材归档** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
 | **原型图理解** | 需求分析师 | 把 PNG/Figma 转成组件级规格 |
 | **上下文预算** | 架构师 | 估算总 token，决定 Phase 切片粒度 |
@@ -145,7 +145,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | 模式 | 特点 | 估算成本 |
 |---|---|---|
 | `quality` | 全 Opus + max effort | 100% 基线 |
-| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配（0.5.9 起 E2E max + 拓扑 medium）| ~45-50% |
+| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配（E2E max + 拓扑 medium）| ~45-50% |
 | `economy` | 全 Sonnet，effort 适当下调 | ~15% |
 
 **为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
@@ -172,7 +172,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 |---|---|---|
 | 合并「后端/前端/单测」→「全栈实现」 | 三 agent 并行信息丢失，前后端不一致 | Phase 内单 agent 端到端 |
 | 强制 Step 0「先勘探」 | 之前 agent 用 MySQL 语法写 PostgreSQL 项目 | 写代码前 grep 7 大维度生成 RECON.md |
-| 强制 Step 2.5「视觉验证」 | 前端做出来的页面与原型相差很远，没人发现 | preview 截图 + 多模态对比，对齐度 < 80% 不许 commit |
+| 强制 Step 2.4「视觉验证」 | 前端做出来的页面与原型相差很远，没人发现 | preview 截图 + 多模态对比，对齐度 < 80% 不许 commit |
 | docs/ 中文 + .auto-dev/ 英文 | 全英文项目交付物 PM 看不懂；全中文机房又有 locale 风险 | 分而治之 |
 | init 加「素材归档」 | 用户开新项目时已有杂乱素材（需求初稿/原型/手册），init 只建空骨架不够友好 | 自动扫顶层 + 规则匹配 + 多模态兜底 + 用户 confirm |
 | 移除 `effort: max` 一刀切 | 浪费成本 + 实际上简单任务不需要 max | 按 agent 任务复杂度分配 max/xhigh/high/medium/low |

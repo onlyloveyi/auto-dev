@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 视觉验证 + 安全审计 + PR
 >
-> 当前版本：**0.5.12** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.5.13** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -58,7 +58,7 @@ cd /path/to/your-project
 |---|---|---|---|
 | 需求分析师 | Opus | xhigh | 读需求+原型，产 PRD/不确定项/词表 + **原型功能清单 yaml** |
 | 架构师 | Opus | max | 数据库+API契约（含 **x-auth** 等 4 个安全 extension）+阶段切片+**Phase-N-context/prompt** |
-| 拓扑探测 | Sonnet | medium | 扫 repo 结构 + 4 项真值探测（mock/密码/端口/profile） |
+| 拓扑探测 | Sonnet | medium | 扫 repo 结构 + **8 项真值勘验**（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架） |
 | 工作树管理 | Sonnet | low | git worktree 编排 |
 | **全栈实现** ⭐ | Opus | xhigh | 一个 Phase 一次端到端：先勘探→后端+单测→前端→视觉验证→联调 |
 | E2E工程师 | Opus | **max** | Run 末尾跑 5 类集成回归（硬卡点 95%） |
@@ -73,7 +73,7 @@ cd /path/to/your-project
 | Skill | 主要消费方 |
 |---|---|
 | **先勘探** ⭐ | 全栈实现 Step 0：grep 既有规范，输出 RECON.md |
-| **视觉验证** ⭐ | 全栈实现 Step 2.5：preview 截图对比原型 |
+| **视觉验证** ⭐ | 全栈实现 Step 2.4：Playwright 截图对比原型，原型清单缺一项不许 commit |
 | **素材归档** ⭐ | init Step 3.5：扫描杂乱素材自动归到 `docs/<阶段>/` |
 | 原型图理解 | 需求分析师 |
 | 上下文预算 | 架构师 |
@@ -129,7 +129,8 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
-| **0.5.12** | **第四轮 review 修 1 个 P0 设计冲突 + 3 个 P1 完善**：①P0 修 L0/L1 误用：commands/auto-dev.md 和 run.md 把"调试工程师超 3 轮升 L0"改成"标 L1 + 本 Phase 这块未完成 + 继续下一 Phase"——L0 严格保留给"环境炸了/无法继续"的真致命情况，避免 sub-agent 误判停下整个流程 ②P1 架构师强制 Phase-N-prompt 用 8 个标准 placeholder（{{PHASE_NUM}} 等），禁止自由文本 + 工作流 Step 编号与 全栈实现 agent 内部对齐（-1/0/1/2/2.4/3/4）③P1 成本估算 40% → 45-50%（0.5.9 升档后实际值）④P1 视觉验证 skill 统一 Step 编号（A/B/C/D + 子步 B.1/B.2/C.1/C.2 → 1/2/3/4 + 2.1/2.2/3.1/3.2）|
+| **0.5.13** | **第五轮（最终）彻底交叉对比 — 修 8 个 P0 + 9 个 P1 共 17 处不一致**（之前 4 轮 review 都漏的根本原因：只看主文件没看周边）：**P0**：①run.md L100「调试 3 轮升 L0」与同文件 L59「标 L1」自相矛盾（0.5.12 改了 L59 漏 L100）②调试工程师.md L51+L65 仍写"标 L0" 与 L1 设计冲突 ③阻塞分级 SKILL L21 把"调试 3 轮"列入 L0 例子，与 commands 矛盾 ④commands/auto-dev.md 1.5 节成本 30%/10% ≠ CLAUDE.md/SKILL 的 45-50%/15% ⑤model-tiers.yaml economy 描述还是 30% ⑥CLAUDE.md L72/L175 + README.md L76 仍写「Step 2.5」（实际已统一 Step 2.4）⑦多仓协同 SKILL L120-129 还在用旧 0.4「后端实现 \\|\\| 前端实现 \\|\\| 单测工程师」三 agent 并行 dispatch（0.5.0 升级时遗漏的最严重 bug）。**P1**：⑧brief.md ✅ 输出框缺 3 个新产物（原型功能清单/Phase-N-context/Phase-N-prompt）⑨init.md「3 件事」实际 4 项 + 重复编号 ⑩cleanup.md 还用旧英文名 PRD/SCHEMA/AUDIT 等 ⑪视觉验证 SKILL 标题「4 步」实际 6 步 + L319「A.2.2/B.2.2」残留 ⑫先勘探 SKILL「7 大维度」实际 8 节 ⑬全栈实现 agent「7 类规范」 → 8 类（含原型隐式交互）⑭拓扑探测 description「7 类」实际 8 项（漏 4.8 鉴权框架）⑮CLAUDE.md/README.md/model-tiers 把拓扑能力描述同步为「8 项真值勘验」。 |
+| **0.5.12** | **第四轮 review 修 1 个 P0 设计冲突 + 3 个 P1 完善**：①P0 修 L0/L1 误用：commands/auto-dev.md 把"调试工程师超 3 轮升 L0"改成"标 L1 + 本 Phase 这块未完成 + 继续下一 Phase"（**0.5.13 发现该 patch 不彻底，run.md/调试工程师.md/阻塞分级 SKILL 都漏改**）②P1 架构师强制 Phase-N-prompt 用 8 个标准 placeholder ③P1 成本估算 40% → 45-50% ④P1 视觉验证 skill 统一 Step 编号 |
 | **0.5.11** | **agent/command description 字段同步 0.5.10 实际能力**（5 处过时描述修正）：①架构师"依赖图"→ 7 份产物（含 Phase-N-context/prompt + OpenAPI x-auth）②全栈实现"用 preview 截图"→ Playwright 优先/Preview 备选 + 原型清单缺一项不许 commit ③拓扑探测"3 项探测"→ 7 类真值勘验（mock baseUrl 漂移/登录加密 等）④brief.md 产物列表中文化 ⑤cleanup.md 路径中文化。提升 Claude Code 自动 dispatch 精度。|
 | **0.5.10** | **review 同步 patch**：①CLAUDE.md / README.md 顶部版本号同步 ②CLAUDE.md 架构图 + README.md 9 agent 表 + skills/模型路由/SKILL.md balanced 表的 E2E effort `high → max`、拓扑探测 `low → medium` 同步 ③commands/auto-dev.md `Step 2.5 视觉验证 → Step 2.4`（与 agent 内部 Step 2 子步骤对齐）④视觉验证 skill 显式引用 `visual-check.mjs`（Phase 内调）和 `baseline-screenshots.mjs`（Phase 0 一次跑） — 修复 0.5.9 写了脚本但 skill 没引用的逻辑断链 |
 | **0.5.9** | **0.5.8 内部一致性修订 + RFC#4 视觉验证持久化补强**（review 发现 9 P0 + 3 P1 + 1 P2）：①重写 commands/run.md 同步 0.5.8 流程（E2E 已挪 Run 末尾）②批修 v0.4 路径残留 8 处（SCHEMA.md/PHASES.md/QUESTIONS.md/openapi.yaml/UI_SPEC.md → 中文路径）③补 dispatch placeholder 规范 8 个（{{LAST_COMMIT}}/{{BLOCKER_COUNT}}/{{PHASE_NUM}} 等）④统一 MOCK_CONTRACT 路径为 `<frontend>/mock/MOCK_CONTRACT.md` ⑤调试工程师 tools 加 preview MCP（排查视觉 bug）⑥E2E 工程师 effort high → max（漏报后果严重）⑦拓扑探测 effort low → medium（4 项额外探测）⑧yq 命令兜底（python yaml 替代）⑨新增 baseline-screenshots.mjs 原型基线截图脚本 ⑩新增 visual-check.mjs 通用视觉检查脚本（替代每 Phase 自写） |
