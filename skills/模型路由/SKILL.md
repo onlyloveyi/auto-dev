@@ -33,7 +33,7 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 | 工作树管理 | Sonnet | low | git 命令编排 |
 | 交付经理 | Sonnet | medium | 收尾汇总 |
 
-成本：约 40%。用于：日常开发、迭代、PoC。
+成本：约 45-50%（0.5.9 起 E2E max + 拓扑探测 medium 升档后比 0.5.8 略增）。用于：日常开发、迭代、PoC。
 
 ⚠️ **重要**：0.5 起 balanced 模式下**实现 agent 也用 Opus**（不再降到 Sonnet）。原因：之前 0.4 时代用 Sonnet 写代码出现"实现质量崩盘 + 跑偏原型"问题，决定保住实现层质量。
 

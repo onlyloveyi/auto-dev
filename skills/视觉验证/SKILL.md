@@ -53,7 +53,7 @@ node baseline-screenshots.mjs "$(pwd)/../.."
 
 ## 标准流程（4 步）
 
-### Step A：启动 dev server
+### Step 1：启动 dev server
 
 ```bash
 cd <frontend-worktree>
@@ -68,9 +68,9 @@ until curl -sf http://localhost:3300 >/dev/null; do sleep 2; done
 preview_start({ command: "pnpm dev", cwd: "<frontend-worktree>", port: 3300, ready_timeout_seconds: 120 })
 ```
 
-### Step B：登录 + 导出 storageState（**统一用 Playwright，已验证**）
+### Step 2：登录 + 导出 storageState（**统一用 Playwright，已验证**）
 
-#### B.1 检查 storageState 是否存在 + 有效
+#### Step 2.1 检查 storageState 是否存在 + 有效
 
 ```bash
 if [ -f .auto-dev/state/auth.json ]; then
@@ -87,10 +87,10 @@ if [ -f .auto-dev/state/auth.json ]; then
 fi
 ```
 
-输出 `VALID` → 跳到 Step C。
-输出 `EXPIRED` 或文件不存在 → 走 B.2 重建。
+输出 `VALID` → 跳到 Step 3。
+输出 `EXPIRED` 或文件不存在 → 走 Step 2.2 重建。
 
-#### B.2 全新登录（含验证码识别）
+#### Step 2.2 全新登录（含验证码识别）
 
 ⭐ **直接用 0.5.7 已验证模板**：
 
@@ -125,15 +125,15 @@ grep -E "STORAGESTATE_VALID|COOKIE_COUNT|LOCAL_STORAGE_KEYS" ../logs/login.log
 # 期望：STORAGESTATE_VALID: YES ✅
 ```
 
-如果 `LOGIN_FAILED` → 看 `.auto-dev/state/after-login-page.png` debug；可能验证码识别错（重试整个 B.2，最多 3 次）；或者账号密码不对（写到 docs/05-交付/阻塞登记.md L1 求人工）。
+如果 `LOGIN_FAILED` → 看 `.auto-dev/state/after-login-page.png` debug；可能验证码识别错（重试整个 Step 2.2，最多 3 次）；或者账号密码不对（写到 docs/05-交付/阻塞登记.md L1 求人工）。
 
 成功后 `.auto-dev/state/auth.json` 已就绪，含：
 - 全部 cookies（包括 httpOnly，Spring Security 派项目的 session cookie 在这）
 - 全部 localStorage（JeecgBoot 派项目的 token 在这）
 
-### Step C：跑到目标页面截图（Preview 优先 / Playwright 兜底）
+### Step 3：跑到目标页面截图（Preview 优先 / Playwright 兜底）
 
-#### Step C.1 Preview MCP 路径（如果可用）
+#### Step 3.1 Preview MCP 路径（如果可用）
 
 注入 storageState 给 preview（非 httpOnly cookies + localStorage）：
 
@@ -148,7 +148,7 @@ preview_navigate({ url: "<目标 URL>" })
 
 // ⚠️ 注意：preview 拿不到 httpOnly cookies。
 //    如果项目用 Spring Security session（httpOnly），preview 注入后仍会跳登录！
-//    这种情况降级到 C.2
+//    这种情况降级到 Step 3.2
 
 preview_screenshot({ path: "docs/04-测试/视觉对比/<page>.png", fullPage: true })
 preview_console_logs()
@@ -156,7 +156,7 @@ preview_network()
 preview_stop()
 ```
 
-#### Step C.2 Playwright 路径（推荐，最通用 — **0.5.9 起直接调通用脚本**）
+#### Step 3.2 Playwright 路径（推荐，最通用 — **0.5.9 起直接调通用脚本**）
 
 ⭐ **不要每个 Phase 自写 playwright 脚本** — 用 init 时已复制的 `.auto-dev/e2e/visual-check.mjs`：
 
@@ -180,7 +180,7 @@ node visual-check.mjs "$(pwd)/../.." \
 
 ⚠️ 不要再自己 `node screenshot.mjs` —— 用通用脚本能跨 Phase 复用 + 配置统一。
 
-### Step D：清理
+### Step 4：清理
 
 ```bash
 kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev

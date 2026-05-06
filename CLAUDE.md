@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.5.11**
+> 当前版本：**0.5.12**
 
 ## 核心理念
 
@@ -145,7 +145,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | 模式 | 特点 | 估算成本 |
 |---|---|---|
 | `quality` | 全 Opus + max effort | 100% 基线 |
-| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配 | ~40% |
+| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配（0.5.9 起 E2E max + 拓扑 medium）| ~45-50% |
 | `economy` | 全 Sonnet，effort 适当下调 | ~15% |
 
 **为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
