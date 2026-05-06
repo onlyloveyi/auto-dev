@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 视觉验证 + 安全审计 + PR
 >
-> 当前版本：**0.5.10** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.5.11** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.11** | **agent/command description 字段同步 0.5.10 实际能力**（5 处过时描述修正）：①架构师"依赖图"→ 7 份产物（含 Phase-N-context/prompt + OpenAPI x-auth）②全栈实现"用 preview 截图"→ Playwright 优先/Preview 备选 + 原型清单缺一项不许 commit ③拓扑探测"3 项探测"→ 7 类真值勘验（mock baseUrl 漂移/登录加密 等）④brief.md 产物列表中文化 ⑤cleanup.md 路径中文化。提升 Claude Code 自动 dispatch 精度。|
 | **0.5.10** | **review 同步 patch**：①CLAUDE.md / README.md 顶部版本号同步 ②CLAUDE.md 架构图 + README.md 9 agent 表 + skills/模型路由/SKILL.md balanced 表的 E2E effort `high → max`、拓扑探测 `low → medium` 同步 ③commands/auto-dev.md `Step 2.5 视觉验证 → Step 2.4`（与 agent 内部 Step 2 子步骤对齐）④视觉验证 skill 显式引用 `visual-check.mjs`（Phase 内调）和 `baseline-screenshots.mjs`（Phase 0 一次跑） — 修复 0.5.9 写了脚本但 skill 没引用的逻辑断链 |
 | **0.5.9** | **0.5.8 内部一致性修订 + RFC#4 视觉验证持久化补强**（review 发现 9 P0 + 3 P1 + 1 P2）：①重写 commands/run.md 同步 0.5.8 流程（E2E 已挪 Run 末尾）②批修 v0.4 路径残留 8 处（SCHEMA.md/PHASES.md/QUESTIONS.md/openapi.yaml/UI_SPEC.md → 中文路径）③补 dispatch placeholder 规范 8 个（{{LAST_COMMIT}}/{{BLOCKER_COUNT}}/{{PHASE_NUM}} 等）④统一 MOCK_CONTRACT 路径为 `<frontend>/mock/MOCK_CONTRACT.md` ⑤调试工程师 tools 加 preview MCP（排查视觉 bug）⑥E2E 工程师 effort high → max（漏报后果严重）⑦拓扑探测 effort low → medium（4 项额外探测）⑧yq 命令兜底（python yaml 替代）⑨新增 baseline-screenshots.mjs 原型基线截图脚本 ⑩新增 visual-check.mjs 通用视觉检查脚本（替代每 Phase 自写） |
 | **0.5.8** | **重大版本 — 基于 v0.5.3 实战 RFC 落地 7 项改进**：①拓扑探测加 mock/密码加密/端口/profile 真值探测 ②需求分析师产出原型功能清单 yaml（机器可消费）③架构师 OpenAPI 加 x-auth/x-input-validation/x-rate-limit/x-state-machine 安全契约前置 + 输出 Phase-N-context.md/Phase-N-prompt.md（上下文裁剪 + dispatch 模板化）+ 原型契约对照 ④先勘探加原型 HTML 静态分析 ⑤全栈实现 Step -1 前置检查 + BLOCKER 自检 + OpenAPI x-extensions 自动落地为注解 ⑥视觉验证升级为原型功能清单逐项硬性核对（缺一项不许 commit）⑦E2E 工程师从 Phase 内挪到 Run 末尾 + 扩为 5 类集成回归 + mock 状态契约。预计单项目省 2.5-4h + 避免 P0 安全返工。|

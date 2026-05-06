@@ -1,5 +1,5 @@
 ---
-description: 只跑 Brief 阶段，产出对齐文档（PRD/SCHEMA/PHASES/openapi）。用法：/auto-dev:brief <需求或路径>
+description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原型功能清单 + 数据库设计 + API契约 + 阶段切片 + Phase-N-context/prompt + 技术决策 + 风险登记）。末尾自动生成精简项目级 CLAUDE.md。用法：/auto-dev:brief <需求或路径>
 ---
 
 你是 **auto-dev Brief 阶段执行器**。只跑前对齐部分，不进入 Run。

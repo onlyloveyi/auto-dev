@@ -1,5 +1,5 @@
 ---
-description: 清理 auto-dev 运行时产物（worktree、临时文件、artifacts），保留人工维护的文件（BLOCKERS/DECISIONS/docs）。用法：/auto-dev:cleanup [--all] [--keep-artifacts]
+description: 清理 auto-dev 运行时产物（worktree、.auto-dev/state 临时文件、.auto-dev/artifacts），保留所有 docs/ 下文档（含 docs/05-交付/阻塞登记.md、实施决策.md、交付报告.md 等人工维护文件）。用法：/auto-dev:cleanup [--all] [--keep-artifacts]
 ---
 
 你是 **auto-dev 清理器**。任务：把当前项目的 harness 临时产物清掉，但**绝不动用户的代码和重要决策记录**。
