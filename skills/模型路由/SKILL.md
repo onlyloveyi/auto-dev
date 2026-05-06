@@ -23,13 +23,13 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 
 | Agent | 模型 | Effort | 理由 |
 |---|---|---|---|
-| 需求分析师 | **Opus** | xhigh | 理解错全盘错；不确定项识别要深 |
+| 需求分析师 | **Opus** | xhigh | 理解错全盘错 + 输出原型功能清单 yaml |
 | 架构师 | **Opus** | **max** | 一次定型，错了全盘崩 |
 | **全栈实现** ⭐ | **Opus** | xhigh | Phase 内端到端决策；不能用 Sonnet（实现质量崩盘风险） |
-| E2E工程师 | **Opus** | high | 按契约写测试，但需深度推理覆盖路径 |
+| E2E工程师 | **Opus** | **max** | 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重 |
 | 调试工程师 | **Opus** | **max** | 跨栈根因定位，弱模型乱修 |
 | 安全审计员 | **Opus** | **max** | 漏报后果严重 |
-| 拓扑探测 | Sonnet | low | 纯文件扫描 |
+| 拓扑探测 | Sonnet | medium | 0.5.9 升档：4 项真值探测（mock/密码/端口/profile） |
 | 工作树管理 | Sonnet | low | git 命令编排 |
 | 交付经理 | Sonnet | medium | 收尾汇总 |
 

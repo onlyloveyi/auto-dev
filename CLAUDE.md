@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.5.2**
+> 当前版本：**0.5.10**
 
 ## 核心理念
 
@@ -33,9 +33,9 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
-  │    ├─ 拓扑探测     sonnet/low      ← 扫 repo 结构
-  │    ├─ 需求分析师   opus/xhigh      ← 读 PRD/原型，识别不确定项
-  │    ├─ 架构师       opus/max        ← 数据库+API+阶段切片+技术决策
+  │    ├─ 拓扑探测     sonnet/medium   ← 扫 repo 结构 + 4 项真值探测（mock/密码/端口/profile）
+  │    ├─ 需求分析师   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml
+  │    ├─ 架构师       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
   │    └─ ⛳ 等用户 confirm
   │
   └─ Run 阶段（按 Phase 串行）
@@ -43,11 +43,11 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
        ├─ 工作树管理   sonnet/low      ← 建 git worktree
        │
        ├─ 全栈实现 ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端
-       │       │   （内含强制 Step 0 先勘探 + Step 2.5 视觉验证）
+       │       │   （Step -1 前置检查 + Step 0 先勘探 + Step 2.4 视觉验证）
        │       │
        │       └─ 调试工程师 opus/max  ← 测试/构建/视觉失败时回流
        │
-       ├─ E2E工程师    opus/high       ← Playwright 全套件
+       ├─ E2E工程师    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
        │
        ├─ 安全审计员   opus/max        ← OWASP Top 10 全代码扫
        │

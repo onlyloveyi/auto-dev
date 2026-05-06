@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 视觉验证 + 安全审计 + PR
 >
-> 当前版本：**0.5.2** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.5.10** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -56,12 +56,12 @@ cd /path/to/your-project
 
 | Agent | 模型 | Effort | 角色 |
 |---|---|---|---|
-| 需求分析师 | Opus | xhigh | 读需求+原型，产 PRD/不确定项/词表 |
-| 架构师 | Opus | max | 数据库+API+阶段切片+技术决策 |
-| 拓扑探测 | Sonnet | low | 扫 repo 结构 |
+| 需求分析师 | Opus | xhigh | 读需求+原型，产 PRD/不确定项/词表 + **原型功能清单 yaml** |
+| 架构师 | Opus | max | 数据库+API契约（含 **x-auth** 等 4 个安全 extension）+阶段切片+**Phase-N-context/prompt** |
+| 拓扑探测 | Sonnet | medium | 扫 repo 结构 + 4 项真值探测（mock/密码/端口/profile） |
 | 工作树管理 | Sonnet | low | git worktree 编排 |
 | **全栈实现** ⭐ | Opus | xhigh | 一个 Phase 一次端到端：先勘探→后端+单测→前端→视觉验证→联调 |
-| E2E工程师 | Opus | high | Playwright 全套件 |
+| E2E工程师 | Opus | **max** | Run 末尾跑 5 类集成回归（硬卡点 95%） |
 | 调试工程师 | Opus | max | 测试/构建/视觉失败回流定位+修复 |
 | 安全审计员 | Opus | max | OWASP Top 10 全代码扫 |
 | 交付经理 | Sonnet | medium | 汇总+commit+(可选)PR |
@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.10** | **review 同步 patch**：①CLAUDE.md / README.md 顶部版本号同步 ②CLAUDE.md 架构图 + README.md 9 agent 表 + skills/模型路由/SKILL.md balanced 表的 E2E effort `high → max`、拓扑探测 `low → medium` 同步 ③commands/auto-dev.md `Step 2.5 视觉验证 → Step 2.4`（与 agent 内部 Step 2 子步骤对齐）④视觉验证 skill 显式引用 `visual-check.mjs`（Phase 内调）和 `baseline-screenshots.mjs`（Phase 0 一次跑） — 修复 0.5.9 写了脚本但 skill 没引用的逻辑断链 |
 | **0.5.9** | **0.5.8 内部一致性修订 + RFC#4 视觉验证持久化补强**（review 发现 9 P0 + 3 P1 + 1 P2）：①重写 commands/run.md 同步 0.5.8 流程（E2E 已挪 Run 末尾）②批修 v0.4 路径残留 8 处（SCHEMA.md/PHASES.md/QUESTIONS.md/openapi.yaml/UI_SPEC.md → 中文路径）③补 dispatch placeholder 规范 8 个（{{LAST_COMMIT}}/{{BLOCKER_COUNT}}/{{PHASE_NUM}} 等）④统一 MOCK_CONTRACT 路径为 `<frontend>/mock/MOCK_CONTRACT.md` ⑤调试工程师 tools 加 preview MCP（排查视觉 bug）⑥E2E 工程师 effort high → max（漏报后果严重）⑦拓扑探测 effort low → medium（4 项额外探测）⑧yq 命令兜底（python yaml 替代）⑨新增 baseline-screenshots.mjs 原型基线截图脚本 ⑩新增 visual-check.mjs 通用视觉检查脚本（替代每 Phase 自写） |
 | **0.5.8** | **重大版本 — 基于 v0.5.3 实战 RFC 落地 7 项改进**：①拓扑探测加 mock/密码加密/端口/profile 真值探测 ②需求分析师产出原型功能清单 yaml（机器可消费）③架构师 OpenAPI 加 x-auth/x-input-validation/x-rate-limit/x-state-machine 安全契约前置 + 输出 Phase-N-context.md/Phase-N-prompt.md（上下文裁剪 + dispatch 模板化）+ 原型契约对照 ④先勘探加原型 HTML 静态分析 ⑤全栈实现 Step -1 前置检查 + BLOCKER 自检 + OpenAPI x-extensions 自动落地为注解 ⑥视觉验证升级为原型功能清单逐项硬性核对（缺一项不许 commit）⑦E2E 工程师从 Phase 内挪到 Run 末尾 + 扩为 5 类集成回归 + mock 状态契约。预计单项目省 2.5-4h + 避免 P0 安全返工。|
 | **0.5.7** | **端到端验证过的** Playwright 登录脚本固化为 `templates/playwright-login.mjs` + 配置模板 `login.config.example.json`；统一登录走 Playwright（拿全 httpOnly cookies + localStorage，所有项目通用）；视觉验证/E2E工程师改为直接调脚本而非写一堆步骤 — 修复 0.5.6 设计缺陷（Preview 路径用 document.cookie 漏 httpOnly cookies）|

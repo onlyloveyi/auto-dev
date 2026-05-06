@@ -22,6 +22,23 @@ description: 前端实现完成后，启动 dev server、跑到指定页面、�
 - 目标页面 URL（带路由）
 - 登录凭证（如需登录：从 `.env` 或 `docs/05-交付/实施决策.md` 取测试账号）
 
+## ⭐ Step -1：原型基线截图（首次跑视觉验证前必做一次）
+
+⚠️ **0.5.9 起：原型基线截图跨 Phase 复用，不再每 Phase 重新截原型**。
+
+```bash
+# 首次跑视觉验证前，调一次基线截图脚本（init 已复制到 .auto-dev/e2e/）
+cd .auto-dev/e2e
+node baseline-screenshots.mjs "$(pwd)/../.."
+# 输出：docs/04-测试/视觉对比/原型基线/<page_id>.png
+```
+
+后续 Phase N 视觉验证时，对比 `docs/04-测试/视觉对比/Phase${N}-真实截图/<page>.png` 与 `docs/04-测试/视觉对比/原型基线/<page>.png` —— 不再每次重启 Playwright + 跑原型 HTML 浪费时间。
+
+**触发时机**：
+- init 完成后（首次） / Phase 0 / 用户主动调"刷新原型基线"
+- 已存在则跳过；用户改了原型 HTML 后手动重跑
+
 ## Step 0：技术路径选择
 
 **核心原则**：登录用 **Playwright**（已端到端验证，0.5.7 起所有项目通用）；视觉对比可选 Preview 或 Playwright headless。
@@ -139,31 +156,29 @@ preview_network()
 preview_stop()
 ```
 
-#### Step C.2 Playwright 路径（推荐，最通用）
+#### Step C.2 Playwright 路径（推荐，最通用 — **0.5.9 起直接调通用脚本**）
 
-```javascript
-// .auto-dev/e2e/screenshot.mjs
-import { chromium } from 'playwright';
-
-const browser = await chromium.launch({ headless: true });
-const ctx = await browser.newContext({ storageState: '.auto-dev/state/auth.json' });
-const page = await ctx.newPage();
-
-const consoleErrs = [], netErrs = [];
-page.on('console', m => m.type() === 'error' && consoleErrs.push(m.text()));
-page.on('response', r => r.status() >= 400 && netErrs.push(`${r.status()} ${r.url()}`));
-
-await page.goto('<目标 URL>', { waitUntil: 'networkidle' });
-await page.screenshot({ path: 'docs/04-测试/视觉对比/<page>.png', fullPage: true });
-
-console.log('CONSOLE_ERRORS:', JSON.stringify(consoleErrs));
-console.log('NETWORK_ERRORS:', JSON.stringify(netErrs));
-await browser.close();
-```
+⭐ **不要每个 Phase 自写 playwright 脚本** — 用 init 时已复制的 `.auto-dev/e2e/visual-check.mjs`：
 
 ```bash
-cd .auto-dev/e2e && node screenshot.mjs
+# 通用调用（替代各 Phase 自己的 visualN.js）
+cd .auto-dev/e2e
+node visual-check.mjs "$(pwd)/../.." \
+  --phase 2 \
+  --routes "/procurement/plan/list,/procurement/plan/create,/procurement/plan/123/review" \
+  --base-url http://localhost:3300
+
+# 输出：
+# - 截图：docs/04-测试/视觉对比/Phase2-真实截图/<route-slug>.png
+# - stdout JSON：含 console_errors / network_errors 计数
 ```
+
+脚本内置：
+- 自动用 `.auto-dev/state/auth.json` 复用登录态（如有）
+- 自动收集 console errors + 4xx/5xx network errors
+- viewport 1440×900（按设计稿对齐）
+
+⚠️ 不要再自己 `node screenshot.mjs` —— 用通用脚本能跨 Phase 复用 + 配置统一。
 
 ### Step D：清理
 

@@ -197,7 +197,7 @@ agent 内部强制按以下顺序（详见 `agents/全栈实现.md`）：
 2. **Step 0 先勘探**：含原型 HTML 静态分析（grep grip / sortable / 删除按钮等隐式交互）
 3. **Step 1 后端**：迁移 + Entity + Service + Controller + **OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 自动落地**为 `@RequiresOwner` / sanitize / 限流注解 + 单测
 4. **Step 2 前端**：严格按 `docs/03-原型/原型功能清单.yaml` 实现 elements + interactions
-5. **Step 2.5 视觉验证**（不可跳过）：调用 `auto-dev:视觉验证` skill
+5. **Step 2.4 视觉验证**（不可跳过，全栈实现 Step 2 子步骤）：调用 `auto-dev:视觉验证` skill
    - **0.5.8 硬条件**：原型功能清单 elements + interactions 必须 100% 实现，缺一项不许 commit
    - 软条件：LLM 视觉对齐 ≥ 80%
 6. **Step 3 联调**：preview / playwright 跑 1 条本 Phase 主旅程（**不跑跨 Phase 集成**）
