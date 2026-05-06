@@ -92,6 +92,8 @@ mkdir -p .claude
 |---|---|
 | `${CLAUDE_PLUGIN_ROOT}/templates/playwright.config.ts` | `./.auto-dev/e2e/playwright.config.ts` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/playwright-login.mjs` | `./.auto-dev/e2e/playwright-login.mjs` |
+| `${CLAUDE_PLUGIN_ROOT}/templates/baseline-screenshots.mjs` ⭐ | `./.auto-dev/e2e/baseline-screenshots.mjs` |
+| `${CLAUDE_PLUGIN_ROOT}/templates/visual-check.mjs` ⭐ | `./.auto-dev/e2e/visual-check.mjs` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/login.config.example.json` | `./.auto-dev/state/login.config.example.json` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/MOCK_CONTRACT.example.md` ⭐ | `./<frontend>/mock/MOCK_CONTRACT.md`（**只在前端目录有 mock/ 子目录时复制**）|
 | `${CLAUDE_PLUGIN_ROOT}/templates/settings.json` | `./.claude/settings.json` |

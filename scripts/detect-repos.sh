@@ -79,7 +79,7 @@ EOF
 done < <(find "$ROOT" -name .git -maxdepth 4 -type d 2>/dev/null | sort)
 
 # 找 OpenAPI 契约
-openapi=$(find "$ROOT" -maxdepth 4 \( -name "openapi.yaml" -o -name "openapi.yml" -o -name "openapi.json" -o -name "swagger.yaml" \) 2>/dev/null | head -1)
+openapi=$(find "$ROOT" -maxdepth 4 \( -name "docs/01-设计/API契约.yaml" -o -name "openapi.yml" -o -name "openapi.json" -o -name "swagger.yaml" \) 2>/dev/null | head -1)
 
 echo ""
 echo "contracts:"

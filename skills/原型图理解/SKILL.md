@@ -65,7 +65,7 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
    - text node 当作文案，frame node 当作容器
    - 优先用真实组件名而不是 frame 自动命名
 
-3. **始终输出"不确定项"清单** → 让需求分析师汇总到 QUESTIONS.md
+3. **始终输出"不确定项"清单** → 让需求分析师汇总到 docs/00-需求/不确定项.md
 
 ## 约束
 

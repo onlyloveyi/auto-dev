@@ -2,35 +2,106 @@
 description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [--auto-push] [--auto-pr]
 ---
 
-你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（`docs/02-计划/阶段切片.md` 已存在）。
+你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（架构师产出齐全）。
 
 ## 前置检查
 
 如果以下文件任一缺失，**拒绝执行**并提示用户先跑 `/auto-dev:brief`：
+
 - `docs/00-需求/产品需求文档.md`
+- `docs/00-需求/不确定项.md`
+- `docs/00-需求/领域词表.md`
+- `docs/03-原型/原型功能清单.yaml` ⭐（0.5.8 起需求分析师必产出）
 - `docs/01-设计/数据库设计.md`
-- `docs/01-设计/API契约.yaml`
+- `docs/01-设计/API契约.yaml`（每个 endpoint 必须带 x-auth/x-input-validation/x-rate-limit/x-state-machine 4 个 extension）
+- `docs/01-设计/技术决策.md`
 - `docs/02-计划/阶段切片.md`
-- `docs/02-计划/仓库拓扑.yaml`
+- `docs/02-计划/Phase-N-context.md` ⭐（每 Phase 一份，0.5.8 起架构师必产出）
+- `docs/02-计划/Phase-N-prompt.md` ⭐（每 Phase 一份，dispatch prompt 模板）
+- `docs/02-计划/风险登记.md`
+- `docs/02-计划/仓库拓扑.yaml`（含 datasource 真值 + 4.6/4.7 frontend_mock/login 段）
 
 ## 执行
 
 按 `/auto-dev:auto-dev` 命令的"阶段二：RUN"全部执行：
 
-1. 工作树准备（@工作树管理）
-2. 按 Phase 循环（**串行**，一次一个 Phase）：
-   - 全栈实现（@全栈实现：先勘探 → 后端+单测 → 前端 → 视觉验证 → 联调）
-   - E2E 测试（@E2E工程师）
-   - 缺陷修复（@调试工程师，最多 3 轮）
-3. 安全审计（@安全审计员）+ 修复回流
-4. 交付（@交付经理，传 --auto-push / --auto-pr）
+### 1. 工作树准备（@工作树管理）
+
+调用 `@工作树管理 setup` 模式，从 PRD 标题派生任务名（如 `feat-procurement-plan`）。
+
+### 2. 业务 Phase 1..N 串行执行
+
+对每个 Phase（不含 Phase Final 集成回归，那个在 3 单独跑）：
+
+#### 2.1 dispatch 全栈实现（**0.5.8 模板化**）
+
+主代理读 `docs/02-计划/Phase-N-prompt.md` 模板，inject 运行时变量后整段作为 prompt：
+
+```bash
+PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
+PROMPT="${PROMPT//\{\{LAST_COMMIT\}\}/$(git -C backend log -1 --format=%h)}"
+PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md)}"
+PROMPT="${PROMPT//\{\{PHASE_NUM\}\}/$N}"
+# dispatch @全栈实现 agent ← PROMPT
+```
+
+agent 内部强制顺序：
+- Step -1 前置检查（Phase-N-context.md 上下文裁剪 + 上 Phase 产物 sanity check + BLOCKER lint）
+- Step 0 先勘探（含原型 HTML 静态分析）
+- Step 1 后端（OpenAPI x-extensions 自动落地为注解）
+- Step 2 前端（严格按原型功能清单 yaml 实现）
+- Step 2.4 视觉验证（**硬条件**：原型清单 elements + interactions 必须 100% 实现）
+- Step 3 联调（1 条本 Phase 主旅程，不跑跨 Phase）
+- Step 4 阻塞分级与决策记录
+
+#### 2.2 缺陷修复（如有失败）
+
+调用 `@调试工程师` agent，最多 3 轮，超过升 L0 但**继续往下**。
+
+#### 2.3 Phase 切换前 BLOCKER lint
+
+主代理跑：
+```bash
+grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
+```
+
+每条 due 的 BLOCKER 必须先评估再进下一 Phase。
+
+### 3. ⭐ 集成回归（Run 末尾必跑，0.5.8 新位置）
+
+所有业务 Phase 完成后，**必须**调用 `@E2E工程师` agent 跑 5 类集成回归：
+1. 完整用户旅程 Playwright（跨 Phase 端到端）
+2. 跨 Phase 接口契约比对
+3. Flyway round-trip
+4. Mock 状态机完整性（读 `<frontend>/mock/MOCK_CONTRACT.md`）
+5. 状态机覆盖率
+
+**硬卡点**：通过率 ≥ 95% + 状态机覆盖率 ≥ 80% 才能进入 4 安全审计。
+
+### 4. 安全审计（@安全审计员）
+
+⭐ **0.5.8 起：架构师已声明 OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 4 个安全 extension，全栈实现自动落地**——本 Phase 应该不再发现 P0/P1 级别问题。
+
+如审计仍发现 Critical/High：
+- 调用 `@调试工程师` 修复
+- 重新审计一次
+- 还有 Critical 则写 L0 BLOCKER + 终态报告高亮
+
+### 5. 交付收尾（@交付经理）
+
+传入 `--auto-push` / `--auto-pr` 参数（如用户指定）。
 
 ## 阻塞策略
 
 ⚠️ Run 阶段**绝不打扰用户**（除 L0 致命）：
 - L1/L2 → 按「阻塞分级」skill 处理
-- 调试工程师超 3 轮 → 升 L0 写 docs/05-交付/阻塞登记.md，**继续下一项**
+- 调试工程师超 3 轮 → 升 L0 写 `docs/05-交付/阻塞登记.md`，**继续下一项**
 
 ## 完成
 
-呈现交付经理的终态报告。
+呈现交付经理的终态报告。如有 L0 BLOCKER，明确高亮：
+
+```
+🎉 全流程完成
+⚠️  有 N 个 L0 BLOCKERS 需要你介入，详见 docs/05-交付/交付报告.md
+```

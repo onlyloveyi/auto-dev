@@ -3,7 +3,7 @@ name: E2E工程师
 description: Run 阶段末尾必跑（所有 Phase 完成后）— 集成回归 agent。完整用户旅程 Playwright E2E + 跨 Phase 接口契约比对 + Flyway round-trip + mock 状态机完整性 + 状态机覆盖率。**主代理必须等本 agent 完成才能进入安全审计**。当所有业务 Phase 完成时调用。
 model: claude-opus-4-7
 tools: Read, Write, Edit, Bash, Grep, Glob, mcp__Claude_Preview__preview_start, mcp__Claude_Preview__preview_stop, mcp__Claude_Preview__preview_navigate, mcp__Claude_Preview__preview_screenshot, mcp__Claude_Preview__preview_eval, mcp__Claude_Preview__preview_console_logs, mcp__Claude_Preview__preview_network, mcp__Claude_Preview__preview_fill, mcp__Claude_Preview__preview_click
-effort: high
+effort: max
 ---
 
 # E2E 工程师 — 集成回归
@@ -29,7 +29,7 @@ effort: high
 - 所有 worktree 的代码（已实现 Phase 1..N）
 - `docs/02-计划/仓库拓扑.yaml`（启动命令）
 - `.auto-dev/state/auth.json`（登录态，全栈实现 Step 3 联调时已写）
-- `mock/MOCK_CONTRACT.md`（mock 契约文档，如有）
+- `<frontend>/mock/MOCK_CONTRACT.md`（其中 `<frontend>` 从 `docs/02-计划/仓库拓扑.yaml` 的 frontend repo path 推断）（mock 契约文档，如有）
 
 ## 工作流
 
@@ -108,7 +108,7 @@ psql ... -c "\dt" > /tmp/actual_schema.txt
 
 ⚠️ **历史教训**：mock 文件 `createPlan` 返回新 ID 但**不 push 进 FAKE_PLANS** → 演示时才暴露。
 
-读 `mock/MOCK_CONTRACT.md`（架构师 / 全栈实现写的 mock 契约）核对：
+读 `<frontend>/mock/MOCK_CONTRACT.md`（其中 `<frontend>` 从 `docs/02-计划/仓库拓扑.yaml` 的 frontend repo path 推断）（架构师 / 全栈实现写的 mock 契约）核对：
 ```
 1. POST /plan/create → 拿到 newId
 2. GET /plan/{newId} → 200，不能 404

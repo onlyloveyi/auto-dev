@@ -41,7 +41,7 @@ estimated_tokens =
 
 ```
 if estimated_tokens < threshold:
-    → 单段执行（PHASES.md 只有 1 个 Phase）
+    → 单段执行（docs/02-计划/阶段切片.md 只有 1 个 Phase）
 elif estimated_tokens < threshold * 2:
     → 切 2 个 Phase
 elif estimated_tokens < threshold * 3:
@@ -75,6 +75,6 @@ else:
 
 ## 何时调用
 
-- 架构师生成 PHASES.md 时
+- 架构师生成 docs/02-计划/阶段切片.md 时
 - 用户直接问"这次任务大概要多少 token"
 - Run 阶段开始前主代理 sanity check

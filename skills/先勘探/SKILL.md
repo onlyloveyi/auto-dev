@@ -170,7 +170,18 @@ E2E：Playwright（已存在的 .auto-dev/e2e/playwright.config.ts）
 读 `docs/03-原型/原型功能清单.yaml`（需求分析师产出），找到本 Phase 涉及的页面对应原型 HTML，再 grep 一次实证：
 
 ```bash
-PHASE_PROTOTYPES=$(yq '.prototypes[] | select(.page_id == "<本 Phase 涉及的 page_id>") | .file' docs/03-原型/原型功能清单.yaml)
+# 优先 yq；没有就 python 兜底
+if command -v yq >/dev/null 2>&1; then
+  PHASE_PROTOTYPES=$(yq '.prototypes[] | select(.page_id == "<page_id>") | .file' docs/03-原型/原型功能清单.yaml)
+else
+  PHASE_PROTOTYPES=$(python3 -c "
+import yaml,sys
+d = yaml.safe_load(open('docs/03-原型/原型功能清单.yaml'))
+for p in d.get('prototypes', []):
+    if p.get('page_id') == '<page_id>':
+        print(p.get('file', ''))
+")
+fi
 
 for html in $PHASE_PROTOTYPES; do
   echo "=== $html ==="

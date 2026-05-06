@@ -12,7 +12,7 @@
       "name": "auto-dev",
       "source": "./",
       "description": "全自动开发流水线：Brief 阶段对齐 → Run 阶段无打扰执行 → 多仓并行 + 模型路由 + 安全/E2E 闭环",
-      "version": "0.5.8",
+      "version": "0.5.9",
       "author": {
         "name": "Wayson"
       },

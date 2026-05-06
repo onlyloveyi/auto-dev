@@ -73,7 +73,7 @@ workflow:
 - AI 服务：同前端
 
 如果实现中发现契约缺信息：
-- **不擅自改 openapi.yaml**
+- **不擅自改 docs/01-设计/API契约.yaml**
 - 写 BLOCKERS L1
 - 用 mock + TODO 注释继续
 

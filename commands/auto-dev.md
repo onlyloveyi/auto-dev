@@ -82,15 +82,18 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 - `docs/00-需求/产品需求文档.md`
 - `docs/00-需求/不确定项.md`
 - `docs/00-需求/领域词表.md`
+- ⭐ `docs/03-原型/原型功能清单.yaml`（**机器可消费**，下游架构师/全栈实现/视觉验证强制 Read）
 
 ### 1.4 架构设计
 
 调用 `@架构师` agent，产出：
 - `docs/01-设计/数据库设计.md`
-- `docs/01-设计/API契约.yaml`
-- `docs/02-计划/阶段切片.md`（含切片，调用「上下文预算」skill 计算阈值）
+- `docs/01-设计/API契约.yaml`（每 endpoint 必带 `x-auth/x-input-validation/x-rate-limit/x-state-machine`）
+- `docs/02-计划/阶段切片.md`（含切片 + Phase Final 集成回归，调用「上下文预算」skill 计算阈值）
 - `docs/02-计划/风险登记.md`
 - `docs/01-设计/技术决策.md`
+- ⭐ `docs/02-计划/Phase-N-context.md`（每 Phase 一份，≤ 50 行上下文裁剪）
+- ⭐ `docs/02-计划/Phase-N-prompt.md`（每 Phase 一份，dispatch prompt 模板）
 
 ### 1.5 模型路由档位选择
 
@@ -121,13 +124,13 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 <SCHEMA + API 概览>
 
 ## 阶段切片（共 N Phase）
-<PHASES.md 摘要>
+<docs/02-计划/阶段切片.md 摘要>
 
 ## 模型档位
 <选定的档位>
 
 ## 待确认
-- QUESTIONS.md 里有 K 条 [必答] 问题，请回答 OR 接受我的默认假设
+- docs/00-需求/不确定项.md 里有 K 条 [必答] 问题，请回答 OR 接受我的默认假设
 - 是否开始 Run？
 ```
 
@@ -159,6 +162,32 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 **0.5.8 起 dispatch 模板化**：
 
 主代理直接 Read 架构师产出的 `docs/02-计划/Phase-N-prompt.md`，inject 运行时变量后整段作为 prompt 传给 `@全栈实现` agent。**不再每次手写 200 行 dispatch prompt**。
+
+**Placeholder 规范**（架构师写 Phase-N-prompt.md 时用，主代理 dispatch 时 inject）：
+
+| 占位符 | 含义 | 主代理 inject 来源 |
+|---|---|---|
+| `{{PHASE_NUM}}` | 当前 Phase 编号（1..N） | 循环变量 |
+| `{{PHASE_NAME}}` | Phase 名称（中文）| 从 `docs/02-计划/阶段切片.md` 提取 |
+| `{{LAST_COMMIT}}` | 上一 Phase 后端最后一条 commit hash | `git -C backend log -1 --format=%h` |
+| `{{LAST_FRONT_COMMIT}}` | 上一 Phase 前端最后一条 commit hash | `git -C front log -1 --format=%h` |
+| `{{BLOCKER_COUNT}}` | 当前未解决 BLOCKER 数 | `grep -c '^- \[ \]' docs/05-交付/阻塞登记.md` |
+| `{{DUE_BLOCKERS}}` | 本 Phase due 的 BLOCKER ID 列表 | `awk` 提取「升级触发: PhaseN_start」的条目 |
+| `{{BACKEND_WORKTREE}}` | 后端 worktree 路径 | `jq -r '.worktrees[]\|select(.repo=="backend").path' .auto-dev/worktrees/manifest.json` |
+| `{{FRONT_WORKTREE}}` | 前端 worktree 路径 | 同上，repo="front" |
+
+**dispatch 实现示意**：
+
+```bash
+PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
+PROMPT="${PROMPT//\{\{PHASE_NUM\}\}/${N}}"
+PROMPT="${PROMPT//\{\{LAST_COMMIT\}\}/$(git -C backend log -1 --format=%h)}"
+PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md)}"
+# ... 其他占位符
+@全栈实现 agent ← 把 PROMPT 整段传过去
+```
+
+⚠️ 架构师写模板时**不要写自由文本"上 Phase commit 大概是 abc123"**，必须用 `{{LAST_COMMIT}}` 占位符。
 
 agent 内部强制按以下顺序（详见 `agents/全栈实现.md`）：
 1. **Step -1 前置检查**（0.5.8 起强制）：

@@ -182,7 +182,18 @@ kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev
 
 ```bash
 # 拿出本页面的所有 elements
-yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' docs/03-原型/原型功能清单.yaml
+# 优先 yq，没有就用 python
+if command -v yq >/dev/null 2>&1; then
+  yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' docs/03-原型/原型功能清单.yaml
+else
+  python3 -c "
+import yaml,sys,json
+d = yaml.safe_load(open('docs/03-原型/原型功能清单.yaml'))
+for p in d.get('prototypes', []):
+    if p.get('page_id') == 'plan-review':
+        print(json.dumps(p.get('components', []), ensure_ascii=False, indent=2))
+"
+fi
 ```
 
 对每个 `element`，检查实际页面是否存在：
