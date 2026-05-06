@@ -148,57 +148,77 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 
 调用 `@工作树管理` agent，setup 模式，传入任务名（从 PRD 标题派生，如 `feat-login`）。
 
-### 2.2 按 Phase 循环执行
+### 2.2 按 Phase 循环执行（业务 Phase 1..N，**串行**）
 
-对每个 `docs/02-计划/阶段切片.md` 里的 Phase，**串行**（一次一个 Phase）：
+对每个业务 Phase（Phase Final 集成回归在 2.3 单独跑）：
 
-#### 2.2.1 实现阶段（**单 agent 端到端**）
+#### 2.2.1 实现阶段（**单 agent 端到端 + dispatch 模板化**）
 
 ⭐ **历史教训**：之前把 Phase 切成"后端 || 前端 || 单测"3 个 agent 并行后，跨 agent 信息丢失导致前后端不一致、UI 跑偏原型。**已废止此模式**。
 
-**正确做法**：调用 `@全栈实现` 单 agent，传入：
-- 当前 Phase 描述（来自 `docs/02-计划/阶段切片.md`）
-- 后端 worktree 路径
-- 前端 worktree 路径
-- 原型图所在路径
+**0.5.8 起 dispatch 模板化**：
 
-agent 内部强制按以下顺序：
-1. **Step 0 先勘探**（不可跳过）：调用 `auto-dev:先勘探` skill，扫两个 worktree，输出 RECON.md。识别数据库方言/命名/ORM/权限模式/前端栈/API 封装/i18n。
-2. **Step 1 后端实现**：迁移 + Entity + Service + Controller + 同步写单测，跑通编译和测试才进入下一步
-3. **Step 2 前端实现**：API 客户端 + 路由 + 页面 + 组件 + 状态
-4. **Step 2.5 视觉验证**（不可跳过）：调用 `auto-dev:视觉验证` skill，preview 截图对比原型，对齐度 ≥ 80% 才允许 commit
-5. **Step 3 联调**：preview 跑通至少 1 条主用户旅程
+主代理直接 Read 架构师产出的 `docs/02-计划/Phase-N-prompt.md`，inject 运行时变量后整段作为 prompt 传给 `@全栈实现` agent。**不再每次手写 200 行 dispatch prompt**。
 
-**单 agent 的好处**：
-- 全局一致性（后端 DTO 字段 ↔ 前端 type ↔ 原型字段一目了然）
-- 边写边发现契约里的疏漏，立即写 BLOCKERS 而不是 3 个 agent 各自踩坑
-- 视觉差异自己改自己（不用反复跨 agent dispatch）
+agent 内部强制按以下顺序（详见 `agents/全栈实现.md`）：
+1. **Step -1 前置检查**（0.5.8 起强制）：
+   - Read `docs/02-计划/Phase-N-context.md`（≤ 1500 tokens 上下文裁剪，**不通读全套**）
+   - 上一 Phase 产物 sanity check
+   - BLOCKER 自检 lint
+2. **Step 0 先勘探**：含原型 HTML 静态分析（grep grip / sortable / 删除按钮等隐式交互）
+3. **Step 1 后端**：迁移 + Entity + Service + Controller + **OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 自动落地**为 `@RequiresOwner` / sanitize / 限流注解 + 单测
+4. **Step 2 前端**：严格按 `docs/03-原型/原型功能清单.yaml` 实现 elements + interactions
+5. **Step 2.5 视觉验证**（不可跳过）：调用 `auto-dev:视觉验证` skill
+   - **0.5.8 硬条件**：原型功能清单 elements + interactions 必须 100% 实现，缺一项不许 commit
+   - 软条件：LLM 视觉对齐 ≥ 80%
+6. **Step 3 联调**：preview / playwright 跑 1 条本 Phase 主旅程（**不跑跨 Phase 集成**）
 
-#### 2.2.2 E2E 测试
+#### 2.2.2 缺陷修复（如有失败）
 
-调用 `@E2E工程师` agent。
-
-#### 2.2.3 缺陷修复（如有失败）
-
-如果单测/E2E/视觉验证有失败：
 - 调用 `@调试工程师` agent 定位根因 + 给最小修复
 - 修复完重跑测试
-- 最多 3 轮，超过 3 轮升级到 L0 写 docs/05-交付/阻塞登记.md 但**继续往下**（不停）
+- 最多 3 轮，超过升级 L0 写 `docs/05-交付/阻塞登记.md` 但**继续往下**（不停）
 
-#### 2.2.4 提交进度
+#### 2.2.3 主代理在 Phase 切换前跑 BLOCKER lint
 
-hook 自动 commit；这里追加到 `docs/05-交付/进度日志.md`。
+```bash
+grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
+```
 
-### 2.3 安全审计
+每条 due 的 BLOCKER 必须先评估再进下一 Phase。
 
-所有 Phase 完成后，调用 `@安全审计员` agent。
+### 2.3 ⭐ 集成回归（**Run 末尾必跑，0.5.8 新位置**）
+
+⚠️ **历史教训**：v0.5.7 把 E2E 放在 Phase 内导致主代理跳过；演示时才暴露"提交定稿不工作"。
+
+所有业务 Phase 完成后，**必须**调用 `@E2E工程师` agent 跑 5 类集成回归：
+
+| 类型 | 内容 |
+|---|---|
+| 1 | 完整用户旅程 Playwright（跨 Phase 端到端）|
+| 2 | 跨 Phase 接口契约比对（Phase N 改后 Phase M 还工作？） |
+| 3 | Flyway round-trip（V001..V00N 全 apply 到空库 + schema 对照设计文档）|
+| 4 | Mock 状态机完整性测试（cover 所有合法 + 非法转移）|
+| 5 | 状态机覆盖率（业务状态字段所有合法值跑一遍） |
+
+**硬卡点**：通过率 ≥ 95% + 状态机覆盖率 ≥ 80% 才能进入 2.4 安全审计。否则：
+- 失败列表写 L1 BLOCKER
+- 调用 `@调试工程师` 修复
+- 重跑回归
+- 最多 3 轮
+
+### 2.4 安全审计
+
+所有 Phase + 集成回归通过后，调用 `@安全审计员` agent。
 
 如审计发现 Critical/High：
 - 调用 `@调试工程师` 修复
 - 重新审计一次
-- 还有 Critical 则写 docs/05-交付/阻塞登记.md 标 L0 + 终态报告里高亮
+- 还有 Critical 则写 `docs/05-交付/阻塞登记.md` 标 L0 + 终态报告里高亮
 
-### 2.4 交付收尾
+⭐ **0.5.8 起：架构师在 Brief 阶段已声明 OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 4 个安全 extension，全栈实现自动落地**。本 Phase 应该不再发现 P0/P1 级别问题（如有视为流程缺陷，写到下次复盘）。
+
+### 2.5 交付收尾
 
 调用 `@交付经理` agent，传入：
 - `--auto-push` / `--auto-pr` 参数（如用户指定）

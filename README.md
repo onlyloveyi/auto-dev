@@ -129,6 +129,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.5.8** | **重大版本 — 基于 v0.5.3 实战 RFC 落地 7 项改进**：①拓扑探测加 mock/密码加密/端口/profile 真值探测 ②需求分析师产出原型功能清单 yaml（机器可消费）③架构师 OpenAPI 加 x-auth/x-input-validation/x-rate-limit/x-state-machine 安全契约前置 + 输出 Phase-N-context.md/Phase-N-prompt.md（上下文裁剪 + dispatch 模板化）+ 原型契约对照 ④先勘探加原型 HTML 静态分析 ⑤全栈实现 Step -1 前置检查 + BLOCKER 自检 + OpenAPI x-extensions 自动落地为注解 ⑥视觉验证升级为原型功能清单逐项硬性核对（缺一项不许 commit）⑦E2E 工程师从 Phase 内挪到 Run 末尾 + 扩为 5 类集成回归 + mock 状态契约。预计单项目省 2.5-4h + 避免 P0 安全返工。|
 | **0.5.7** | **端到端验证过的** Playwright 登录脚本固化为 `templates/playwright-login.mjs` + 配置模板 `login.config.example.json`；统一登录走 Playwright（拿全 httpOnly cookies + localStorage，所有项目通用）；视觉验证/E2E工程师改为直接调脚本而非写一堆步骤 — 修复 0.5.6 设计缺陷（Preview 路径用 document.cookie 漏 httpOnly cookies）|
 | **0.5.6** | 全栈实现/E2E工程师 tools 加 preview MCP 全套 + 视觉验证 skill 加 Playwright 兜底 + 登录后自动导出 storageState 给 E2E 复用 — 修复"sub-agent preview MCP 不可用导致视觉验证降级源码对比"的 bug |
 | **0.5.5** | 拓扑探测加强制 datasource 真值探测 + 架构师 Step 0 锁定真值 — 修复"只看 README 推断 MySQL，实际跑 PG"导致 SCHEMA 全盘返工的根因 |

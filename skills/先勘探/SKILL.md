@@ -163,6 +163,66 @@ cat package.json 2>/dev/null | grep -E "vitest|jest|playwright|@vue/test-utils" 
 E2E：Playwright（已存在的 .auto-dev/e2e/playwright.config.ts）
 ```
 
+### 8. ⭐ 本 Phase 涉及原型的"隐式交互"静态分析（强制）
+
+⚠️ **历史教训**：原型 HTML 里写了"拖拽手柄+删除按钮"但实现 agent 没注意到 → 最终产品功能消失。
+
+读 `docs/03-原型/原型功能清单.yaml`（需求分析师产出），找到本 Phase 涉及的页面对应原型 HTML，再 grep 一次实证：
+
+```bash
+PHASE_PROTOTYPES=$(yq '.prototypes[] | select(.page_id == "<本 Phase 涉及的 page_id>") | .file' docs/03-原型/原型功能清单.yaml)
+
+for html in $PHASE_PROTOTYPES; do
+  echo "=== $html ==="
+
+  # 拖拽 / 排序
+  grep -nE 'data-lucide="grip|drag-vertical"|class[^"]*"[^"]*sort|draggable="true"' "$html"
+
+  # 删除按钮（图标或文字）
+  grep -nE 'class[^"]*"[^"]*del|data-lucide="x|trash"|<button[^>]*>.*删除' "$html"
+
+  # 添加 / 新增
+  grep -nE 'onclick.*toggle|onclick.*open.*Form|<button[^>]*>.*添加|<button[^>]*>.*新增|data-lucide="plus"' "$html"
+
+  # 搜索 / 筛选
+  grep -nE '<input[^>]*type="search"|<select[^>]*>|placeholder="搜索|placeholder="筛选' "$html"
+
+  # 标签切换 / 步骤
+  grep -nE 'class[^"]*"[^"]*tab|class[^"]*"[^"]*step|role="tab"' "$html"
+
+  # 行内编辑
+  grep -nE 'contenteditable="true"|@dblclick|class[^"]*"[^"]*editable' "$html"
+
+  # 状态徽标 / 角标
+  grep -nE 'badge|tag-|status-dot|class[^"]*"[^"]*pulse' "$html"
+done
+```
+
+**输出到 RECON 的"原型隐式交互清单"段**：
+
+```markdown
+## 8. 本 Phase 原型隐式交互清单（必实现）
+
+### plan-review.html § chapter-sidebar
+
+来源证据：
+- review-shared.js:48-54  `<i data-lucide="grip-vertical">` `<button class="chapter-del"><i data-lucide="x">`
+- 原型设计提示词 §"章节导航侧边栏"：支持拖拽排序手柄、删除按钮 hover 显示
+
+必须实现：
+- [ ] 拖拽手柄（grip-vertical 图标）+ 拖拽排序交互（vue.draggable / SortableJS）
+- [ ] 行尾删除按钮（x 图标，hover 显示）+ 确认弹窗 + DELETE API 调用
+- [ ] "添加章节"按钮 + 输入表单 + POST custom API 调用
+- [ ] 进度条 + "已确认 X/Y" 计数（动态更新）
+- [ ] 状态图标三态（confirmed=✓ / modified=✎ / pending=●）
+
+⚠️ 缺一项 → 视觉验证不通过，不能 commit
+```
+
+**绝不允许**：
+- 看到 HTML 里 grep 到的交互证据**视而不见**（"我觉得不重要"不是理由）
+- 把"原型只是参考"当作借口（原型 HTML 写了的就是契约）
+
 ## 输出文件
 
 写入 `<worktree>/RECON.md`（每个 worktree 一个，前后端分开）：

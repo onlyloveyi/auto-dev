@@ -1,6 +1,6 @@
 {
   "name": "auto-dev",
-  "version": "0.5.7",
+  "version": "0.5.8",
   "description": "全自动开发 harness — 需求文档+原型图 → 可交付代码的一站式流水线（10 阶段中文目录 + 单 agent 全栈实现 + 视觉验证）",
   "author": {
     "name": "Wayson"

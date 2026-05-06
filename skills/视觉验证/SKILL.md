@@ -174,9 +174,48 @@ kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev
 
 ---
 
-## Step 5（共用）：对比原型
+## Step 5（共用）：⭐ 双重核对（**0.5.8 起：硬性逐项核对原型功能清单 + LLM 视觉对比**）
 
-无论走 A 还是 B，最后都要做这一步：
+### Step 5.1 ⭐ 原型功能清单 yaml 逐项核对（**硬性，不容许跳**）
+
+读 `docs/03-原型/原型功能清单.yaml`，找到当前页面对应的 component / interaction，**逐项实测**：
+
+```bash
+# 拿出本页面的所有 elements
+yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' docs/03-原型/原型功能清单.yaml
+```
+
+对每个 `element`，检查实际页面是否存在：
+
+```javascript
+// 路径 A（Preview）：preview_eval 检查 DOM
+preview_eval({ code: `!!document.querySelector('[data-lucide="grip-vertical"]')` })
+
+// 路径 B（Playwright）：page.locator(...).count() > 0
+const gripCount = await page.locator('[data-lucide="grip-vertical"]').count();
+```
+
+对每个 `interaction`，**实测一次**（不是只看 DOM 存在）：
+
+```javascript
+// drag-reorder：模拟拖拽
+await page.locator('.chapter-item').nth(0).dragTo(page.locator('.chapter-item').nth(2));
+// 然后看顺序是否变了 + 看是否触发了 PUT /sections/order
+
+// delete-chapter：点删除按钮
+const before = await page.locator('.chapter-item').count();
+await page.locator('.chapter-item').first().locator('[data-lucide="x"]').click();
+await page.locator('button:has-text("确定")').click();
+const after = await page.locator('.chapter-item').count();
+console.log('CHAPTERS_BEFORE:', before, 'AFTER:', after);   // 应该 -1
+
+// add-chapter：点添加 → 填表 → 提交
+await page.locator('button:has-text("添加章节")').click();
+await page.locator('input[placeholder*="章节标题"]').fill('测试章节');
+await page.locator('button:has-text("生成")').click();
+```
+
+### Step 5.2 LLM 视觉对比（兜底，不能取代 5.1）
 
 直接 Read 两个文件（多模态视觉理解）：
 1. 实际截图：`docs/04-测试/视觉对比/<page>.png`
@@ -217,11 +256,25 @@ kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev
 1. ...
 ```
 
-## Step 6（共用）：判定 + 决策
+## Step 6（共用）：判定 + 决策（0.5.8 起双门槛）
 
-- **整体一致度 ≥ 80%**：通过，告知调用者可 commit
-- **60% ~ 80%**：可修，列具体修复项给调用者
-- **< 60%**：严重不一致，建议回到 PRD 重新理解需求
+**门槛 1（硬性）：原型功能清单 elements + interactions 必须 100% 实现**
+
+```
+elements 实现率 = 已实现元素数 / 原型清单 elements 总数
+interactions 通过率 = 实测通过交互数 / 原型清单 interactions 总数
+
+任一 < 100% → ❌ 不许 commit，写 L1 BLOCKER 让调试工程师介入
+```
+
+**门槛 2（软性）：LLM 视觉对齐度 ≥ 80%**
+
+仅当门槛 1 通过后再看：
+- ≥ 80%：通过
+- 60-80%：可修小细节后通过
+- < 60%：严重不一致，回 PRD
+
+**0.5.8 起：原型清单元素缺失是 ❌ 不通过的硬条件**，不再用 80% 阈值粉饰。
 
 ## 约束
 
