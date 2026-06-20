@@ -80,14 +80,22 @@ default_mode: balanced
 # modes 决定"用多贵的模型"；sizes 决定"跑多重的流程"（跑哪些 agent、开哪些门）。
 # 两轴可组合：如 size=medium + mode=glm。默认 large = 现行全流程，行为不变（向后兼容）。
 sizes:
-  large:
-    desc: 大型工程 = 现行 full 流水线（9 agent + 先勘探/视觉验证/E2E五类/安全审计 全门 + 全套 docs）
-    # v0.6 S1 会再给 large 增：完成判定闸 + 精简 pass
-  medium:
-    desc: 中型工程 = lite（塌缩 Brief、单实现+勘探+按需视觉、轻 review 替 E2E五类/全审计）
-    status: TODO-v0.7-S2    # 未实装，当前回退 large
-  small:
-    desc: 小型工程 = passthrough（不发 harness，产出 /goal-ready 完成条件 + 文件范围）
-    status: TODO-v0.7-S3    # 未实装，当前回退 large
+  large:                   # 大型工程 = 现行 full 流水线
+    desc: 大型工程 = 现行 full 流水线
+    brief: full            # 拓扑探测 + 需求分析师(PRD/词表/不确定项) + 架构师(7 产物 + 多 Phase 切片 + 依赖矩阵)
+    run: [工作树管理, 全栈实现, done-check, code-tidy, E2E工程师, 安全审计员, 交付经理]
+    gates: [先勘探, 视觉验证, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
+  medium:                  # 中型 = lite（v0.7 S2 实装）
+    desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）
+    brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
+    run: [全栈实现, done-check, code-tidy, 安全审计员(diff-scoped), 交付经理]
+    gates: [先勘探, 视觉验证(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
+    skip: [E2E五类回归, 全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]
+  small:                   # 小型 = passthrough（v0.7 S3 实装）
+    desc: 小型工程 = passthrough（bug / 改文案 / 单函数）
+    brief: none            # 不发 harness；产出 /goal-ready 完成条件 + 要碰文件范围
+    run: []                # 交给裸 Claude Code / GLM 会话用 /goal 跑
+    gates: [完成判定(/goal)]
 
 default_size: large
+# 没传 --size 时：主代理在 Brief 入口调「上下文预算」skill 估规模 + 按信号建议一档（见 commands/auto-dev.md 规模分流）

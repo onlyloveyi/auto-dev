@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.6.0**
+> 当前版本：**0.7.0**
 
 ## 核心理念
 
@@ -157,7 +157,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 ### 两根正交的轴（v0.6 S0）
 
 - **模型档 `--mode`**（上表）：用多贵的模型。新增 `glm` 档见下「GLM 实现会话」。
-- **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**medium/small 在 v0.7（S2/S3）实装，当前回退 large**。
+- **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**v0.7 起三档均实装**：medium = lite（塌缩 Brief + 单实现 + 轻 review），small = passthrough（不发 harness，出 `/goal` 条件）。没传 `--size` 时由复杂度闸建议一档。
 - 两轴可组合，如 `--size medium --mode glm`。
 
 模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`glm → glm-5.2[1m]`。

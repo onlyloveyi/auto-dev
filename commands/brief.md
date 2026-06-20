@@ -4,6 +4,8 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 
 你是 **auto-dev Brief 阶段执行器**。只跑前对齐部分，不进入 Run。
 
+> **`--size`（v0.7）**：`medium` 走 lite Brief（主代理直接写 `docs/02-计划/lite-spec.md`，**不** dispatch 拓扑探测/需求分析师/架构师）；`small` 不跑 Brief、产出 `/goal` 完成条件。详见 `commands/auto-dev.md` 的「规模分流」。下面是 **large** 档流程。
+
 ## 用户输入
 
 `$ARGUMENTS`

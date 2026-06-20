@@ -4,6 +4,8 @@ description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [-
 
 你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（架构师产出齐全）。
 
+> **`--size`（v0.7）**：`medium` 走 lite Run（`@全栈实现`→`@done-check`→`code-tidy`→`@安全审计员` *仅 diff*→`@交付经理`，跳过 E2E 五类 + 全量 OWASP；前置只需 `docs/02-计划/lite-spec.md`）；`small` 不跑 Run（用 `/goal`）。详见 `commands/auto-dev.md`「规模分流」。下面是 **large** 档流程。
+
 ## 前置检查
 
 如果以下文件任一缺失，**拒绝执行**并提示用户先跑 `/auto-dev:brief`：

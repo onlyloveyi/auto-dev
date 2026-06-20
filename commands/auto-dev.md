@@ -17,7 +17,7 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 3. **模型路由**：调用「模型路由」skill，按 `--mode` 参数（默认 balanced）路由各 agent
 4. **多仓并行**：调用「多仓协同」skill，按 docs/02-计划/仓库拓扑.yaml 在 worktree 隔离并行
 5. **进度追踪**：每个阶段开始/结束时追加到 `docs/05-交付/进度日志.md`（hook 也会自动写）
-6. **规模档（v0.6）**：`--size large|medium|small`（默认 large = 现行全流程）。medium/small 在 v0.7 实装；本版本若传入，回退 large 并提示"中/小型档 v0.7 上线"
+6. **规模档**：`--size large|medium|small`（默认 large）。**v0.7 起三档均实装**（见「规模分流」）；没传则由复杂度闸（上下文预算 skill）建议一档
 7. **GLM 实现（Pattern A）**：要用 GLM 跑本命令，用 `scripts/claude-glm.sh` 起 GLM 会话（整会话级，见 CLAUDE.md「GLM 实现会话」）
 
 ### 输出风格
@@ -26,7 +26,46 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 
 ---
 
+## 规模分流（v0.7 — `--size` 决定跑多重的流程）
+
+`--size`（large/medium/small）与 `--mode`（模型）正交，声明见 `templates/model-tiers.yaml` 的 `sizes:`。
+
+**规模判定**：
+- 用户传了 `--size` → 用它。
+- 没传 → 调 `auto-dev:上下文预算` skill 估规模，并按信号（多文件/多层、多仓、需求模糊、高风险[鉴权/数据模型/钱]、要交接）**建议**一档，在下面 Brief confirm 时连同 `--mode` 一起让用户拍板（默认 large）。
+
+---
+
+### large（大型）→ 完整流程
+走下面「阶段一 BRIEF」+「阶段二 RUN」全部。
+
+### medium（lite，中型：单功能/单仓/低歧义）
+**Brief（精简，主代理直接写，不 dispatch 重 Brief agent）**：
+1. 读需求 → 写 `docs/02-计划/lite-spec.md`：`done_criteria`（客观可机器核对）+ 要碰的文件清单 + 1 条主风险。**单 Phase**。
+2. ⛳ 等用户 confirm（对齐不跳过，只是变轻）。
+
+**Run（精简，无打扰）**：
+1.（如需隔离/多仓）`@工作树管理`
+2. `@全栈实现`（单 Phase；含 Step 0 先勘探；**有 UI 才** Step 2.4 视觉验证）
+3. `@done-check`（核 `lite-spec.md` 的 `done_criteria`；FAIL→`@调试工程师`→重跑，断路器 3 轮→L1 继续）
+4. `auto-dev:code-tidy` skill（精简，不查 bug）
+5. `@安全审计员`（**lite：只扫本次 diff，非全量 OWASP**）
+6. `@交付经理`（conventional commit + 一行小结，不出大报告）
+
+**跳过**：E2E 五类集成回归、全量 OWASP、多 Phase 切片、领域词表/风险登记/Phase-N-context。
+
+### small（passthrough，小型：bug/改文案/单函数）
+**不发 harness**。主代理产出一个 **`/goal`-ready 完成条件 + 要碰的文件范围**，交给用户用裸 Claude Code（或 GLM 会话）跑，例：
+
+> `/goal "npm test 退出码 0 且不改其他测试文件；<具体可核对的完成态>"`
+
+harness 的仪式开销对这种纯属浪费——这一档是诚实地"不上 harness"。
+
+---
+
 ## 阶段一：BRIEF（与用户对齐）
+
+> （**large 档**走这里；medium/small 见上「规模分流」）
 
 ### 1.0 环境自检（auto-init）⭐
 
