@@ -16,7 +16,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **Run**：按 Phase 串行 dispatch 全栈实现 agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：交付经理汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 7 个入口命令
+## 8 个入口命令
 
 | 命令 | 用途 |
 |---|---|
@@ -27,6 +27,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
 | `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
 | `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
+| `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 
 ## 10 个 Agent 架构（0.5 起合并；v0.6 加 done-check）
 
@@ -67,7 +68,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 0.5 合并为单 agent 端到端：**像人类工程师一样思考，前后端互相印证**。
 
-## 9 个 Skill（agent 调用，可独立调用）
+## 10 个 Skill（agent 调用，可独立调用）
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
@@ -80,6 +81,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **多仓协同** | 工作树管理 / 交付经理 | `docs/02-计划/仓库拓扑.yaml` 下的 worktree + OpenAPI 契约协调 |
 | **模型路由** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
 | **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
+| **multi-repo-worktree** | 用户手工调用 | 多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
 
 ## 项目目录约定（10 阶段中文 + 英文机房）
 
