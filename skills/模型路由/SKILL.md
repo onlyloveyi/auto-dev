@@ -11,7 +11,7 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 >
 > **v0.6 注**：模型档（mode）与**规模档（size，`--size large|medium|small`）正交**——前者决定用多贵的模型，后者决定跑多重的流程（见 `model-tiers.yaml` 的 `sizes:`）。本文件只管 mode。
 
-## 9 个 agent 路由表
+## 10 个 agent 路由表
 
 ### `quality` 模式 — 全 Opus + max effort
 

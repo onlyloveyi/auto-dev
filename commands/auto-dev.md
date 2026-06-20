@@ -41,7 +41,7 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 
 ### medium（lite，中型：单功能/单仓/低歧义）
 **Brief（精简，主代理直接写，不 dispatch 重 Brief agent）**：
-1. 读需求 → 写 `docs/02-计划/lite-spec.md`：`done_criteria`（客观可机器核对）+ 要碰的文件清单 + 1 条主风险。**单 Phase**。
+1. 读需求 → 写 `docs/02-计划/lite-spec.md`：`done_criteria` + 要碰的文件清单 + 1 条主风险。**单 Phase**。`done_criteria` 必须用与架构师同款结构（每条 `id` / `check`（可跑的命令）/ `expect`），done-check 才能逐条机器核对——**别写成自然语言**。
 2. ⛳ 等用户 confirm（对齐不跳过，只是变轻）。
 
 **Run（精简，无打扰）**：

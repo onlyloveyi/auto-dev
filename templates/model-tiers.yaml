@@ -5,7 +5,7 @@
 #   - low / medium / high / xhigh / max
 #   - Sonnet 只支持 low/medium/high；Opus 支持全部 5 档；Haiku 支持 low/medium/high
 #
-# 9 个 agent（0.5 起合并 后端/前端/单测 → 全栈实现）
+# 10 个 agent（0.5 合并 后端/前端/单测→全栈实现；v0.6 加 done-check）
 
 modes:
   quality:
@@ -85,13 +85,13 @@ sizes:
     brief: full            # 拓扑探测 + 需求分析师(PRD/词表/不确定项) + 架构师(7 产物 + 多 Phase 切片 + 依赖矩阵)
     run: [工作树管理, 全栈实现, done-check, code-tidy, E2E工程师, 安全审计员, 交付经理]
     gates: [先勘探, 视觉验证, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
-  medium:                  # 中型 = lite（v0.7 S2 实装）
+  medium:                  # 中型 = lite（v0.7 实装）
     desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）
     brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
     run: [全栈实现, done-check, code-tidy, 安全审计员(diff-scoped), 交付经理]
     gates: [先勘探, 视觉验证(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
     skip: [E2E五类回归, 全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]
-  small:                   # 小型 = passthrough（v0.7 S3 实装）
+  small:                   # 小型 = passthrough（v0.7 实装）
     desc: 小型工程 = passthrough（bug / 改文案 / 单函数）
     brief: none            # 不发 harness；产出 /goal-ready 完成条件 + 要碰文件范围
     run: []                # 交给裸 Claude Code / GLM 会话用 /goal 跑

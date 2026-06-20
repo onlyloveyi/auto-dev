@@ -124,7 +124,7 @@ auto-dev/
 ├── commands/            # 8 个入口命令
 ├── skills/              # 10 个 skill
 ├── hooks/               # 4 个事件钩子
-├── scripts/             # 辅助脚本（含 migrate-to-v0.5.sh 升级工具）
+├── scripts/             # 辅助脚本
 ├── templates/           # playwright.config / model-tiers / .gitignore.append / settings.json
 ├── output-styles/       # 中文专家输出风格
 └── docs/                # 流程图、工件契约
@@ -136,7 +136,6 @@ auto-dev/
 |---|---|
 | **0.7.0** | **规模轴落地 medium/small（S2+S3）**：①`--size medium`（lite）—— 塌缩 Brief（主代理直接写 `lite-spec.md`：done_criteria+文件+1 风险，单 Phase）+ 单 全栈实现 + done-check + code-tidy + 安全审计(仅 diff) + 交付，**跳过 E2E 五类 / 全量 OWASP / 多 Phase 切片** ②`--size small`（passthrough）—— 不发 harness，产出 `/goal`-ready 完成条件 + 文件范围 ③复杂度闸：没传 `--size` 时「上下文预算」skill 按信号建议一档，Brief confirm 拍板 ④model-tiers `sizes:` 声明三档 brief/run/gates/skip ⑤合入 multi-repo-worktree 命令/skill（多仓建隔离 worktree，手工工具）；命令 7→8、skill 9→10。 |
 | **0.6.0** | **规模轴 + 完成判定闸 + Pattern A(GLM) + doctor**（S0+S1）：①模型 id opus→4-8，且 agent frontmatter 改用 `opus/sonnet` token（model_ids 单一真源，根治漂移）②新增 `--size large/medium/small` 规模轴（正交于 `--mode`；medium/small 留 v0.7）③新增 `glm` 档 + `scripts/claude-glm.sh` 隔离 launcher（Pattern A：Brief 走桌面 Opus、Run 走 GLM 会话）+ CLAUDE 加 ultracode 用法 ④新增 `done-check` agent：每 Phase 独立跑客观 `done_criteria` 完成判定闸（FAIL→调试→重跑，断路器 3 轮→L1）⑤架构师产 Phase 依赖/文件归属矩阵 + Brief confirm 强制审 ⑥新增 `code-tidy` skill（verify 段精简，不查 bug）⑦新增 `/auto-dev:doctor` 自检 + 视觉验证失败吵闹不静默降级。命令 6→7、agent 9→10、skill 8→9。 |
-| **0.5.14** | **第六轮 review — 全链路追踪发现 3 P0 + 5 死代码**：之前 5 轮只看主文件，没看 `hooks/` `scripts/` `mcp-configs/` `templates/` 实际内容。**P0**：①CLAUDE.md L77 多仓协同表里写「**repos.yaml** 拓扑」（0.5 已改名 `仓库拓扑.yaml`，0.5.0 升级时漏改）②CLAUDE.md L174 关键设计决策表写「写代码前 grep **7 大维度**」（0.5.13 已统一为 8 大但漏改这处）③skills/素材归档/SKILL.md 两处写「init 命令的 **Step 2.5**」，但 init.md 实际叫 **Step 3.5**（0.5.2 加 skill 时编号就错了，至今从未发现）。**死代码清理**：①删 `scripts/detect-repos.sh`（被拓扑探测 agent 自实现替代）②删 `scripts/setup-worktrees.sh`（被工作树管理 agent 自实现替代）③删 `templates/repos.yaml`（被 `docs/02-计划/仓库拓扑.yaml` 替代）④`scripts/verify-all.sh` + `mcp-configs/{filesystem,mysql,postgres}.json` 0 引用 → README 加「可选辅助工具」章节让它们不再是孤儿。 |
 | **0.5.13** | **第五轮（最终）彻底交叉对比 — 修 8 个 P0 + 9 个 P1 共 17 处不一致**（之前 4 轮 review 都漏的根本原因：只看主文件没看周边）：**P0**：①run.md L100「调试 3 轮升 L0」与同文件 L59「标 L1」自相矛盾（0.5.12 改了 L59 漏 L100）②调试工程师.md L51+L65 仍写"标 L0" 与 L1 设计冲突 ③阻塞分级 SKILL L21 把"调试 3 轮"列入 L0 例子，与 commands 矛盾 ④commands/auto-dev.md 1.5 节成本 30%/10% ≠ CLAUDE.md/SKILL 的 45-50%/15% ⑤model-tiers.yaml economy 描述还是 30% ⑥CLAUDE.md L72/L175 + README.md L76 仍写「Step 2.5」（实际已统一 Step 2.4）⑦多仓协同 SKILL L120-129 还在用旧 0.4「后端实现 \\|\\| 前端实现 \\|\\| 单测工程师」三 agent 并行 dispatch（0.5.0 升级时遗漏的最严重 bug）。**P1**：⑧brief.md ✅ 输出框缺 3 个新产物（原型功能清单/Phase-N-context/Phase-N-prompt）⑨init.md「3 件事」实际 4 项 + 重复编号 ⑩cleanup.md 还用旧英文名 PRD/SCHEMA/AUDIT 等 ⑪视觉验证 SKILL 标题「4 步」实际 6 步 + L319「A.2.2/B.2.2」残留 ⑫先勘探 SKILL「7 大维度」实际 8 节 ⑬全栈实现 agent「7 类规范」 → 8 类（含原型隐式交互）⑭拓扑探测 description「7 类」实际 8 项（漏 4.8 鉴权框架）⑮CLAUDE.md/README.md/model-tiers 把拓扑能力描述同步为「8 项真值勘验」。 |
 | **0.5.12** | **第四轮 review 修 1 个 P0 设计冲突 + 3 个 P1 完善**：①P0 修 L0/L1 误用：commands/auto-dev.md 把"调试工程师超 3 轮升 L0"改成"标 L1 + 本 Phase 这块未完成 + 继续下一 Phase"（**0.5.13 发现该 patch 不彻底，run.md/调试工程师.md/阻塞分级 SKILL 都漏改**）②P1 架构师强制 Phase-N-prompt 用 8 个标准 placeholder ③P1 成本估算 40% → 45-50% ④P1 视觉验证 skill 统一 Step 编号 |
 | **0.5.11** | **agent/command description 字段同步 0.5.10 实际能力**（5 处过时描述修正）：①架构师"依赖图"→ 7 份产物（含 Phase-N-context/prompt + OpenAPI x-auth）②全栈实现"用 preview 截图"→ Playwright 优先/Preview 备选 + 原型清单缺一项不许 commit ③拓扑探测"3 项探测"→ 7 类真值勘验（mock baseUrl 漂移/登录加密 等）④brief.md 产物列表中文化 ⑤cleanup.md 路径中文化。提升 Claude Code 自动 dispatch 精度。|
@@ -155,24 +154,11 @@ auto-dev/
 | **0.4.0** | 调试医生 → 调试工程师 命名工程化 |
 | **0.3.x** | 11 agent 三 agent 并行实现（已废止） |
 
-## 升级旧项目
-
-`< 0.5` 的项目要升级到 `0.5+` 的中文目录：
-
-```bash
-bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh"           # dry-run 预览
-bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh" --apply   # 真执行
-```
-
 ## 可选辅助工具（用户手动调用，不在主流程内）
 
 | 工具 | 路径 | 用途 |
 |---|---|---|
-| `verify-all.sh` | `scripts/verify-all.sh` | 对 `docs/02-计划/仓库拓扑.yaml` 里每个 repo 跑一次 build + test，做最终交付前的健康检查 |
 | `up-all.sh` / `down-all.sh` | `scripts/` | E2E 跨 repo 启动 / 清理（多仓协同 skill 用，但用户也可手动跑）|
 | `cleanup-worktrees.sh` | `scripts/` | 清理 git worktree（被 `/auto-dev:cleanup` 间接调用，用户也可独立跑） |
-| `mcp-configs/postgres.json` | `mcp-configs/` | PostgreSQL MCP 模板，复制到项目 `.mcp.json` 后填连接串 |
-| `mcp-configs/mysql.json` | `mcp-configs/` | MySQL MCP 模板（JeecgBoot 项目常用）|
-| `mcp-configs/filesystem.json` | `mcp-configs/` | Filesystem MCP 模板（限定 AI 可读目录）|
 
 > 这些是"可选层"工具，不参与默认 Brief→Run 流水线，不集成进 init/auto-dev/run 命令。需要时手动复制/跑。

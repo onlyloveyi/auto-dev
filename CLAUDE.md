@@ -217,12 +217,3 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 | `security-pretool.sh` | PreToolUse (Bash) | 拦截 `rm -rf /`、`curl|sh` 等高危命令 |
 | `format-postedit.sh` | PostToolUse (Edit) | 按文件类型自动 prettier/gofmt/black |
 
-## 一次性迁移脚本
-
-旧项目（≤ 0.4）升级到 0.5 的中文目录：
-
-```bash
-# 在项目根跑：
-bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh"           # dry-run 预览
-bash "$CLAUDE_PLUGIN_ROOT/scripts/migrate-to-v0.5.sh" --apply   # 真执行
-```
