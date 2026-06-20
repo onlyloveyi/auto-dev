@@ -51,6 +51,13 @@ node baseline-screenshots.mjs "$(pwd)/../.."
 
 ---
 
+## ⚠️ 失败要吵闹，别静默降级（v0.6 S1.4）
+
+preview 不可用 → 用 Playwright（设计内的正常双路，不算降级）。但**如果 preview 和 Playwright 都拿不到真实截图**，**绝不**退化成"读源码比对"假装验证过——那正是 0.5.6 的事故。此时：
+- 不许声明视觉验证通过；
+- 写 `docs/05-交付/阻塞登记.md` 标 **L1（harness 类）**：「视觉验证无法获得真实截图（preview + playwright 均不可用）」；
+- 提示跑 `/auto-dev:doctor` 排查 MCP / 依赖。
+
 ## 标准流程（4 主步 + 2 共用步 = 6 步）
 
 ### Step 1：启动 dev server

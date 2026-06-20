@@ -34,6 +34,7 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 | 拓扑探测 | Sonnet | medium | 0.5.9 升档：4 项真值探测（mock/密码/端口/profile） |
 | 工作树管理 | Sonnet | low | git 命令编排 |
 | 交付经理 | Sonnet | medium | 收尾汇总 |
+| done-check ⭐ | Sonnet | medium | v0.6 S1：完成判定闸，每 Phase 一次独立核验 |
 
 成本：约 45-50%（0.5.9 起 E2E max + 拓扑探测 medium 升档后比 0.5.8 略增）。用于：日常开发、迭代、PoC。
 

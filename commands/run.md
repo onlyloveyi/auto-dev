@@ -60,6 +60,15 @@ agent 内部强制顺序：
 
 ⚠️ L0 = 致命无法继续（环境炸了），L1 = 测试失败/字段不明等"可绕"问题。调试 3 轮失败是 L1。
 
+#### 2.2.5 完成判定闸（done-check，v0.6 S1）
+
+全栈实现声明本 Phase 完成后、进下一 Phase 前，dispatch `@done-check`：
+- 它**独立跑** `docs/02-计划/Phase-N-prompt.md` 的 `done_criteria`（不信自报，自己跑命令出 pass/fail）。
+- **overall PASS** → 进下一 Phase。
+- **overall FAIL** → 把 failing 条目交 `@调试工程师` 修 → 重跑 done-check。**断路器：最多 3 轮**，仍 FAIL 则标 **L1** 写 `docs/05-交付/阻塞登记.md`、本 Phase 这块标"未完成"、**继续下一 Phase**。
+
+⚠️ done-check 只核客观清单，不做深度对错判断（那归 E2E / 安全审计 / 精简）。
+
 #### 2.3 Phase 切换前 BLOCKER lint
 
 主代理跑：
@@ -68,6 +77,12 @@ grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
 ```
 
 每条 due 的 BLOCKER 必须先评估再进下一 Phase。
+
+### 2.9 精简 pass（code-tidy，v0.6 S1.3）
+
+所有业务 Phase 完成后、E2E 前，调用 `auto-dev:code-tidy` skill 做一遍精简（**只清理不查 bug**）：复用 / 简化 / 抽象层级 / 一致性。只 apply 安全的、不改行为的清理；apply 后重跑受影响模块 build + 单测（绿才留，红就回滚）。真 bug 写阻塞登记 L1 交调试工程师，不在这修。
+
+> Pattern A 下这步最好在 Opus verify 会话跑（审 GLM 的产物）。
 
 ### 3. ⭐ 集成回归（Run 末尾必跑，0.5.8 新位置）
 

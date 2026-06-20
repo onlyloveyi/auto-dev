@@ -27,6 +27,7 @@ modes:
       拓扑探测: sonnet
       工作树管理: sonnet
       交付经理: sonnet
+      done-check: sonnet      # v0.6 S1：完成判定闸
     effort:
       架构师: max         # 一次定型，错了全盘崩
       调试工程师: max     # 跨栈根因定位
@@ -37,6 +38,7 @@ modes:
       拓扑探测: medium    # 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架），漏报代价大
       交付经理: medium    # 收尾汇总
       工作树管理: low     # git 操作
+      done-check: medium  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
   economy:
     description: 全 Sonnet（决策点保留 high，其他 medium），约 15% 成本（安全审计降级会增加漏报）

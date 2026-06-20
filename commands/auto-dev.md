@@ -128,11 +128,15 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 ## 阶段切片（共 N Phase）
 <docs/02-计划/阶段切片.md 摘要>
 
+## ⭐ Phase 依赖/文件归属矩阵（v0.6 S1.2，请重点审）
+<docs/02-计划/阶段切片.md 末尾的矩阵 —— 重点看：依赖有没有环？有没有多个 Phase 写同一文件却没标 owner？>
+
 ## 模型档位
 <选定的档位>
 
 ## 待确认
 - docs/00-需求/不确定项.md 里有 K 条 [必答] 问题，请回答 OR 接受我的默认假设
+- ⭐ **Phase 依赖/文件归属矩阵**：依赖无环？有无多个 Phase 写同一文件却没标 owner？（切不好后面分支会打架）
 - 是否开始 Run？
 ```
 
@@ -216,6 +220,14 @@ agent 内部强制按以下顺序（详见 `agents/全栈实现.md`）：
 
 调试 3 轮失败属于 **L1**（用户能在交付报告里看到这条然后人工介入），不是 L0。
 
+#### 2.2.2b 完成判定闸（done-check，v0.6 S1）
+
+全栈实现声明完成后、进下一 Phase 前，dispatch `@done-check`：独立跑 `Phase-N-prompt.md` 的 `done_criteria`（不信自报，自己跑命令出 pass/fail）。
+- **PASS** → 进下一 Phase。
+- **FAIL** → failing 条目交 `@调试工程师` → 重跑。**断路器：最多 3 轮**，仍 FAIL 标 **L1** 写阻塞登记、本块标"未完成"、继续下一 Phase。
+
+done-check 只核客观清单，深度对错归 E2E / 安全审计 / 精简。
+
 #### 2.2.3 主代理在 Phase 切换前跑 BLOCKER lint
 
 ```bash
@@ -223,6 +235,10 @@ grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
 ```
 
 每条 due 的 BLOCKER 必须先评估再进下一 Phase。
+
+### 2.29 精简 pass（code-tidy，v0.6 S1.3）
+
+所有业务 Phase 完成后、E2E 前，调用 `auto-dev:code-tidy` skill：只做复用 / 简化 / 抽象的安全清理（**不查 bug**，那归 E2E / 安全审计），apply 后重跑受影响 build + 单测。Pattern A 下最好在 Opus verify 会话跑（审 GLM 产物）。
 
 ### 2.3 ⭐ 集成回归（**Run 末尾必跑，0.5.8 新位置**）
 
