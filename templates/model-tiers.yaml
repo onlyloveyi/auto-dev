@@ -56,7 +56,7 @@ modes:
       工作树管理: low
 
   # ── v0.6 S0.3：glm 档（Pattern A：Opus 规划 / GLM 实现）──────────────
-  # 注意：GLM 由 scripts/claude-glm.sh 在 endpoint 层强制（opus/sonnet/haiku 全映射到 glm-5.2[1m]），
+  # 注意：GLM 由 scripts/claude-glm.sh 在 endpoint 层强制（opus/sonnet→glm-5.2[1m]、haiku→glm-4.7，+ 1M compact window），
   # 所以这是"整会话级"而非"按 agent 路由"——下面 routing 仅供记录/成本估算。
   # effort 会透传成 GLM reasoning_effort（进会话后 /effort max 开满）。
   glm:
@@ -71,7 +71,7 @@ model_ids:
   opus: claude-opus-4-8       # v0.6 S0.1：4-7 → 4-8（支持 xhigh/max，现有档位无缝）
   sonnet: claude-sonnet-4-6
   haiku: claude-haiku-4-5
-  glm: glm-5.2[1m]            # v0.6 S0.3：智谱 GLM，1M context；经 scripts/claude-glm.sh 在 endpoint 层提供
+  glm: glm-5.2[1m]         # v0.6 S0.3：智谱 GLM 1M（实测有效，需配 CLAUDE_CODE_AUTO_COMPACT_WINDOW；见 launcher）；haiku 档→glm-4.7
 
 # 默认模式（用户在 Brief 阶段会被询问；不回复则用此默认）
 default_mode: balanced

@@ -57,7 +57,7 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 
 ### `glm` 模式（v0.6 S0.3 — Pattern A：Opus 规划 / GLM 实现）
 
-整会话级，不是按 agent 路由——用 `scripts/claude-glm.sh` 起一个指向智谱 endpoint 的 Claude Code 会话，launcher 在 endpoint 层把 opus/sonnet/haiku 全映射到 `glm-5.2[1m]`。所以 brief 在桌面 Opus(Max) 跑、run 在 GLM 会话跑，靠 `docs/` + git 交接。
+整会话级，不是按 agent 路由——用 `scripts/claude-glm.sh` 起一个指向智谱 endpoint 的 Claude Code 会话，launcher 在 endpoint 层把 opus/sonnet→`glm-5.2[1m]`、haiku→`glm-4.7`（+ `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` 开 1M）。所以 brief 在桌面 Opus(Max) 跑、run 在 GLM 会话跑，靠 `docs/` + git 交接。
 
 - effort 会透传成 GLM 的 reasoning_effort，进会话后 `/effort max` 开满。
 - 成本走 GLM coding plan 额度（仅当 endpoint = open.bigmodel.cn/api/anthropic）。
@@ -143,5 +143,5 @@ agents:
 opus:   claude-opus-4-8    # v0.6 S0.1：4-7 → 4-8
 sonnet: claude-sonnet-4-6
 haiku:  claude-haiku-4-5    # 当前不在 balanced/economy 中使用
-glm:    glm-5.2[1m]         # v0.6 S0.3：Pattern A 下经 launcher 提供
+glm:    glm-5.2[1m]      # v0.6 S0.3：Pattern A 下经 launcher 提供（haiku 档 glm-4.7）
 ```

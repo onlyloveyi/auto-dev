@@ -172,7 +172,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 **做法**：用 `scripts/claude-glm.sh` 起一个独立的、指向智谱 endpoint 的 Claude Code 会话：
 - Brief（规划/审计）在桌面 App 的 Opus(Max) 跑；Run（实现）在 GLM 会话跑；靠 `docs/` + git 在同一仓库目录交接（`/auto-dev:brief` → `/auto-dev:run`）。
-- launcher 把 opus/sonnet/haiku 全映射到 `glm-5.2[1m]`，`ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic`（仅此端点计入 GLM coding plan 额度），key 从用户 `ZHIPU_API_KEY` 读，launcher 不存 key。
+- launcher 按官方文档配：opus/sonnet→`glm-5.2[1m]`（1M，需 `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`）、haiku→`glm-4.7`、`API_TIMEOUT_MS=3000000`；`ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic`（仅此端点计入 GLM coding plan 额度），key 从 `ZHIPU_API_KEY` 读，不存 key。**实测 `claude -p` 经此返回成功**。
 - 思考开满：进会话后 `/effort max`（会透传成 GLM reasoning_effort）。
 
 ## ultracode 用法（v0.6 S0.4）
