@@ -81,7 +81,7 @@ Claude Code subagent frontmatter 标准字段，覆盖主对话的 session effor
 
 ## 实现机制
 
-agent `frontmatter` 已写死 balanced 模式的默认模型 + effort。如果用户选了别的模式：
+agent `frontmatter` 用 model **token**（`opus`/`sonnet`，v0.6 起不写死版本号）+ effort（balanced 默认）；token 由 `model_ids` 解析（Pattern A 下经 launcher 映射到 glm）。如果用户选了别的模式：
 
 ### 方案 A（默认）：主对话覆盖
 
@@ -101,8 +101,8 @@ economy   → 主对话调时降到 sonnet + effort 适当下调
 mode: balanced
 overrides:
   全栈实现:
-    model: claude-opus-4-8
-    effort: max     # 用户特别想给某个 agent 加档位
+    model: opus
+    effort: max     # 用户特别想给某个 agent 加档位（pin 具体 id 也行，但一般用 token）
 ```
 
 ## 自适应升降档（高级，目前未启用）

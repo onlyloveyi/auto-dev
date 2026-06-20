@@ -1,7 +1,7 @@
 ---
 name: E2E工程师
 description: Run 阶段末尾必跑（所有 Phase 完成后）— 集成回归 agent。完整用户旅程 Playwright E2E + 跨 Phase 接口契约比对 + Flyway round-trip + mock 状态机完整性 + 状态机覆盖率。**主代理必须等本 agent 完成才能进入安全审计**。当所有业务 Phase 完成时调用。
-model: claude-opus-4-8
+model: opus
 tools: Read, Write, Edit, Bash, Grep, Glob, mcp__Claude_Preview__preview_start, mcp__Claude_Preview__preview_stop, mcp__Claude_Preview__preview_navigate, mcp__Claude_Preview__preview_screenshot, mcp__Claude_Preview__preview_eval, mcp__Claude_Preview__preview_console_logs, mcp__Claude_Preview__preview_network, mcp__Claude_Preview__preview_fill, mcp__Claude_Preview__preview_click
 effort: max
 ---

@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + 视觉验证 + 安全审计 + PR
 >
-> 当前版本：**0.5.14** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.6.0** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -41,7 +41,7 @@ cd /path/to/your-project
 # 5. Brief 阶段对齐后回 confirm，Run 阶段不打扰你跑完
 ```
 
-## 6 个 Slash 命令
+## 7 个 Slash 命令
 
 | 命令 | 用途 |
 |---|---|
@@ -51,8 +51,9 @@ cd /path/to/your-project
 | `/auto-dev:run` | 已 Brief 完跑实现 |
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
 | `/auto-dev:cleanup` | 清理临时产物，保留代码和文档 |
+| `/auto-dev:doctor` | harness 自检：hooks/MCP/skills/model-tiers↔agents/worktree（v0.6）|
 
-## 9 个 Sub-agent
+## 10 个 Sub-agent
 
 | Agent | 模型 | Effort | 角色 |
 |---|---|---|---|
@@ -65,10 +66,11 @@ cd /path/to/your-project
 | 调试工程师 | Opus | max | 测试/构建/视觉失败回流定位+修复 |
 | 安全审计员 | Opus | max | OWASP Top 10 全代码扫 |
 | 交付经理 | Sonnet | medium | 汇总+commit+(可选)PR |
+| done-check ⭐ | Sonnet | medium | 每 Phase 完成判定闸：独立跑客观 done_criteria（v0.6）|
 
 > 0.5 起把旧版「后端实现 || 前端实现 || 单测工程师」三 agent 并行合并为「全栈实现」单 agent — 见 [CLAUDE.md "历史教训" 一节](./CLAUDE.md#历史教训为什么合并到全栈实现单-agent)。
 
-## 8 个 Skill
+## 9 个 Skill
 
 | Skill | 主要消费方 |
 |---|---|
@@ -80,6 +82,7 @@ cd /path/to/your-project
 | 阻塞分级 | 全栈实现 / 调试工程师 |
 | 多仓协同 | 工作树管理 / 交付经理 |
 | 模型路由 | 主对话 Brief 阶段 |
+| code-tidy | verify 段（E2E 前）：精简清理，不查 bug（v0.6）|
 
 ## 项目目录约定（10 阶段中文 + 英文机房）
 
@@ -115,9 +118,9 @@ auto-dev/
 ├── .claude-plugin/      # marketplace.json / plugin.json
 ├── CLAUDE.md            # 总览（建议先读）
 ├── README.md            # 本文档
-├── agents/              # 9 个 sub-agent
-├── commands/            # 6 个入口命令
-├── skills/              # 8 个 skill
+├── agents/              # 10 个 sub-agent
+├── commands/            # 7 个入口命令
+├── skills/              # 9 个 skill
 ├── hooks/               # 4 个事件钩子
 ├── scripts/             # 辅助脚本（含 migrate-to-v0.5.sh 升级工具）
 ├── templates/           # playwright.config / model-tiers / .gitignore.append / settings.json
@@ -129,6 +132,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.6.0** | **规模轴 + 完成判定闸 + Pattern A(GLM) + doctor**（S0+S1）：①模型 id opus→4-8，且 agent frontmatter 改用 `opus/sonnet` token（model_ids 单一真源，根治漂移）②新增 `--size large/medium/small` 规模轴（正交于 `--mode`；medium/small 留 v0.7）③新增 `glm` 档 + `scripts/claude-glm.sh` 隔离 launcher（Pattern A：Brief 走桌面 Opus、Run 走 GLM 会话）+ CLAUDE 加 ultracode 用法 ④新增 `done-check` agent：每 Phase 独立跑客观 `done_criteria` 完成判定闸（FAIL→调试→重跑，断路器 3 轮→L1）⑤架构师产 Phase 依赖/文件归属矩阵 + Brief confirm 强制审 ⑥新增 `code-tidy` skill（verify 段精简，不查 bug）⑦新增 `/auto-dev:doctor` 自检 + 视觉验证失败吵闹不静默降级。命令 6→7、agent 9→10、skill 8→9。 |
 | **0.5.14** | **第六轮 review — 全链路追踪发现 3 P0 + 5 死代码**：之前 5 轮只看主文件，没看 `hooks/` `scripts/` `mcp-configs/` `templates/` 实际内容。**P0**：①CLAUDE.md L77 多仓协同表里写「**repos.yaml** 拓扑」（0.5 已改名 `仓库拓扑.yaml`，0.5.0 升级时漏改）②CLAUDE.md L174 关键设计决策表写「写代码前 grep **7 大维度**」（0.5.13 已统一为 8 大但漏改这处）③skills/素材归档/SKILL.md 两处写「init 命令的 **Step 2.5**」，但 init.md 实际叫 **Step 3.5**（0.5.2 加 skill 时编号就错了，至今从未发现）。**死代码清理**：①删 `scripts/detect-repos.sh`（被拓扑探测 agent 自实现替代）②删 `scripts/setup-worktrees.sh`（被工作树管理 agent 自实现替代）③删 `templates/repos.yaml`（被 `docs/02-计划/仓库拓扑.yaml` 替代）④`scripts/verify-all.sh` + `mcp-configs/{filesystem,mysql,postgres}.json` 0 引用 → README 加「可选辅助工具」章节让它们不再是孤儿。 |
 | **0.5.13** | **第五轮（最终）彻底交叉对比 — 修 8 个 P0 + 9 个 P1 共 17 处不一致**（之前 4 轮 review 都漏的根本原因：只看主文件没看周边）：**P0**：①run.md L100「调试 3 轮升 L0」与同文件 L59「标 L1」自相矛盾（0.5.12 改了 L59 漏 L100）②调试工程师.md L51+L65 仍写"标 L0" 与 L1 设计冲突 ③阻塞分级 SKILL L21 把"调试 3 轮"列入 L0 例子，与 commands 矛盾 ④commands/auto-dev.md 1.5 节成本 30%/10% ≠ CLAUDE.md/SKILL 的 45-50%/15% ⑤model-tiers.yaml economy 描述还是 30% ⑥CLAUDE.md L72/L175 + README.md L76 仍写「Step 2.5」（实际已统一 Step 2.4）⑦多仓协同 SKILL L120-129 还在用旧 0.4「后端实现 \\|\\| 前端实现 \\|\\| 单测工程师」三 agent 并行 dispatch（0.5.0 升级时遗漏的最严重 bug）。**P1**：⑧brief.md ✅ 输出框缺 3 个新产物（原型功能清单/Phase-N-context/Phase-N-prompt）⑨init.md「3 件事」实际 4 项 + 重复编号 ⑩cleanup.md 还用旧英文名 PRD/SCHEMA/AUDIT 等 ⑪视觉验证 SKILL 标题「4 步」实际 6 步 + L319「A.2.2/B.2.2」残留 ⑫先勘探 SKILL「7 大维度」实际 8 节 ⑬全栈实现 agent「7 类规范」 → 8 类（含原型隐式交互）⑭拓扑探测 description「7 类」实际 8 项（漏 4.8 鉴权框架）⑮CLAUDE.md/README.md/model-tiers 把拓扑能力描述同步为「8 项真值勘验」。 |
 | **0.5.12** | **第四轮 review 修 1 个 P0 设计冲突 + 3 个 P1 完善**：①P0 修 L0/L1 误用：commands/auto-dev.md 把"调试工程师超 3 轮升 L0"改成"标 L1 + 本 Phase 这块未完成 + 继续下一 Phase"（**0.5.13 发现该 patch 不彻底，run.md/调试工程师.md/阻塞分级 SKILL 都漏改**）②P1 架构师强制 Phase-N-prompt 用 8 个标准 placeholder ③P1 成本估算 40% → 45-50% ④P1 视觉验证 skill 统一 Step 编号 |

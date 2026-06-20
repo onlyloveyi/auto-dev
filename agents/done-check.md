@@ -1,7 +1,7 @@
 ---
 name: done-check
 description: Run-phase gate (v0.6 S1). After 全栈实现 declares a Phase complete and BEFORE advancing to the next Phase, independently verify that Phase's `done_criteria` by RUNNING the objective checks yourself — do not trust the implementer's self-report. Read-only; return a structured PASS/FAIL verdict. Dispatch once per Phase, right after 全栈实现 (and after any 调试工程师 fixes).
-model: claude-sonnet-4-6
+model: sonnet
 tools: Read, Bash, Grep, Glob
 effort: medium
 ---

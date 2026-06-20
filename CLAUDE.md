@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.5.14**
+> 当前版本：**0.6.0**
 
 ## 核心理念
 
@@ -16,7 +16,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **Run**：按 Phase 串行 dispatch 全栈实现 agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：交付经理汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 6 个入口命令
+## 7 个入口命令
 
 | 命令 | 用途 |
 |---|---|
@@ -26,8 +26,9 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:run` | 已 Brief 完，单独执行 Run |
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
 | `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
+| `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
 
-## 9 个 Agent 架构（0.5 起合并）
+## 10 个 Agent 架构（0.5 起合并；v0.6 加 done-check）
 
 ```
 主对话（用户在 Claude Code 里）
@@ -47,6 +48,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
        │       │
        │       └─ 调试工程师 opus/max  ← 测试/构建/视觉失败时回流
        │
+       ├─ done-check    sonnet/medium   ← 每 Phase 完成判定闸（独立跑 done_criteria，FAIL 回流调试）
+       │
        ├─ E2E工程师    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
        │
        ├─ 安全审计员   opus/max        ← OWASP Top 10 全代码扫
@@ -64,7 +67,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 0.5 合并为单 agent 端到端：**像人类工程师一样思考，前后端互相印证**。
 
-## 8 个 Skill（agent 调用，可独立调用）
+## 9 个 Skill（agent 调用，可独立调用）
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
@@ -76,6 +79,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **阻塞分级** | 全栈实现 / 调试工程师 | L0/L1/L2 分级处理 |
 | **多仓协同** | 工作树管理 / 交付经理 | `docs/02-计划/仓库拓扑.yaml` 下的 worktree + OpenAPI 契约协调 |
 | **模型路由** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
+| **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
 
 ## 项目目录约定（10 阶段中文 + 英文机房）
 
@@ -157,6 +161,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - 两轴可组合，如 `--size medium --mode glm`。
 
 模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`glm → glm-5.2[1m]`。
+
+> agent frontmatter 用 **token**（`model: opus`/`sonnet`），由上面的 model_ids 解析；Pattern A 下经 launcher 映射到 glm —— 所以 agent **不写死版本号**（v0.6 S0.1，根治模型 id 漂移）。
 
 ## GLM 实现会话（Pattern A，v0.6 S0.3）
 
