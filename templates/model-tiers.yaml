@@ -53,11 +53,39 @@ modes:
       拓扑探测: low
       工作树管理: low
 
+  # ── v0.6 S0.3：glm 档（Pattern A：Opus 规划 / GLM 实现）──────────────
+  # 注意：GLM 由 scripts/claude-glm.sh 在 endpoint 层强制（opus/sonnet/haiku 全映射到 glm-5.2[1m]），
+  # 所以这是"整会话级"而非"按 agent 路由"——下面 routing 仅供记录/成本估算。
+  # effort 会透传成 GLM reasoning_effort（进会话后 /effort max 开满）。
+  glm:
+    description: 全程 GLM-5.2[1m]，经 launcher 启动；整会话级，非按 agent
+    routing:
+      "*": glm
+    effort:
+      "*": max
+
 # 实际模型 ID 映射（不同 Claude 版本时调整）
 model_ids:
-  opus: claude-opus-4-7
+  opus: claude-opus-4-8       # v0.6 S0.1：4-7 → 4-8（支持 xhigh/max，现有档位无缝）
   sonnet: claude-sonnet-4-6
   haiku: claude-haiku-4-5
+  glm: glm-5.2[1m]            # v0.6 S0.3：智谱 GLM，1M context；经 scripts/claude-glm.sh 在 endpoint 层提供
 
 # 默认模式（用户在 Brief 阶段会被询问；不回复则用此默认）
 default_mode: balanced
+
+# ── 规模轴 sizes（v0.6 S0.2 引入；正交于上面的"模型档 modes"）──────────────
+# modes 决定"用多贵的模型"；sizes 决定"跑多重的流程"（跑哪些 agent、开哪些门）。
+# 两轴可组合：如 size=medium + mode=glm。默认 large = 现行全流程，行为不变（向后兼容）。
+sizes:
+  large:
+    desc: 大型工程 = 现行 full 流水线（9 agent + 先勘探/视觉验证/E2E五类/安全审计 全门 + 全套 docs）
+    # v0.6 S1 会再给 large 增：完成判定闸 + 精简 pass
+  medium:
+    desc: 中型工程 = lite（塌缩 Brief、单实现+勘探+按需视觉、轻 review 替 E2E五类/全审计）
+    status: TODO-v0.7-S2    # 未实装，当前回退 large
+  small:
+    desc: 小型工程 = passthrough（不发 harness，产出 /goal-ready 完成条件 + 文件范围）
+    status: TODO-v0.7-S3    # 未实装，当前回退 large
+
+default_size: large

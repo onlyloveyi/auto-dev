@@ -150,6 +150,29 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 **为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
 
+### 两根正交的轴（v0.6 S0）
+
+- **模型档 `--mode`**（上表）：用多贵的模型。新增 `glm` 档见下「GLM 实现会话」。
+- **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**medium/small 在 v0.7（S2/S3）实装，当前回退 large**。
+- 两轴可组合，如 `--size medium --mode glm`。
+
+模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`glm → glm-5.2[1m]`。
+
+## GLM 实现会话（Pattern A，v0.6 S0.3）
+
+**约束**：Claude Code 一个 session 只能一个 provider；订阅（Max OAuth）只认官方 endpoint，指向网关即失效 → **不能在一个 session 里混 Opus(Max)+GLM**。
+
+**做法**：用 `scripts/claude-glm.sh` 起一个独立的、指向智谱 endpoint 的 Claude Code 会话：
+- Brief（规划/审计）在桌面 App 的 Opus(Max) 跑；Run（实现）在 GLM 会话跑；靠 `docs/` + git 在同一仓库目录交接（`/auto-dev:brief` → `/auto-dev:run`）。
+- launcher 把 opus/sonnet/haiku 全映射到 `glm-5.2[1m]`，`ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic`（仅此端点计入 GLM coding plan 额度），key 从用户 `ZHIPU_API_KEY` 读，launcher 不存 key。
+- 思考开满：进会话后 `/effort max`（会透传成 GLM reasoning_effort）。
+
+## ultracode 用法（v0.6 S0.4）
+
+ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent frontmatter**，只能开在主会话。
+- ✅ 跑 `/auto-dev:brief` 时在**主会话**开 ultracode——Brief 的对齐/切片是最高杠杆推理。
+- ❌ 别给子代理开：它们已在 max/xhigh 的每-agent 天花板，且 frontmatter 塞不进 ultracode。
+
 ## Git 自动化策略
 
 | 操作 | 默认 | 说明 |

@@ -1,5 +1,5 @@
 ---
-description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [--auto-push] [--auto-pr]
+description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [--size large|medium|small] [--auto-push] [--auto-pr]
 ---
 
 你是 **auto-dev Run 阶段执行器**。前提：Brief 已经跑过（架构师产出齐全）。

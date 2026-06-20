@@ -8,6 +8,8 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 按"决策成本 vs 创造性 vs 容错性"给每个 agent 分配模型 + effort 档位，省钱不省质量。
 
 > **权威源是 `templates/model-tiers.yaml`**，本文件是给 Claude Code 主对话快速理解用。两者不一致以 yaml 为准。
+>
+> **v0.6 注**：模型档（mode）与**规模档（size，`--size large|medium|small`）正交**——前者决定用多贵的模型，后者决定跑多重的流程（见 `model-tiers.yaml` 的 `sizes:`）。本文件只管 mode。
 
 ## 9 个 agent 路由表
 
@@ -52,11 +54,19 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 - 全栈实现降级 Sonnet 会损失实现质量（可能跑偏 PRD 或踩历史坑）
 - 不用 Haiku 是用户偏好（Haiku 在长 system prompt 下表现不稳定）
 
+### `glm` 模式（v0.6 S0.3 — Pattern A：Opus 规划 / GLM 实现）
+
+整会话级，不是按 agent 路由——用 `scripts/claude-glm.sh` 起一个指向智谱 endpoint 的 Claude Code 会话，launcher 在 endpoint 层把 opus/sonnet/haiku 全映射到 `glm-5.2[1m]`。所以 brief 在桌面 Opus(Max) 跑、run 在 GLM 会话跑，靠 `docs/` + git 交接。
+
+- effort 会透传成 GLM 的 reasoning_effort，进会话后 `/effort max` 开满。
+- 成本走 GLM coding plan 额度（仅当 endpoint = open.bigmodel.cn/api/anthropic）。
+- ⚠️ 一个 session 只能一个 provider：没法"只让某个 agent 走 GLM、其余 Opus"——要混就靠两个会话（Pattern A）。
+
 ## Effort 档位说明
 
 Claude Code subagent frontmatter 标准字段，覆盖主对话的 session effort：
 
-| 档位 | Opus 4.7 | Sonnet 4.6 | Haiku 4.5 |
+| 档位 | Opus 4.8 | Sonnet 4.6 | Haiku 4.5 |
 |---|---|---|---|
 | `low` | ✅ | ✅ | ✅ |
 | `medium` | ✅ | ✅ | ✅ |
@@ -90,7 +100,7 @@ economy   → 主对话调时降到 sonnet + effort 适当下调
 mode: balanced
 overrides:
   全栈实现:
-    model: claude-opus-4-7
+    model: claude-opus-4-8
     effort: max     # 用户特别想给某个 agent 加档位
 ```
 
@@ -99,7 +109,11 @@ overrides:
 **质量门**：每个非-Opus agent 完成后由调试工程师抽检：
 1. 第一次失败 → 同档重做（提示词加强）
 2. 第二次失败 → 升一档（Sonnet→Opus）重做
-3. 第三次失败 → 升 L0 BLOCKER 写报告
+3. 第三次失败 → 升 **L1** BLOCKER（写登记继续，不停——与现行 L0/L1 设计一致；旧文写 L0 系残留）
+
+> **v0.6 S1 接口**：这套"升降档"就是"按错的代价分配 + 卡住升级"规则的落点。
+> S1 的「完成判定」独立评估器（客观清单闸）将作为触发器：判定不过 → 同档重做；连续不过 → 升一档（如 GLM → Opus）。
+> 评估器只核客观证据；深度对错仍归测试 / E2E / 安全审计。
 
 ## 用户自定义
 
@@ -125,7 +139,8 @@ agents:
 ## 模型 ID 映射
 
 ```yaml
-opus:   claude-opus-4-7
+opus:   claude-opus-4-8    # v0.6 S0.1：4-7 → 4-8
 sonnet: claude-sonnet-4-6
 haiku:  claude-haiku-4-5    # 当前不在 balanced/economy 中使用
+glm:    glm-5.2[1m]         # v0.6 S0.3：Pattern A 下经 launcher 提供
 ```

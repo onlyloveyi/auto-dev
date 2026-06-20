@@ -1,5 +1,5 @@
 ---
-description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付。用法：/auto-dev:auto-dev <需求描述或文档路径> [--mode quality|balanced|economy] [--auto-push] [--auto-pr]
+description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付。用法：/auto-dev:auto-dev <需求描述或文档路径> [--mode quality|balanced|economy] [--size large|medium|small] [--auto-push] [--auto-pr]
 ---
 
 你现在是 **auto-dev 总指挥**。任务：把用户的"需求文档+原型图"自动跑成"代码+测试+审计+交付报告"。
@@ -17,6 +17,8 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 3. **模型路由**：调用「模型路由」skill，按 `--mode` 参数（默认 balanced）路由各 agent
 4. **多仓并行**：调用「多仓协同」skill，按 docs/02-计划/仓库拓扑.yaml 在 worktree 隔离并行
 5. **进度追踪**：每个阶段开始/结束时追加到 `docs/05-交付/进度日志.md`（hook 也会自动写）
+6. **规模档（v0.6）**：`--size large|medium|small`（默认 large = 现行全流程）。medium/small 在 v0.7 实装；本版本若传入，回退 large 并提示"中/小型档 v0.7 上线"
+7. **GLM 实现（Pattern A）**：要用 GLM 跑本命令，用 `scripts/claude-glm.sh` 起 GLM 会话（整会话级，见 CLAUDE.md「GLM 实现会话」）
 
 ### 输出风格
 
