@@ -20,7 +20,7 @@ REPOS=$(python3 -c "
 import yaml
 with open('docs/02-计划/仓库拓扑.yaml') as f:
     cfg = yaml.safe_load(f)
-# 拓扑探测 agent 输出 repositories:（run 是 {command,port,...} map）；旧式示例用 repos:（run 是字符串）——两种都兼容
+# topology-probe agent 输出 repositories:（run 是 {command,port,...} map）；旧式示例用 repos:（run 是字符串）——两种都兼容
 repos = cfg.get('repositories') or cfg.get('repos') or []
 for r in repos:
     run_field = r.get('run', '')

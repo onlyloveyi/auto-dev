@@ -1,6 +1,6 @@
 # auto-dev 全自动开发 harness
 
-> 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + 视觉验证 + 安全审计 + PR"的一站式编排。
+> 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
 > 当前版本：**0.7.0**
 
@@ -12,9 +12,9 @@
 Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气跑完）→ 终态汇报
 ```
 
-- **Brief**：拓扑探测、需求理解、技术方案、阶段切片、模型档位选择 — 一次性对齐
-- **Run**：按 Phase 串行 dispatch 全栈实现 agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
-- **终态**：交付经理汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
+- **Brief**：topology-probe、需求理解、技术方案、阶段切片、模型档位选择 — 一次性对齐
+- **Run**：按 Phase 串行 dispatch fullstack-implementer agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
+- **终态**：delivery-manager汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
 ## 8 个入口命令
 
@@ -35,30 +35,30 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
-  │    ├─ 拓扑探测     sonnet/medium   ← 扫 repo 结构 + 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架）
-  │    ├─ 需求分析师   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml
-  │    ├─ 架构师       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
+  │    ├─ topology-probe     sonnet/medium   ← 扫 repo 结构 + 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架）
+  │    ├─ requirements-analyst   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml
+  │    ├─ architect       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
   │    └─ ⛳ 等用户 confirm
   │
   └─ Run 阶段（按 Phase 串行）
        │
-       ├─ 工作树管理   sonnet/low      ← 建 git worktree
+       ├─ worktree-manager   sonnet/low      ← 建 git worktree
        │
-       ├─ 全栈实现 ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端
-       │       │   （Step -1 前置检查 + Step 0 先勘探 + Step 2.4 视觉验证）
+       ├─ fullstack-implementer ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端
+       │       │   （Step -1 前置检查 + Step 0 recon + Step 2.4 visual-verify）
        │       │
-       │       └─ 调试工程师 opus/max  ← 测试/构建/视觉失败时回流
+       │       └─ debugger opus/max  ← 测试/构建/视觉失败时回流
        │
        ├─ done-check    sonnet/medium   ← 每 Phase 完成判定闸（独立跑 done_criteria，FAIL 回流调试）
        │
-       ├─ E2E工程师    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
+       ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
        │
-       ├─ 安全审计员   opus/max        ← OWASP Top 10 全代码扫
+       ├─ security-auditor   opus/max        ← OWASP Top 10 全代码扫
        │
-       └─ 交付经理     sonnet/medium   ← 汇总+commit+(可选)PR
+       └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR
 ```
 
-### 历史教训：为什么合并到「全栈实现」单 agent
+### 历史教训：为什么合并到「fullstack-implementer」单 agent
 
 旧版（≤ 0.3）把 Phase 切成"后端实现 || 前端实现 || 单测工程师"3 个 agent 并行，结果：
 - 跨 agent 信息丢失，前后端字段对不上
@@ -72,13 +72,13 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
-| **先勘探** ⭐ | 全栈实现 Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n），输出 RECON.md，**强制** |
-| **视觉验证** ⭐ | 全栈实现 Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
-| **素材归档** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
-| **原型图理解** | 需求分析师 | 把 PNG/Figma 转成组件级规格 |
-| **上下文预算** | 架构师 | 估算总 token，决定 Phase 切片粒度 |
-| **阻塞分级** | 全栈实现 / 调试工程师 | L0/L1/L2 分级处理 |
-| **模型路由** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
+| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n），输出 RECON.md，**强制** |
+| **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
+| **asset-archive** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
+| **prototype-parse** | requirements-analyst | 把 PNG/Figma 转成组件级规格 |
+| **context-budget** | architect | 估算总 token，决定 Phase 切片粒度 |
+| **blocker-triage** | fullstack-implementer / debugger | L0/L1/L2 分级处理 |
+| **model-routing** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
 | **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
 | **multi-repo-worktree** | 用户手工调用 | 多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
 
@@ -89,16 +89,16 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 ├── backend/                       # 业务代码（不动）
 ├── front/                         # 业务代码（不动）
 ├── docs/                          # 中文 — 项目交付物（给人看）
-│   ├── 00-需求/                  ← 需求分析师 + 用户
+│   ├── 00-需求/                  ← requirements-analyst + 用户
 │   │   ├── 原始需求.md
 │   │   ├── 产品需求文档.md
 │   │   ├── 不确定项.md
 │   │   └── 领域词表.md
-│   ├── 01-设计/                  ← 架构师
+│   ├── 01-设计/                  ← architect
 │   │   ├── 数据库设计.md
 │   │   ├── API契约.yaml          # 跨仓 single source of truth
 │   │   └── 技术决策.md
-│   ├── 02-计划/                  ← 架构师 + 拓扑探测
+│   ├── 02-计划/                  ← architect + topology-probe
 │   │   ├── 阶段切片.md
 │   │   ├── 风险登记.md
 │   │   └── 仓库拓扑.yaml
@@ -106,13 +106,13 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 │   ├── 04-测试/
 │   │   ├── E2E用例/              ← E2E 工程师
 │   │   ├── E2E报告/              ← Playwright 输出
-│   │   └── 视觉对比/             ← 视觉验证 skill
-│   ├── 05-交付/                  ← 全栈实现 + 交付经理
+│   │   └── 视觉对比/             ← visual-verify skill
+│   ├── 05-交付/                  ← fullstack-implementer + delivery-manager
 │   │   ├── 阻塞登记.md
 │   │   ├── 实施决策.md
 │   │   ├── 进度日志.md           # progress-tracker hook 写
 │   │   └── 交付报告.md
-│   ├── 06-质量与安全/             ← 安全审计员
+│   ├── 06-质量与安全/             ← security-auditor
 │   │   └── 安全审计.md
 │   ├── 07-沟通管理/               ← 用户为主
 │   │   ├── 会议纪要/
@@ -134,7 +134,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - `docs/` 中文：项目交付物，给 PM/业务/客户看
 - `.auto-dev/` 英文：机房内部，给脚本/AI/CI 用，避免中英混用导致的 locale/路径处理坑
 
-## 阻塞分级（Run 阶段不打扰用户的关键）
+## blocker-triage（Run 阶段不打扰用户的关键）
 
 | 等级 | 例子 | 处理 |
 |---|---|---|
@@ -142,9 +142,9 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `docs/05-交付/阻塞登记.md` |
 | **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `docs/05-交付/实施决策.md` |
 
-> **L0 中途停下的副作用**：L0 中断 Run → 交付经理不跑 → `.auto-dev/RUNNING` 标志残留 → `/auto-dev:status` 误报"进行中"、auto-commit 仍把后续日常编辑当本任务提交。处理完 L0 后跑一次 `/auto-dev:cleanup` 清掉标志。（刻意不加 Stop-hook 自动清——避免误清正在进行中的 Run。）
+> **L0 中途停下的副作用**：L0 中断 Run → delivery-manager不跑 → `.auto-dev/RUNNING` 标志残留 → `/auto-dev:status` 误报"进行中"、auto-commit 仍把后续日常编辑当本任务提交。处理完 L0 后跑一次 `/auto-dev:cleanup` 清掉标志。（刻意不加 Stop-hook 自动清——避免误清正在进行中的 Run。）
 
-## 模型路由 + Effort 分级
+## model-routing + Effort 分级
 
 3 档预设见 `templates/model-tiers.yaml`。每个 agent 的 `effort` 字段（low/medium/high/xhigh/max）会**覆盖**主对话的 session effort。
 
@@ -193,17 +193,17 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 
 ## 多仓 + worktree
 
-`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段由 `@工作树管理` agent 为每个 repo 建 worktree，`docs/01-设计/API契约.yaml` 协调跨仓接口对齐、交付经理做 PR cross-link。手动起隔离联调环境见 `skills/multi-repo-worktree/SKILL.md`。
+`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段由 `@worktree-manager` agent 为每个 repo 建 worktree，`docs/01-设计/API契约.yaml` 协调跨仓接口对齐、delivery-manager做 PR cross-link。手动起隔离联调环境见 `skills/multi-repo-worktree/SKILL.md`。
 
 ## 0.5 关键设计决策（吸取的教训）
 
 | 决策 | 起因 | 解决 |
 |---|---|---|
-| 合并「后端/前端/单测」→「全栈实现」 | 三 agent 并行信息丢失，前后端不一致 | Phase 内单 agent 端到端 |
-| 强制 Step 0「先勘探」 | 之前 agent 用 MySQL 语法写 PostgreSQL 项目 | 写代码前 grep 8 大维度（7 项基础 + 第 8 项原型隐式交互）生成 RECON.md |
-| 强制 Step 2.4「视觉验证」 | 前端做出来的页面与原型相差很远，没人发现 | preview 截图 + 多模态对比，对齐度 < 80% 不许 commit |
+| 合并「后端/前端/单测」→「fullstack-implementer」 | 三 agent 并行信息丢失，前后端不一致 | Phase 内单 agent 端到端 |
+| 强制 Step 0「recon」 | 之前 agent 用 MySQL 语法写 PostgreSQL 项目 | 写代码前 grep 8 大维度（7 项基础 + 第 8 项原型隐式交互）生成 RECON.md |
+| 强制 Step 2.4「visual-verify」 | 前端做出来的页面与原型相差很远，没人发现 | preview 截图 + 多模态对比，对齐度 < 80% 不许 commit |
 | docs/ 中文 + .auto-dev/ 英文 | 全英文项目交付物 PM 看不懂；全中文机房又有 locale 风险 | 分而治之 |
-| init 加「素材归档」 | 用户开新项目时已有杂乱素材（需求初稿/原型/手册），init 只建空骨架不够友好 | 自动扫顶层 + 规则匹配 + 多模态兜底 + 用户 confirm |
+| init 加「asset-archive」 | 用户开新项目时已有杂乱素材（需求初稿/原型/手册），init 只建空骨架不够友好 | 自动扫顶层 + 规则匹配 + 多模态兜底 + 用户 confirm |
 | 移除 `effort: max` 一刀切 | 浪费成本 + 实际上简单任务不需要 max | 按 agent 任务复杂度分配 max/xhigh/high/medium/low |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）

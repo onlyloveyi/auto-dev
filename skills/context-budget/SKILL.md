@@ -1,9 +1,9 @@
 ---
-name: 上下文预算
-description: Decide whether slicing is needed based on the current model and estimated workload. Used when the 架构师 makes the Phase slicing decision, or when estimating before the Run stage begins.
+name: context-budget
+description: Decide whether slicing is needed based on the current model and estimated workload. Used when the architect makes the Phase slicing decision, or when estimating before the Run stage begins.
 ---
 
-# 上下文预算
+# context-budget
 
 Avoid a single-segment task exceeding the current model's context window.
 
@@ -60,7 +60,7 @@ else:
 ## Output → write to the top of `docs/02-计划/阶段切片.md`
 
 ```markdown
-## 上下文预算分析
+## context-budget分析
 
 - 当前模型：<model>
 - 切片阈值：<threshold>
@@ -87,6 +87,6 @@ Output one line: `建议 --size <档>（理由：<命中的信号>）`, and hand
 
 ## When to invoke
 
-- When the 架构师 generates docs/02-计划/阶段切片.md
+- When the architect generates docs/02-计划/阶段切片.md
 - When the user directly asks "roughly how many tokens will this task take"
 - Main agent sanity check before the Run stage begins

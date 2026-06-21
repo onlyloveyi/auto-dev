@@ -4,7 +4,7 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 
 你是 **auto-dev Brief 阶段执行器**。只跑前对齐部分，不进入 Run。
 
-> **`--size`（v0.7）**：`medium` 走 lite Brief（主代理直接写 `docs/02-计划/lite-spec.md`，**不** dispatch 拓扑探测/需求分析师/架构师）；`small` 不跑 Brief、产出 `/goal` 完成条件。详见 `commands/auto-dev.md` 的「规模分流」。下面是 **large** 档流程。
+> **`--size`（v0.7）**：`medium` 走 lite Brief（主代理直接写 `docs/02-计划/lite-spec.md`，**不** dispatch topology-probe/requirements-analyst/architect）；`small` 不跑 Brief、产出 `/goal` 完成条件。详见 `commands/auto-dev.md` 的「规模分流」。下面是 **large** 档流程。
 
 ## 用户输入
 
@@ -16,9 +16,9 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 
 0. **环境自检**（如果项目未 init 或顶层有杂乱素材，自动调用 `/auto-dev:init`）
 1. 解析输入
-2. 调用 `@拓扑探测`
-3. 调用 `@需求分析师`
-4. 调用 `@架构师`
+2. 调用 `@topology-probe`
+3. 调用 `@requirements-analyst`
+4. 调用 `@architect`
 5. 模型档位选择
 6. 汇总展示
 
@@ -36,7 +36,7 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 | 维度 | 说明 |
 |---|---|
 | 类型 | <从 docs/02-计划/仓库拓扑.yaml 推断：单仓 / 多仓 / monorepo> |
-| 技术栈 | <从拓扑探测推断：Spring Boot 3.5 + Vue3 + PostgreSQL 等> |
+| 技术栈 | <从topology-probe推断：Spring Boot 3.5 + Vue3 + PostgreSQL 等> |
 | 业务领域 | <从 PRD 第一段抽取> |
 
 ## 文档地图
@@ -52,7 +52,7 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 
 ## 核心约定（从 RECON.md 抽取）
 
-- **数据库方言**：<从全栈实现的 RECON.md 抽，如 PostgreSQL 14>
+- **数据库方言**：<从fullstack-implementer的 RECON.md 抽，如 PostgreSQL 14>
 - **后端框架**：<如 Spring Boot 3.5.5 + MyBatis-Plus + Lombok>
 - **前端栈**：<如 Vue3 + Vite + AntDV4 + Pinia>
 - **权限模式**：<如 JeecgBoot BACK（路由从 sys_permission 表加载）>
@@ -81,11 +81,11 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 - docs/00-需求/产品需求文档.md
 - docs/00-需求/不确定项.md
 - docs/00-需求/领域词表.md
-- docs/03-原型/原型功能清单.yaml ⭐（0.5.8 起需求分析师必产出，机器可消费的原型契约）
+- docs/03-原型/原型功能清单.yaml ⭐（0.5.8 起requirements-analyst必产出，机器可消费的原型契约）
 - docs/01-设计/数据库设计.md
 - docs/01-设计/API契约.yaml（每个 endpoint 必带 x-auth/x-input-validation/x-rate-limit/x-state-machine）
 - docs/02-计划/阶段切片.md
-- docs/02-计划/Phase-N-context.md ⭐（每 Phase 一份，0.5.8 起架构师必产出）
+- docs/02-计划/Phase-N-context.md ⭐（每 Phase 一份，0.5.8 起architect必产出）
 - docs/02-计划/Phase-N-prompt.md ⭐（每 Phase 一份，dispatch prompt 模板）
 - docs/02-计划/风险登记.md
 - docs/02-计划/仓库拓扑.yaml（含 datasource/前端 mock/登录加密 真值）

@@ -1,6 +1,6 @@
-// 通用视觉验证脚本（auto-dev 0.5.9+）
+// 通用visual-verify脚本（auto-dev 0.5.9+）
 //
-// 替代每 Phase 自写一个 visual.js — 全栈实现 Step 2.4 / 视觉验证 skill 直接调本脚本
+// 替代每 Phase 自写一个 visual.js — fullstack-implementer Step 2.4 / visual-verify skill 直接调本脚本
 //
 // 工作流：
 //   1. 读 storageState 复用登录态（.auto-dev/state/auth.json）

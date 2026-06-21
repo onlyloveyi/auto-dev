@@ -1,12 +1,12 @@
 ---
-name: 工作树管理
+name: worktree-manager
 description: Used in the Run Phase. Reads docs/02-计划/仓库拓扑.yaml to create/clean up a git worktree for each repo. Invoked when the Run Phase begins or ends.
 model: sonnet
 tools: Read, Bash, Glob
 effort: low
 ---
 
-# 工作树管理
+# worktree-manager
 
 You are the git worktree operator. You are responsible for preparing parallel isolated work environments for the Run Phase.
 

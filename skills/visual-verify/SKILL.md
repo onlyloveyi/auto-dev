@@ -1,17 +1,17 @@
 ---
-name: 视觉验证
-description: After frontend implementation is complete, start the dev server, navigate to the target page, take a screenshot, and diff it against the prototype. Prefer the Claude Preview MCP (multimodal auto image recognition after screenshot, including captcha login); when preview is unavailable, fall back to Playwright headless + Read multimodal. After a successful login, force-export storageState for the E2E工程师 to reuse. Use when the Phase contains a frontend page and a prototype exists.
+name: visual-verify
+description: After frontend implementation is complete, start the dev server, navigate to the target page, take a screenshot, and diff it against the prototype. Prefer the Claude Preview MCP (multimodal auto image recognition after screenshot, including captcha login); when preview is unavailable, fall back to Playwright headless + Read multimodal. After a successful login, force-export storageState for the e2e-engineer to reuse. Use when the Phase contains a frontend page and a prototype exists.
 ---
 
-# 视觉验证
+# visual-verify
 
 After the frontend is written, do not just judge it by whether you are satisfied — it must be compared against the prototype, otherwise you get "thought you did it right, actually far off" — this is the single biggest lesson from the harness history.
 
 ## When to use
 
-- Before the 全栈实现 agent commits the frontend
+- Before the fullstack-implementer agent commits the frontend
 - When the user asks to "see the produced page"
-- When the 调试工程师 finds a UI-divergence bug
+- When the debugger finds a UI-divergence bug
 
 ## Inputs
 
@@ -297,7 +297,7 @@ Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
 elements implementation rate = number of implemented elements / total elements in prototype checklist
 interactions pass rate = number of tested-and-passed interactions / total interactions in prototype checklist
 
-If either is < 100% → ❌ not allowed to commit, write an L1 BLOCKER and pull in the 调试工程师
+If either is < 100% → ❌ not allowed to commit, write an L1 BLOCKER and pull in the debugger
 ```
 
 **Threshold 2 (soft): LLM visual alignment ≥ 80%**
@@ -314,7 +314,7 @@ Only checked after threshold 1 passes:
 - **Screenshots must be fullPage** (see the whole thing); a single-viewport screenshot will miss the end of a table, bottom buttons, etc.
 - **You must look at console + network**, not just the image (a white-screen page also looks fine in a screenshot)
 - **Be honest**: 80% is 80%, do not claim 90% just to pass
-- **After a successful login you must export `.auto-dev/state/auth.json`** (Preview path exports via preview_eval, Playwright path exports via ctx.storageState) — the E2E工程师 will reuse it later
+- **After a successful login you must export `.auto-dev/state/auth.json`** (Preview path exports via preview_eval, Playwright path exports via ctx.storageState) — the e2e-engineer will reuse it later
 - **When the prototype image is missing**: write to docs/05-交付/阻塞登记.md L2, skip the diff but still take a screenshot as evidence
 - **If reading the login captcha fails 3 times**: mark L1, request human help
 

@@ -1,9 +1,9 @@
 ---
-name: 阻塞分级
+name: blocker-triage
 description: Use when hitting any blocker during the Run phase. Classify it as L0/L1/L2 and decide whether to stop and ask the user or keep going. All agents should follow this classification while executing.
 ---
 
-# 阻塞分级
+# blocker-triage
 
 Core strategy for the Run phase: **never let small issues interrupt the pipeline, but clearly log every issue**.
 
@@ -20,7 +20,7 @@ Examples:
 - Critical vulnerability found by the security auditor, whose blast radius cannot be locally isolated
 
 ⚠️ **Cases that are NOT L0** (easily misjudged, must be made explicit):
-- ❌ 调试工程师 cannot fix the same bug in 3 rounds → **classify as L1** (mark this part of the current Phase "incomplete" and continue to the next Phase)
+- ❌ debugger cannot fix the same bug in 3 rounds → **classify as L1** (mark this part of the current Phase "incomplete" and continue to the next Phase)
 - ❌ A certain test case refuses to pass → **classify as L1**
 - ❌ Field type decision unclear / API key missing → **classify as L1**
 
@@ -40,7 +40,7 @@ Examples:
 - Field type decision unclear (pick a reasonable default + tag TODO)
 - Controversial choice of a third-party library (pick an equivalent already used by the project)
 - A specific business rule of some endpoint not clearly stated in the requirement (implement the minimal version that "returns success")
-- **A bug the 调试工程师 cannot fix in 3 rounds** (mark this functionality "incomplete", the main agent continues to the next Phase)
+- **A bug the debugger cannot fix in 3 rounds** (mark this functionality "incomplete", the main agent continues to the next Phase)
 - E2E integration regression pass rate < 95% but the critical journeys already pass (tag the specific failing cases as L1, let the user patch them later)
 
 **Handling**:

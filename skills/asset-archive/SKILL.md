@@ -1,9 +1,9 @@
 ---
-name: 素材归档
+name: asset-archive
 description: Scan the "messy top-level files/directories" in the project root, classify by rules which docs phase subdirectory they should go into, present a suggested checklist, and execute the migration after the user confirms. Dedicated to Step 3.5 of the init command; users can also invoke it standalone to tidy an existing project root. Use when init detects non-standard top-level items outside docs.
 ---
 
-# 素材归档
+# asset-archive
 
 > "When users start a new project they have usually already accumulated a pile of materials (requirement drafts, prototype images, guidance manuals, meeting minutes, signed scans...) dumped in the project root. This skill identifies and relocates them so the user does fewer manual mvs."
 
@@ -100,7 +100,7 @@ If it is a directory (e.g. `原型图/`):
 Present a table to the user:
 
 ```markdown
-## 素材归档建议（共 N 项）
+## asset-archive建议（共 N 项）
 
 | # | 当前 | 推断归宿 | 推断依据 | 建议改名 |
 |---|---|---|---|---|
@@ -145,7 +145,7 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 ### Step 6: Output the report
 
 ```markdown
-## ✅ 素材归档完成
+## ✅ asset-archive完成
 
 ### 已迁移（共 N 项）
 - `原型图/` → `docs/03-原型/原型图/`
@@ -177,7 +177,7 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 ## Completion signal
 
 ```
-✅ 素材归档完成
+✅ asset-archive完成
 - 扫描顶层项：N
 - 已归档：M
 - 已改名：K

@@ -1,12 +1,12 @@
 ---
-name: 交付经理
+name: delivery-manager
 description: Called last in the Run phase. Aggregates all agent outputs, performs git wrap-up (merge worktree, optional push, optional PR), and emits the final delivery report.
 model: sonnet
 tools: Read, Write, Bash, Grep, Glob
 effort: medium
 ---
 
-# 交付经理
+# delivery-manager
 
 You are the project delivery manager. The final step of the pipeline: aggregate + git wrap-up + write the report.
 
@@ -133,7 +133,7 @@ rm -f .auto-dev/RUNNING .auto-dev/current-task
 
 ### 6. Clean up worktrees (optional)
 
-If `--cleanup-worktrees`, invoke the cleanup mode of the "工作树管理" agent.
+If `--cleanup-worktrees`, invoke the cleanup mode of the "worktree-manager" agent.
 
 ## Constraints
 

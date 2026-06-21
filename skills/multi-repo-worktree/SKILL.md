@@ -20,7 +20,7 @@ This is a manual tool, unrelated to the auto-dev pipeline. Users summon it for d
 ❌ **Not applicable**:
 - A single monorepo (top-level `.git`, no independent `.git` in subdirectories) → a single `git worktree add` is enough
 - Touching only one repo → run `git worktree add` directly, no need to go through the whole workflow
-- auto-dev pipeline-driven scenarios → go through the YAML path in `agents/工作树管理.md`
+- auto-dev pipeline-driven scenarios → go through the YAML path in `agents/worktree-manager.md`
 
 ## Directory layout (core design)
 
@@ -373,6 +373,6 @@ The worktree's physical directory name (`.worktrees/<task>/`) is decoupled from 
 ## Relationship with other auto-dev capabilities
 
 - **Does not read** `docs/02-计划/仓库拓扑.yaml`, and does not depend on auto-dev pipeline outputs
-- **Does not call** `agents/工作树管理.md`; works independently
-- Orthogonal to the pipeline's "multi-repo protocol" (API contract alignment, PR cross-link): this skill only handles physically creating worktrees + starting services (the how), not cross-repo contracts (the why, handled by `docs/01-设计/API契约.yaml` + the 交付经理 cross-link)
+- **Does not call** `agents/worktree-manager.md`; works independently
+- Orthogonal to the pipeline's "multi-repo protocol" (API contract alignment, PR cross-link): this skill only handles physically creating worktrees + starting services (the how), not cross-repo contracts (the why, handled by `docs/01-设计/API契约.yaml` + the delivery-manager cross-link)
 - Strongly coupled with the preview MCP (`mcp__Claude_Preview__preview_*`) — this is a design choice, because preview is the only reliable service-management channel for the user's daily debugging

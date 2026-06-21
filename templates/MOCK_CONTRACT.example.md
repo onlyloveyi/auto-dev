@@ -1,6 +1,6 @@
 # Mock 契约（auto-dev 0.5.8+）
 
-> 本文档由架构师 / 全栈实现共同维护，作为 mock 体系的**第一公民契约**。
+> 本文档由architect / fullstack-implementer共同维护，作为 mock 体系的**第一公民契约**。
 > E2E 工程师在集成回归（类型 4 Mock 状态机完整性测试）会读本文档实测每条转移。
 >
 > 文件位置：`<frontend>/mock/MOCK_CONTRACT.md`
@@ -73,6 +73,6 @@ npx playwright test docs/04-测试/E2E用例/mock-state-machine.spec.ts
 ## 6. 历史教训（不要再犯）
 
 - ❌ `createPlan` 返回 newId 但**不 push 进 FAKE_PLANS** → "创建后查不到"
-- ❌ `updateContent` 修改了内容但**没改 status** → 视觉验证看不出
+- ❌ `updateContent` 修改了内容但**没改 status** → visual-verify看不出
 - ❌ `submit` 把 archived 也接受 → 数据污染
 - ❌ 用 `axios-mock-adapter` 但忘了在 dev 启用 → 前端永远命中真后端 → mock 形同虚设

@@ -1,7 +1,7 @@
 // 原型基线截图脚本（auto-dev 0.5.9+）
 //
 // 一次性把原型 HTML 用 Playwright 截图，存到 docs/04-测试/视觉对比/原型基线/<page_id>.png
-// 后续每个 Phase 视觉验证时直接复用这些基线，不再每次重新截原型。
+// 后续每个 Phase visual-verify时直接复用这些基线，不再每次重新截原型。
 //
 // 用法：
 //   cd .auto-dev/e2e

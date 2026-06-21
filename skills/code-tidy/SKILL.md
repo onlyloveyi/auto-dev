@@ -21,7 +21,7 @@ Run-phase verify cluster: after all business Phases are implemented, before E2E.
 - After applying, re-run the affected module's build + unit tests. Green → keep. Red → revert that edit.
 
 ## Do NOT
-- Do NOT hunt for correctness bugs or security issues — that's tests, E2E, and 安全审计员. If you spot a real bug, write it to `docs/05-交付/阻塞登记.md` (L1) for 调试工程师; do not fix it here.
+- Do NOT hunt for correctness bugs or security issues — that's tests, E2E, and security-auditor. If you spot a real bug, write it to `docs/05-交付/阻塞登记.md` (L1) for debugger; do not fix it here.
 - Do NOT touch `docs/01-设计/*` contracts.
 
 ## Output

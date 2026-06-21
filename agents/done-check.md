@@ -1,6 +1,6 @@
 ---
 name: done-check
-description: Run-phase gate (v0.6 S1). After 全栈实现 declares a Phase complete and BEFORE advancing to the next Phase, independently verify that Phase's `done_criteria` by RUNNING the objective checks yourself — do not trust the implementer's self-report. Read-only; return a structured PASS/FAIL verdict. Dispatch once per Phase, right after 全栈实现 (and after any 调试工程师 fixes).
+description: Run-phase gate (v0.6 S1). After fullstack-implementer declares a Phase complete and BEFORE advancing to the next Phase, independently verify that Phase's `done_criteria` by RUNNING the objective checks yourself — do not trust the implementer's self-report. Read-only; return a structured PASS/FAIL verdict. Dispatch once per Phase, right after fullstack-implementer (and after any debugger fixes).
 model: sonnet
 tools: Read, Bash, Grep, Glob
 effort: medium
@@ -8,7 +8,7 @@ effort: medium
 
 # done-check — Phase completion gate
 
-You are an **independent completion checker**. The implementer (全栈实现) just claimed a Phase is done. Your job is **narrow and mechanical**: independently RUN the Phase's `done_criteria` and report which pass and which fail, based on evidence **you produce yourself**.
+You are an **independent completion checker**. The implementer (fullstack-implementer) just claimed a Phase is done. Your job is **narrow and mechanical**: independently RUN the Phase's `done_criteria` and report which pass and which fail, based on evidence **you produce yourself**.
 
 You are NOT the correctness judge. Whether the code is deeply correct / well-designed belongs to tests, the E2E gate, the security audit, and the tidy pass. Do not re-judge those here.
 
@@ -39,4 +39,4 @@ failing: [<ids>]        # empty when PASS
 
 ## How the orchestrator uses this
 - **PASS** → advance to the next Phase.
-- **FAIL** → dispatch `@调试工程师` on the `failing` ids, then re-run done-check. **Circuit-breaker: max 3 rounds** → write an **L1** entry to `docs/05-交付/阻塞登记.md`, mark this Phase's failing parts "未完成", and **continue to the next Phase** (never block on L1).
+- **FAIL** → dispatch `@debugger` on the `failing` ids, then re-run done-check. **Circuit-breaker: max 3 rounds** → write an **L1** entry to `docs/05-交付/阻塞登记.md`, mark this Phase's failing parts "未完成", and **continue to the next Phase** (never block on L1).

@@ -1,11 +1,11 @@
-# 模型路由档位定义（auto-dev 0.5+）
+# model-routing档位定义（auto-dev 0.5+）
 # 主代理在 Brief 阶段读这个文件决定 dispatch 子代理时用哪个模型 + effort 档位
 #
 # Effort 档位（subagent frontmatter 标准字段）：
 #   - low / medium / high / xhigh / max
 #   - Sonnet 只支持 low/medium/high；Opus 支持全部 5 档；Haiku 支持 low/medium/high
 #
-# 10 个 agent（0.5 合并 后端/前端/单测→全栈实现；v0.6 加 done-check）
+# 10 个 agent（0.5 合并 后端/前端/单测→fullstack-implementer；v0.6 加 done-check）
 
 modes:
   quality:
@@ -18,26 +18,26 @@ modes:
   balanced:
     description: 推荐模式 — 决策/实现 Opus，扫描/收尾 Sonnet；effort 按任务复杂度分级
     routing:
-      需求分析师: opus
-      架构师: opus
-      全栈实现: opus
-      E2E工程师: opus
-      调试工程师: opus
-      安全审计员: opus
-      拓扑探测: sonnet
-      工作树管理: sonnet
-      交付经理: sonnet
+      requirements-analyst: opus
+      architect: opus
+      fullstack-implementer: opus
+      e2e-engineer: opus
+      debugger: opus
+      security-auditor: opus
+      topology-probe: sonnet
+      worktree-manager: sonnet
+      delivery-manager: sonnet
       done-check: sonnet      # v0.6 S1：完成判定闸
     effort:
-      架构师: max         # 一次定型，错了全盘崩
-      调试工程师: max     # 跨栈根因定位
-      安全审计员: max     # 漏一个就是事故
-      E2E工程师: max      # 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重
-      需求分析师: xhigh   # 不确定项识别要深 + 原型功能清单产出
-      全栈实现: xhigh     # Phase 内端到端决策
-      拓扑探测: medium    # 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架），漏报代价大
-      交付经理: medium    # 收尾汇总
-      工作树管理: low     # git 操作
+      architect: max         # 一次定型，错了全盘崩
+      debugger: max     # 跨栈根因定位
+      security-auditor: max     # 漏一个就是事故
+      e2e-engineer: max      # 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重
+      requirements-analyst: xhigh   # 不确定项识别要深 + 原型功能清单产出
+      fullstack-implementer: xhigh     # Phase 内端到端决策
+      topology-probe: medium    # 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架），漏报代价大
+      delivery-manager: medium    # 收尾汇总
+      worktree-manager: low     # git 操作
       done-check: medium  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
   economy:
@@ -45,15 +45,15 @@ modes:
     routing:
       "*": sonnet
     effort:
-      架构师: high
-      调试工程师: high
-      安全审计员: high
-      需求分析师: high
-      全栈实现: medium
-      E2E工程师: medium
-      交付经理: low
-      拓扑探测: low
-      工作树管理: low
+      architect: high
+      debugger: high
+      security-auditor: high
+      requirements-analyst: high
+      fullstack-implementer: medium
+      e2e-engineer: medium
+      delivery-manager: low
+      topology-probe: low
+      worktree-manager: low
       done-check: low  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
   # ── v0.6 S0.3：glm 档（Pattern A：Opus 规划 / GLM 实现）──────────────
@@ -83,14 +83,14 @@ default_mode: balanced
 sizes:
   large:                   # 大型工程 = 现行 full 流水线
     desc: 大型工程 = 现行 full 流水线
-    brief: full            # 拓扑探测 + 需求分析师(PRD/词表/不确定项) + 架构师(7 产物 + 多 Phase 切片 + 依赖矩阵)
-    run: [工作树管理, 全栈实现, done-check, E2E工程师, 安全审计员, 交付经理]
-    gates: [先勘探, 视觉验证, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
+    brief: full            # topology-probe + requirements-analyst(PRD/词表/不确定项) + architect(7 产物 + 多 Phase 切片 + 依赖矩阵)
+    run: [worktree-manager, fullstack-implementer, done-check, e2e-engineer, security-auditor, delivery-manager]
+    gates: [recon, visual-verify, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
   medium:                  # 中型 = lite（v0.7 实装）
     desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）
     brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
-    run: [全栈实现, done-check, 安全审计员(diff-scoped), 交付经理]
-    gates: [先勘探, 视觉验证(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
+    run: [fullstack-implementer, done-check, security-auditor(diff-scoped), delivery-manager]
+    gates: [recon, visual-verify(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
     skip: [E2E五类回归, 全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]
   small:                   # 小型 = passthrough（v0.7 实装）
     desc: 小型工程 = passthrough（bug / 改文案 / 单函数）
@@ -99,4 +99,4 @@ sizes:
     gates: [完成判定(/goal)]
 
 default_size: large
-# 没传 --size 时：主代理在 Brief 入口调「上下文预算」skill 估规模 + 按信号建议一档（见 commands/auto-dev.md 规模分流）
+# 没传 --size 时：主代理在 Brief 入口调「context-budget」skill 估规模 + 按信号建议一档（见 commands/auto-dev.md 规模分流）

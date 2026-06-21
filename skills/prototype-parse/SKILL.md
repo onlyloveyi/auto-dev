@@ -1,9 +1,9 @@
 ---
-name: 原型图理解
-description: Convert PNG/JPG screenshots or Figma-exported JSON into structured page + component-level specs. Use when a requirement contains a prototype image path, or when 需求分析师 needs to turn visuals into specs.
+name: prototype-parse
+description: Convert PNG/JPG screenshots or Figma-exported JSON into structured page + component-level specs. Use when a requirement contains a prototype image path, or when requirements-analyst needs to turn visuals into specs.
 ---
 
-# 原型图理解
+# prototype-parse
 
 Turn visual/design assets into component-level specs that downstream agents can implement directly.
 
@@ -15,7 +15,7 @@ Turn visual/design assets into component-level specs that downstream agents can 
 
 ## 输出格式
 
-Produce an intermediate representation (written to `docs/00-需求/界面规格.md`), which 需求分析师 merges into **`docs/03-原型/原型功能清单.yaml`** (the downstream single source — 架构师 / 全栈实现 / 视觉验证 / E2E all read this yaml, not 界面规格.md directly):
+Produce an intermediate representation (written to `docs/00-需求/界面规格.md`), which requirements-analyst merges into **`docs/03-原型/原型功能清单.yaml`** (the downstream single source — architect / fullstack-implementer / visual-verify / E2E all read this yaml, not 界面规格.md directly):
 
 ```markdown
 # UI 规格
@@ -65,17 +65,17 @@ Produce an intermediate representation (written to `docs/00-需求/界面规格.
    - Treat text nodes as copy, frame nodes as containers
    - Prefer real component names over auto-generated frame names
 
-3. **Always output an "uncertainties" checklist** → let 需求分析师 aggregate it into docs/00-需求/不确定项.md
+3. **Always output an "uncertainties" checklist** → let requirements-analyst aggregate it into docs/00-需求/不确定项.md
 
 ## 约束
 
-- Do not output implementation code (that is the 全栈实现 agent's job)
+- Do not output implementation code (that is the fullstack-implementer agent's job)
 - Do not specify a UI library (that is a DECISION)
 - For details you cannot see clearly, write explicitly "cannot see clearly, assume X" — do not force a guess
 - If the prototype clearly contradicts the requirements doc, **list both sides** and let the user judge
 
 ## 何时调用
 
-- 需求分析师 encounters images while reading the input
+- requirements-analyst encounters images while reading the input
 - The user says directly "understand this image"
 - The main agent, during the Brief phase, finds unprocessed images in `docs/03-原型/`

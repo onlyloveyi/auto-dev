@@ -45,7 +45,7 @@ export default defineConfig({
     navigationTimeout: 30_000,
 
     // ⭐ 登录态复用：如果 .auto-dev/state/auth.json 存在就自动注入
-    //   由 全栈实现 Step 3 联调 / E2E工程师 Step 2 重建 写入
+    //   由 fullstack-implementer Step 3 联调 / e2e-engineer Step 2 重建 写入
     ...(HAS_AUTH ? { storageState: AUTH_FILE } : {}),
   },
 
@@ -59,6 +59,6 @@ export default defineConfig({
   ],
 
   // globalSetup 用来在跑前自动验证 / 重建 storageState
-  // E2E工程师 agent 可以选择性启用
+  // e2e-engineer agent 可以选择性启用
   // globalSetup: require.resolve('./global-setup'),
 });

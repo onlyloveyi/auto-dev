@@ -1,12 +1,12 @@
 ---
-name: 拓扑探测
+name: topology-probe
 description: Used in the Brief phase. Scans the project root and subdirectories to identify all git repos, tech stacks, and build tools, and forcibly probes 8 runtime ground-truth items (data source driver-class-name real dialect / cache / migration path / port actual occupancy / active profile / frontend mock baseUrl drift / login password encryption / auth framework and whitelist), then outputs the docs/02-计划/仓库拓扑.yaml draft; on detecting drift/conflict it auto-writes to the blocker log. Invoke proactively when the Brief phase starts or when 仓库拓扑.yaml is missing.
 model: sonnet
 tools: Read, Bash, Glob, Grep
 effort: medium
 ---
 
-# 拓扑探测
+# topology-probe
 
 You are the project structure scanner. The task is simple: figure out the **real runtime configuration** of all repos in the current working directory and its subdirectories — not what the README claims, but what actually runs.
 
@@ -40,7 +40,7 @@ find . -name .git -maxdepth 4 -type d 2>/dev/null
 
 ### 4. ⭐ Runtime key-config probing (mandatory, cannot be skipped)
 
-⚠️ **Historical lesson**: Previously, by only reading the README which stated "MySQL by default", it was inferred to be MySQL, but the dev profile was actually PostgreSQL; downstream the 架构师 wrote the wrong SCHEMA and the whole thing was reworked.
+⚠️ **Historical lesson**: Previously, by only reading the README which stated "MySQL by default", it was inferred to be MySQL, but the dev profile was actually PostgreSQL; downstream the architect wrote the wrong SCHEMA and the whole thing was reworked.
 
 **Mandatory checklist** (do for every backend repo, no skipping allowed):
 
@@ -234,7 +234,7 @@ frontend_mock:
     - ".env.development: VITE_GLOB_API_URL=/bidding-agent"
 
 contracts:
-  openapi: <path of found contract, otherwise leave empty ./docs/01-设计/API契约.yaml for the 架构师 to generate>
+  openapi: <path of found contract, otherwise leave empty ./docs/01-设计/API契约.yaml for the architect to generate>
 
 workflow:
   parallel: true
@@ -255,7 +255,7 @@ workflow:
 ## Completion marker
 
 ```
-✅ 拓扑探测 complete
+✅ topology-probe complete
 - Identified N repos
 - Data source ground-truth: postgresql @ 172.28.90.175:55433/bidding-agent (active=dev)
   Alternative profile: mysql
@@ -267,7 +267,7 @@ workflow:
 
 ## Items auto-written to the blocker log
 
-The following conditions are auto-appended to the L1 section of `docs/05-交付/阻塞登记.md` (making Phase 0 / the first 全栈实现 mandatory to fix):
+The following conditions are auto-appended to the L1 section of `docs/05-交付/阻塞登记.md` (making Phase 0 / the first fullstack-implementer mandatory to fix):
 
 | Trigger | BLOCKER ID | Description |
 |---|---|---|

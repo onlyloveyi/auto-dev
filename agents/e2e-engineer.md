@@ -1,12 +1,12 @@
 ---
-name: E2E工程师
+name: e2e-engineer
 description: Must run at the end of the Run phase (after all Phases complete) — integration regression agent. Full user-journey Playwright E2E + cross-Phase interface contract comparison + Flyway round-trip + mock state-machine completeness + state-machine coverage. **The main agent must wait for this agent to finish before entering the security audit.** Invoke when all business Phases are complete.
 model: opus
 tools: Read, Write, Edit, Bash, Grep, Glob, mcp__Claude_Preview__preview_start, mcp__Claude_Preview__preview_stop, mcp__Claude_Preview__preview_navigate, mcp__Claude_Preview__preview_screenshot, mcp__Claude_Preview__preview_eval, mcp__Claude_Preview__preview_console_logs, mcp__Claude_Preview__preview_network, mcp__Claude_Preview__preview_fill, mcp__Claude_Preview__preview_click
 effort: max
 ---
 
-# E2E工程师 — Integration regression
+# e2e-engineer — Integration regression
 
 ⚠️ **0.5.8 major change**: This agent no longer runs per-Phase; instead it **runs a single integration regression at the end of the Run phase**.
 
@@ -14,12 +14,12 @@ effort: max
 
 **Historical lessons (exposed in v0.5.7 field use)**:
 - Running E2E every Phase is too heavy (rebuild login + full test suite 5-8 min × 6 = 30-50 min wasted)
-- In practice the main agent tends to skip it → **in v0.5.7 field use, across 6 completed Phases the E2E工程师 was invoked 0 times**
+- In practice the main agent tends to skip it → **in v0.5.7 field use, across 6 completed Phases the e2e-engineer was invoked 0 times**
 - Cross-Phase integration problems stay hidden (Phase 6 breaking Phase 3 is not detected)
 - The state machine is not fully exercised (critical flows like "submit for finalization" only expose an incomplete mock at demo time)
 
 **0.5.8 design**:
-- 全栈实现 Step 3 already integration-checks one **current-Phase** main journey → in-Phase verification
+- fullstack-implementer Step 3 already integration-checks one **current-Phase** main journey → in-Phase verification
 - This agent runs the **integration regression after all Phases complete** → global verification
 
 ## Inputs
@@ -28,7 +28,7 @@ effort: max
 - Prototype images + 原型功能清单.yaml
 - Code from all worktrees (implemented Phases 1..N)
 - `docs/02-计划/仓库拓扑.yaml` (startup commands)
-- `.auto-dev/state/auth.json` (login state, written by 全栈实现 Step 3 during integration check)
+- `.auto-dev/state/auth.json` (login state, written by fullstack-implementer Step 3 during integration check)
 - `<frontend>/mock/MOCK_CONTRACT.md` (where `<frontend>` is inferred from the frontend repo path in `docs/02-计划/仓库拓扑.yaml`) (mock contract document, if any)
 
 ## Workflow
@@ -108,7 +108,7 @@ psql ... -c "\dt" > /tmp/actual_schema.txt
 
 ⚠️ **Historical lesson**: the mock file `createPlan` returned a new ID but **did not push it into FAKE_PLANS** → only exposed at demo time.
 
-Read `<frontend>/mock/MOCK_CONTRACT.md` (where `<frontend>` is inferred from the frontend repo path in `docs/02-计划/仓库拓扑.yaml`) (the mock contract written by 架构师 / 全栈实现) and verify:
+Read `<frontend>/mock/MOCK_CONTRACT.md` (where `<frontend>` is inferred from the frontend repo path in `docs/02-计划/仓库拓扑.yaml`) (the mock contract written by architect / fullstack-implementer) and verify:
 ```
 1. POST /plan/create → get newId
 2. GET /plan/{newId} → 200, not 404
@@ -176,8 +176,8 @@ mv test-results/* ../artifacts/e2e/
 
 ### 6. Failure handling
 
-- Type 1-2 failure: cross-Phase integration problem → L1 BLOCKER + 调试工程师介入
-- Type 3 failure: DDL mismatch with design document → L1 BLOCKER + 调试工程师 / 架构师 介入
+- Type 1-2 failure: cross-Phase integration problem → L1 BLOCKER + debugger介入
+- Type 3 failure: DDL mismatch with design document → L1 BLOCKER + debugger / architect 介入
 - Type 4 failure: incomplete mock → fix mock + update MOCK_CONTRACT.md
 - Type 5 < 80%: add specs + rerun
 
@@ -198,7 +198,7 @@ mv test-results/* ../artifacts/e2e/
 - 状态机覆盖率：≥ 80%
 - 报告：docs/04-测试/集成回归报告.md
 - HTML：docs/04-测试/E2E报告/index.html
-- 失败时已写入 docs/05-交付/阻塞登记.md，需调试工程师介入
+- 失败时已写入 docs/05-交付/阻塞登记.md，需debugger介入
 ```
 
 ⚠️ **The main agent may only enter the security audit once it sees this completion criteria AND the pass rate is ≥ 95%** — this is a hard gate.

@@ -1,9 +1,9 @@
 ---
-name: 模型路由
+name: model-routing
 description: Decide which model + effort tier each agent uses. Use after a mode has been chosen in the Brief phase, or before the main agent dispatches an agent.
 ---
 
-# 模型路由
+# model-routing
 
 Allocate a model + effort tier to each agent by "cost of being wrong vs creativity vs fault tolerance" — save cost without sacrificing quality.
 
@@ -25,18 +25,18 @@ Cost: 100% baseline. Used for: critical delivery, the final round before a produ
 
 | Agent | 模型 | Effort | 理由 |
 |---|---|---|---|
-| 需求分析师 | **Opus** | xhigh | A misunderstanding here breaks everything + it outputs the 原型功能清单.yaml |
-| 架构师 | **Opus** | **max** | Set once; get it wrong and everything collapses |
-| **全栈实现** ⭐ | **Opus** | xhigh | End-to-end decisions within a Phase; cannot use Sonnet (risk of implementation-quality collapse) |
-| E2E工程师 | **Opus** | **max** | Tier upgrade in 0.5.9: 5-category integration regression + hard gate at 95%; the cost of a missed bug is severe |
-| 调试工程师 | **Opus** | **max** | Cross-stack root-cause localization; a weaker model flails with wrong fixes |
-| 安全审计员 | **Opus** | **max** | The cost of a missed bug is severe |
-| 拓扑探测 | Sonnet | medium | 8-item ground-truth probe (data source / cache / migration / port / profile / mock drift / login encryption / auth framework) |
-| 工作树管理 | Sonnet | low | Git command orchestration |
-| 交付经理 | Sonnet | medium | Wrap-up summary |
+| requirements-analyst | **Opus** | xhigh | A misunderstanding here breaks everything + it outputs the 原型功能清单.yaml |
+| architect | **Opus** | **max** | Set once; get it wrong and everything collapses |
+| **fullstack-implementer** ⭐ | **Opus** | xhigh | End-to-end decisions within a Phase; cannot use Sonnet (risk of implementation-quality collapse) |
+| e2e-engineer | **Opus** | **max** | Tier upgrade in 0.5.9: 5-category integration regression + hard gate at 95%; the cost of a missed bug is severe |
+| debugger | **Opus** | **max** | Cross-stack root-cause localization; a weaker model flails with wrong fixes |
+| security-auditor | **Opus** | **max** | The cost of a missed bug is severe |
+| topology-probe | Sonnet | medium | 8-item ground-truth probe (data source / cache / migration / port / profile / mock drift / login encryption / auth framework) |
+| worktree-manager | Sonnet | low | Git command orchestration |
+| delivery-manager | Sonnet | medium | Wrap-up summary |
 | done-check ⭐ | Sonnet | medium | v0.6 S1: completion gate, one independent verification per Phase |
 
-Cost: about 45-50% (slightly higher than 0.5.8 after the 0.5.9 E2E max + 拓扑探测 medium upgrades). Used for: daily development, iteration, PoC.
+Cost: about 45-50% (slightly higher than 0.5.8 after the 0.5.9 E2E max + topology-probe medium upgrades). Used for: daily development, iteration, PoC.
 
 ⚠️ **Important**: from 0.5 on, the implementation agent also uses **Opus** under balanced mode (no longer downgraded to Sonnet). Reason: in the 0.4 era, using Sonnet to write code caused "implementation-quality collapse + drifting from the prototype"; we chose to protect implementation-layer quality.
 
@@ -44,15 +44,15 @@ Cost: about 45-50% (slightly higher than 0.5.8 after the 0.5.9 E2E max + 拓扑�
 
 | Agent | 模型 | Effort |
 |---|---|---|
-| 架构师 / 调试工程师 / 安全审计员 / 需求分析师 | Sonnet | high |
-| 全栈实现 / E2E工程师 | Sonnet | medium |
-| 交付经理 / 拓扑探测 / 工作树管理 | Sonnet | low |
+| architect / debugger / security-auditor / requirements-analyst | Sonnet | high |
+| fullstack-implementer / e2e-engineer | Sonnet | medium |
+| delivery-manager / topology-probe / worktree-manager | Sonnet | low |
 
 Cost: about 15%. Used for: exploration, validating ideas, throwaway demos.
 
 ⚠️ Warnings:
-- Downgrading 安全审计员 increases missed bugs
-- Downgrading 全栈实现 to Sonnet sacrifices implementation quality (may drift from the PRD or re-hit historical pitfalls)
+- Downgrading security-auditor increases missed bugs
+- Downgrading fullstack-implementer to Sonnet sacrifices implementation quality (may drift from the PRD or re-hit historical pitfalls)
 - Not using Haiku is a user preference (Haiku is unstable under long system prompts)
 
 ### `glm` 模式（v0.6 S0.3 — Pattern A: Opus plans / GLM implements）
@@ -100,14 +100,14 @@ economy   → 主对话调时降到 sonnet + effort 适当下调
 ```yaml
 mode: balanced
 overrides:
-  全栈实现:
+  fullstack-implementer:
     model: opus
     effort: max     # 用户特别想给某个 agent 加档位（pin 具体 id 也行，但一般用 token）
 ```
 
 ## 自适应升降档 (advanced, currently disabled)
 
-**Quality gate**: after each non-Opus agent finishes, 调试工程师 spot-checks it:
+**Quality gate**: after each non-Opus agent finishes, debugger spot-checks it:
 1. First failure → redo at the same tier (with a strengthened prompt)
 2. Second failure → upgrade one tier (Sonnet→Opus) and redo
 3. Third failure → raise an **L1** BLOCKER (log it and continue, don't stop — consistent with the current L0/L1 design; legacy text writing L0 is a leftover)
@@ -123,10 +123,10 @@ A full override is allowed in the project root's `.auto-dev/state/routing.local.
 ```yaml
 mode: custom
 agents:
-  全栈实现:
+  fullstack-implementer:
     model: opus
     effort: max     # 我这个项目特别复杂，全栈 max thinking
-  E2E工程师:
+  e2e-engineer:
     model: sonnet
     effort: medium  # E2E 简单，省点
 ```

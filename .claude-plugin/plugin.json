@@ -1,21 +1,21 @@
 {
   "name": "auto-dev",
   "version": "0.7.0",
-  "description": "全自动开发 harness — 需求文档+原型图 → 可交付代码的一站式流水线（10 阶段中文目录 + 单 agent 全栈实现 + 视觉验证）",
+  "description": "全自动开发 harness — 需求文档+原型图 → 可交付代码的一站式流水线（10 阶段中文目录 + 单 agent fullstack-implementer + visual-verify）",
   "author": {
     "name": "Wayson"
   },
   "license": "MIT",
   "agents": [
-    "./agents/需求分析师.md",
-    "./agents/架构师.md",
-    "./agents/拓扑探测.md",
-    "./agents/工作树管理.md",
-    "./agents/全栈实现.md",
-    "./agents/E2E工程师.md",
-    "./agents/调试工程师.md",
-    "./agents/安全审计员.md",
-    "./agents/交付经理.md",
+    "./agents/requirements-analyst.md",
+    "./agents/architect.md",
+    "./agents/topology-probe.md",
+    "./agents/worktree-manager.md",
+    "./agents/fullstack-implementer.md",
+    "./agents/e2e-engineer.md",
+    "./agents/debugger.md",
+    "./agents/security-auditor.md",
+    "./agents/delivery-manager.md",
     "./agents/done-check.md"
   ],
   "skills": ["./skills/"],

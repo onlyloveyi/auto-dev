@@ -1,17 +1,17 @@
 ---
-name: 先勘探
-description: Before touching the keyboard to write code, scan the worktree to find the project's implicit conventions (database dialect, naming style, ORM, permission model, frontend stack, API wrapper, i18n), and output RECON.md. Dedicated to the Step 0 of the 全栈实现 agent. Call it when a Phase enters the implementation stage and the agent is writing code in an unfamiliar repo for the first time.
+name: recon
+description: Before touching the keyboard to write code, scan the worktree to find the project's implicit conventions (database dialect, naming style, ORM, permission model, frontend stack, API wrapper, i18n), and output RECON.md. Dedicated to the Step 0 of the fullstack-implementer agent. Call it when a Phase enters the implementation stage and the agent is writing code in an unfamiliar repo for the first time.
 ---
 
-# 先勘探
+# recon
 
 > "Look around before touching the keyboard." — The previous implementation agent wrote a PostgreSQL project using MySQL syntax precisely because there was no recon.
 
 ## When to use
 
-- **Step 0 mandatory call** of the 全栈实现 agent
+- **Step 0 mandatory call** of the fullstack-implementer agent
 - Any implementation agent entering a worktree for the first time
-- The 调试工程师 agent diagnosing bugs like "wrong format / wrong dialect / wrong path"
+- The debugger agent diagnosing bugs like "wrong format / wrong dialect / wrong path"
 
 ## Inputs
 
@@ -169,7 +169,7 @@ E2E: Playwright (existing .auto-dev/e2e/playwright.config.ts)
 
 ⚠️ **Historical lesson**: The prototype HTML specified "drag handle + delete button" but the implementation agent missed it → the final product lost the feature.
 
-Read `docs/03-原型/原型功能清单.yaml` (produced by the 需求分析师), find the prototype HTML corresponding to the page involved in this Phase, then grep again to verify with evidence:
+Read `docs/03-原型/原型功能清单.yaml` (produced by the requirements-analyst), find the prototype HTML corresponding to the page involved in this Phase, then grep again to verify with evidence:
 
 ```bash
 # Prefer yq; fall back to python if unavailable
@@ -241,7 +241,7 @@ Must implement:
 Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate):
 
 ```markdown
-# 全栈实现-勘探结果（Phase <N>）
+# fullstack-implementer-勘探结果（Phase <N>）
 
 **勘探时间**：<ISO timestamp>
 **worktree**：<path>
@@ -293,7 +293,7 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## Completion marker
 
 ```
-✅ 先勘探 complete
+✅ recon complete
 - worktree：<path>
 - RECON.md：<path>/RECON.md
 - Identified pitfalls: N items

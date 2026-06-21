@@ -8,7 +8,7 @@ You are **auto-dev:doctor** — a harness self-check (v0.6 S1.4). Verify the har
 
 1. **Hooks** — `.claude/settings.json` exists and registers the 4 hooks (progress-tracker, auto-commit, security-pretool, format-postedit); each hook script exists and is executable.
 2. **MCP servers** — the preview / playwright MCP that the visual + E2E stages need are actually CONNECTED (not merely configured). If missing → those stages would degrade; flag it (do not let it pass silently).
-3. **Skills resolve** — every skill referenced by agents/commands exists under `skills/` (先勘探, 视觉验证, 阻塞分级, 模型路由, 上下文预算, 素材归档, 原型图理解, code-tidy, multi-repo-worktree).
+3. **Skills resolve** — every skill referenced by agents/commands exists under `skills/` (recon, visual-verify, blocker-triage, model-routing, context-budget, asset-archive, prototype-parse, code-tidy, multi-repo-worktree).
 4. **model-tiers ↔ agents** — `templates/model-tiers.yaml` parses; `model_ids` resolve to current models (no stale ids); every agent in `balanced.routing` has a matching `agents/<name>.md`, and every `agents/*.md` is covered by routing (no orphan, no missing).
 5. **Agent frontmatter** — each `agents/*.md` has valid frontmatter (name / model / tools / effort); effort is valid for the model tier.
 6. **Worktree / git** — repo is a git repo; `.gitignore` ignores `.auto-dev/` and `.worktrees/`; if `.worktrees/manifest.json` exists, its paths exist.
@@ -19,12 +19,12 @@ You are **auto-dev:doctor** — a harness self-check (v0.6 S1.4). Verify the har
 
 9. **Dangling skill references** — grep `agents/` + `commands/` for skill invocations of form `plugin:name` (e.g. `ecc:santa-method`) or `anthropic-skills:pdf`; each must either exist under `skills/` or be declared in `plugin.json` dependencies. Known past leaks: `ecc:santa-method`, `anthropic-skills:pdf` (Claude Code's built-in `Read` reads PDF directly via `pages` — don't reference a non-existent pdf skill).
 10. **manifest.json single-sourced** — every reference to `manifest.json` uses the same path `.worktrees/manifest.json`; grep must find ZERO `.auto-dev/worktrees/manifest.json` (past leak: writers used `.worktrees/`, readers used `.auto-dev/worktrees/`).
-11. **Placeholder inject completeness** — the dispatch bash in `commands/auto-dev.md` + `commands/run.md` injects ALL 8 placeholders that `agents/架构师.md` declares (PHASE_NUM/PHASE_NAME/LAST_COMMIT/LAST_FRONT_COMMIT/BLOCKER_COUNT/DUE_BLOCKERS/BACKEND_WORKTREE/FRONT_WORKTREE), and none is a bare `${VAR}` with no extraction (would leak `{{...}}` verbatim into the agent prompt).
-12. **RUNNING flag lifecycle** — `.auto-dev/RUNNING` has a **producer** (`touch` at Run entry, for ALL sizes incl medium/lite — not only in 工作树管理 which lite skips) AND a **remover** (交付经理 / cleanup). Zero producer → auto-commit hook never fires + `status` always shows "未进行".
+11. **Placeholder inject completeness** — the dispatch bash in `commands/auto-dev.md` + `commands/run.md` injects ALL 8 placeholders that `agents/architect.md` declares (PHASE_NUM/PHASE_NAME/LAST_COMMIT/LAST_FRONT_COMMIT/BLOCKER_COUNT/DUE_BLOCKERS/BACKEND_WORKTREE/FRONT_WORKTREE), and none is a bare `${VAR}` with no extraction (would leak `{{...}}` verbatim into the agent prompt).
+12. **RUNNING flag lifecycle** — `.auto-dev/RUNNING` has a **producer** (`touch` at Run entry, for ALL sizes incl medium/lite — not only in worktree-manager which lite skips) AND a **remover** (delivery-manager / cleanup). Zero producer → auto-commit hook never fires + `status` always shows "未进行".
 13. **model-tiers effort coverage** — for EVERY mode (balanced/economy/glm), every agent in `routing` also has an entry in `effort`. (Check 4 only covers balanced.routing↔agents; this extends to all modes' effort blocks. Past leak: economy missing done-check.)
 14. **sizes.run ⊆ agents/** — every name in `sizes.{large,medium}.run` is a real `agents/<name>.md`. Skills belong in `gates`, NOT `run`. (Past leak: `code-tidy`, a skill, was listed in run.)
 15. **Count consistency** — the "N 个 Skill / N agent / N 命令" headings in CLAUDE.md + README.md match `ls skills/`, `ls agents/*.md`, `ls commands/*.md`. (Past leak: skill count said 10 after 多仓协同 was deleted.)
-16. **No abolished agent names** — grep for dispatch refs `@后端实现` / `@前端实现` / `@单测工程师` and for these as **role names** in `docs/工件契约.md` (consumer/producer columns) + `docs/流程图.md` (nodes). They were abolished in 0.5 (merged into 全栈实现). ⚠️ Don't flag the legitimate non-agent uses: 全栈实现's own `Step 1：后端实现` / `Step 2：前端实现` (activity/step names) and the 历史教训 prose in CLAUDE.md / 全栈实现.md that *explains* the merge.
+16. **No abolished agent names** — grep for dispatch refs `@后端实现` / `@前端实现` / `@单测工程师` and for these as **role names** in `docs/工件契约.md` (consumer/producer columns) + `docs/流程图.md` (nodes). They were abolished in 0.5 (merged into fullstack-implementer). ⚠️ Don't flag the legitimate non-agent uses: fullstack-implementer's own `Step 1：后端实现` / `Step 2：前端实现` (activity/step names) and the 历史教训 prose in CLAUDE.md / fullstack-implementer.md that *explains* the merge.
 
 ## Output
 ```
@@ -36,4 +36,4 @@ overall: OK | <m> problems
 For ❌ on hooks/MCP/skills/model-tiers, recommend the fix — do NOT auto-fix config silently.
 
 ## Fail-loud principle (v0.6 S1.4)
-Wherever the harness could silently fall back (e.g. 视觉验证 dropping to source-only compare when the preview MCP is unavailable), that degradation must surface as a **harness-level blocker**, not a quiet downgrade. doctor catches these before they bite mid-run.
+Wherever the harness could silently fall back (e.g. visual-verify dropping to source-only compare when the preview MCP is unavailable), that degradation must surface as a **harness-level blocker**, not a quiet downgrade. doctor catches these before they bite mid-run.
