@@ -160,7 +160,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**v0.7 起三档均实装**：medium = lite（塌缩 Brief + 单实现 + 轻 review），small = passthrough（不发 harness，出 `/goal` 条件）。没传 `--size` 时由复杂度闸建议一档。
 - 两轴可组合，如 `--size medium --mode glm`。
 
-模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`glm → glm-5.2[1m]`。
+模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`haiku → claude-haiku-4-5`（仅 GLM launcher 用，harness 不路由——见「为什么不用 Haiku」）、`glm → glm-5.2[1m]`。
 
 > agent frontmatter 用 **token**（`model: opus`/`sonnet`），由上面的 model_ids 解析；Pattern A 下经 launcher 映射到 glm —— 所以 agent **不写死版本号**（v0.6 S0.1，根治模型 id 漂移）。
 

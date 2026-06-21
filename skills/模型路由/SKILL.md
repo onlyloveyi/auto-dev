@@ -31,7 +31,7 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 | E2E工程师 | **Opus** | **max** | 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重 |
 | 调试工程师 | **Opus** | **max** | 跨栈根因定位，弱模型乱修 |
 | 安全审计员 | **Opus** | **max** | 漏报后果严重 |
-| 拓扑探测 | Sonnet | medium | 0.5.9 升档：4 项真值探测（mock/密码/端口/profile） |
+| 拓扑探测 | Sonnet | medium | 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架） |
 | 工作树管理 | Sonnet | low | git 命令编排 |
 | 交付经理 | Sonnet | medium | 收尾汇总 |
 | done-check ⭐ | Sonnet | medium | v0.6 S1：完成判定闸，每 Phase 一次独立核验 |

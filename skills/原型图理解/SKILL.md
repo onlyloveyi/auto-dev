@@ -15,7 +15,7 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
 
 ## 输出格式
 
-写入 `docs/00-需求/界面规格.md`：
+产出中间表示（写入 `docs/00-需求/界面规格.md`），由需求分析师合并进 **`docs/03-原型/原型功能清单.yaml`**（下游 single source，架构师/全栈实现/视觉验证/E2E 都读这个 yaml，不直接读 界面规格.md）：
 
 ```markdown
 # UI 规格
@@ -69,7 +69,7 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
 
 ## 约束
 
-- 不输出实现代码（那是前端实现 agent 的事）
+- 不输出实现代码（那是全栈实现 agent 的事）
 - 不指定 UI 库（那是 DECISIONS）
 - 看不清的细节明确写"看不清，假设 X"，不要硬猜
 - 如果原型图明显与需求文档矛盾，**两边都列出来**让用户判断

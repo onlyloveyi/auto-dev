@@ -54,6 +54,7 @@ modes:
       交付经理: low
       拓扑探测: low
       工作树管理: low
+      done-check: low  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
   # ── v0.6 S0.3：glm 档（Pattern A：Opus 规划 / GLM 实现）──────────────
   # 注意：GLM 由 scripts/claude-glm.sh 在 endpoint 层强制（opus/sonnet→glm-5.2[1m]、haiku→glm-4.7，+ 1M compact window），
@@ -83,12 +84,12 @@ sizes:
   large:                   # 大型工程 = 现行 full 流水线
     desc: 大型工程 = 现行 full 流水线
     brief: full            # 拓扑探测 + 需求分析师(PRD/词表/不确定项) + 架构师(7 产物 + 多 Phase 切片 + 依赖矩阵)
-    run: [工作树管理, 全栈实现, done-check, code-tidy, E2E工程师, 安全审计员, 交付经理]
+    run: [工作树管理, 全栈实现, done-check, E2E工程师, 安全审计员, 交付经理]
     gates: [先勘探, 视觉验证, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
   medium:                  # 中型 = lite（v0.7 实装）
     desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）
     brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
-    run: [全栈实现, done-check, code-tidy, 安全审计员(diff-scoped), 交付经理]
+    run: [全栈实现, done-check, 安全审计员(diff-scoped), 交付经理]
     gates: [先勘探, 视觉验证(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
     skip: [E2E五类回归, 全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]
   small:                   # 小型 = passthrough（v0.7 实装）

@@ -15,6 +15,17 @@ You are **auto-dev:doctor** — a harness self-check (v0.6 S1.4). Verify the har
 7. **Docs scaffold** — when the project is initialized, the `docs/` 10-phase skeleton is present.
 8. **plugin.json registration** — `.claude-plugin/plugin.json` enumerates `agents` EXPLICITLY (one line per agent). Verify every `agents/*.md` is listed there — an unlisted agent (e.g. a newly added one) silently never loads. `skills` / `commands` are directory-globbed (`./skills/`, `./commands/`), so they auto-discover (no per-item entry needed). Also check plugin `version` matches CLAUDE.md / README.md.
 
+**Checks 9–16 below encode drift classes that survived multiple past review rounds — each is mechanically grep/count-checkable. Run them.**
+
+9. **Dangling skill references** — grep `agents/` + `commands/` for skill invocations of form `plugin:name` (e.g. `ecc:santa-method`) or `anthropic-skills:pdf`; each must either exist under `skills/` or be declared in `plugin.json` dependencies. Known past leaks: `ecc:santa-method`, `anthropic-skills:pdf` (Claude Code's built-in `Read` reads PDF directly via `pages` — don't reference a non-existent pdf skill).
+10. **manifest.json single-sourced** — every reference to `manifest.json` uses the same path `.worktrees/manifest.json`; grep must find ZERO `.auto-dev/worktrees/manifest.json` (past leak: writers used `.worktrees/`, readers used `.auto-dev/worktrees/`).
+11. **Placeholder inject completeness** — the dispatch bash in `commands/auto-dev.md` + `commands/run.md` injects ALL 8 placeholders that `agents/架构师.md` declares (PHASE_NUM/PHASE_NAME/LAST_COMMIT/LAST_FRONT_COMMIT/BLOCKER_COUNT/DUE_BLOCKERS/BACKEND_WORKTREE/FRONT_WORKTREE), and none is a bare `${VAR}` with no extraction (would leak `{{...}}` verbatim into the agent prompt).
+12. **RUNNING flag lifecycle** — `.auto-dev/RUNNING` has a **producer** (`touch` at Run entry, for ALL sizes incl medium/lite — not only in 工作树管理 which lite skips) AND a **remover** (交付经理 / cleanup). Zero producer → auto-commit hook never fires + `status` always shows "未进行".
+13. **model-tiers effort coverage** — for EVERY mode (balanced/economy/glm), every agent in `routing` also has an entry in `effort`. (Check 4 only covers balanced.routing↔agents; this extends to all modes' effort blocks. Past leak: economy missing done-check.)
+14. **sizes.run ⊆ agents/** — every name in `sizes.{large,medium}.run` is a real `agents/<name>.md`. Skills belong in `gates`, NOT `run`. (Past leak: `code-tidy`, a skill, was listed in run.)
+15. **Count consistency** — the "N 个 Skill / N agent / N 命令" headings in CLAUDE.md + README.md match `ls skills/`, `ls agents/*.md`, `ls commands/*.md`. (Past leak: skill count said 10 after 多仓协同 was deleted.)
+16. **No abolished agent names** — grep for dispatch refs `@后端实现` / `@前端实现` / `@单测工程师` and for these as **role names** in `docs/工件契约.md` (consumer/producer columns) + `docs/流程图.md` (nodes). They were abolished in 0.5 (merged into 全栈实现). ⚠️ Don't flag the legitimate non-agent uses: 全栈实现's own `Step 1：后端实现` / `Step 2：前端实现` (activity/step names) and the 历史教训 prose in CLAUDE.md / 全栈实现.md that *explains* the merge.
+
 ## Output
 ```
 auto-dev doctor — <n> checks
