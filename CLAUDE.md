@@ -142,6 +142,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `docs/05-交付/阻塞登记.md` |
 | **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `docs/05-交付/实施决策.md` |
 
+> **L0 中途停下的副作用**：L0 中断 Run → 交付经理不跑 → `.auto-dev/RUNNING` 标志残留 → `/auto-dev:status` 误报"进行中"、auto-commit 仍把后续日常编辑当本任务提交。处理完 L0 后跑一次 `/auto-dev:cleanup` 清掉标志。（刻意不加 Stop-hook 自动清——避免误清正在进行中的 Run。）
+
 ## 模型路由 + Effort 分级
 
 3 档预设见 `templates/model-tiers.yaml`。每个 agent 的 `effort` 字段（low/medium/high/xhigh/max）会**覆盖**主对话的 session effort。
