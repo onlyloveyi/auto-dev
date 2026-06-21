@@ -68,7 +68,7 @@ ls -la
 对于 .docx/.pdf/.png/.jpg 等无法仅凭名字判断的文件：
 
 ```
-- 文档（.docx/.pdf）：用 anthropic-skills:pdf 或 docx 跳读首页 + 目录，根据内容判断
+- 文档（.pdf）：直接 Read（`pages` 参数，Claude Code 内置）跳读首页 + 目录判断；.docx 按文件名 + 所在目录推断
 - 图片（.png/.jpg）：直接 Read 多模态识别
   - 看起来像页面 UI？→ docs/03-原型/
   - 看起来像签字扫描？→ docs/08-验收与上线/

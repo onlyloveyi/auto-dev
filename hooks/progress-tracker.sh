@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # progress-tracker hook
-# 触发：SessionStart, SessionEnd, Stop
+# 触发：SessionStart（→ start）, Stop（→ stop）（settings.json 只注册这两个事件；脚本里的 phase-start/end/blocker 分支是预留扩展，当前无调用方）
 # 作用：维护 docs/05-交付/进度日志.md 让用户和 AI 都能看到当前进度
 
 set -euo pipefail

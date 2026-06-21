@@ -30,7 +30,9 @@ export default defineConfig({
   outputDir: path.resolve(__dirname, '../artifacts/e2e/test-results'),
 
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:5173',
+    // 默认与 playwright-login.mjs / visual-check.mjs / login.config.example.json 对齐（3300）；
+    // 项目端口不同时用 BASE_URL 环境变量覆盖，勿只改这里（否则与登录/视觉链不一致）
+    baseURL: process.env.BASE_URL || 'http://localhost:3300',
 
     // 全程录 trace（含失败）— 可用 npx playwright show-trace 打开
     trace: 'on',

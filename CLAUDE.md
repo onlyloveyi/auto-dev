@@ -208,8 +208,8 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 
 | Hook | 触发 | 作用 |
 |---|---|---|
-| `progress-tracker.sh` | SessionStart/Stop, Phase begin/end | 写 `docs/05-交付/进度日志.md` |
+| `progress-tracker.sh` | SessionStart/Stop | 写 `docs/05-交付/进度日志.md` |
 | `auto-commit.sh` | PostToolUse (Edit/Write) | 每个子阶段完成自动 conventional commit |
-| `security-pretool.sh` | PreToolUse (Bash) | 拦截 `rm -rf /`、`curl|sh` 等高危命令 |
-| `format-postedit.sh` | PostToolUse (Edit) | 按文件类型自动 prettier/gofmt/black |
+| `security-pretool.sh` | PreToolUse (Bash\|Write\|Edit) | 拦截 `rm -rf /`、`curl\|sh` 等高危命令 + 硬编码 secret（sk-/ghp_/AKIA/…） |
+| `format-postedit.sh` | PostToolUse (Edit\|Write) | 按文件类型自动 prettier/gofmt/black |
 

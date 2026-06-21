@@ -54,7 +54,7 @@ echo "## 准备清理"
 [ -d .auto-dev/logs ] && echo "- .auto-dev/logs/"
 
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
-  [ -d artifacts ] && echo "- .auto-dev/artifacts/ ($(du -sh artifacts | cut -f1))"
+  [ -d .auto-dev/artifacts ] && echo "- .auto-dev/artifacts/ ($(du -sh .auto-dev/artifacts | cut -f1))"
 fi
 ```
 
@@ -133,6 +133,6 @@ fi
 
 - **绝不**直接 `rm -rf`，所有删除都明确路径
 - **绝不**碰 `docs/` 下任何文件
-- **绝不**碰 `*.md`（除 docs/05-交付/进度日志.md 在 --all 时）
+- **绝不**碰 `*.md`（`docs/05-交付/进度日志.md` 也保留为历史，--all 只清 artifacts，不动 md）
 - 删除前必须列出，让用户看见
 - worktree 删除走专用脚本（保护未提交改动）
