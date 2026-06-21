@@ -268,7 +268,7 @@ Add the access URL (e.g. `http://localhost:<frontend-port>/<base-path>/`) and hi
 **Simple greedy approach** (good enough for 99% of scenarios):
 
 1. Main workspace's existing dev service port + 1 (e.g. 3200 → 3201)
-2. If +1 is also taken (a hotfix is already running), keep +1
+2. If +1 is also taken (a hotfix is already running), keep incrementing by 1
 3. **Avoid**: MySQL 3306, Redis 6379, PostgreSQL 5432, common dev port ranges (8080/3000/3001) — if the main workspace is already using these, jump to the next free range
 
 The benefit of staying close: the user can remember a pattern like "main workspace is 3200/8190/8991, hotfix is 3201/8191/8892".

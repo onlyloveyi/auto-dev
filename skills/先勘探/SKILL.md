@@ -284,7 +284,7 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 
 ## Constraints
 
-- **Must execute all 7 dimensions**; missing any one does not count as a qualified RECON
+- **Must execute all 8 dimensions**; missing any one does not count as a qualified RECON
 - **"Cannot tell" is not an acceptable answer**; if you cannot tell, grep the existing code of the same type and look again
 - **No assumptions**: the project may use non-mainstream solutions (in-house ORM / in-house router); write whatever the recon finds
 - **Be honest**: if you cannot find it, write "unidentified"; do not fabricate
