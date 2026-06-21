@@ -97,7 +97,7 @@ cd /path/to/your-project
 │   ├── 05-交付/   06-质量与安全/
 │   ├── 07-沟通管理/  08-验收与上线/  09-项目收尾/
 ├── .auto-dev/                   # 英文 — 机房内部，可整删
-│   ├── state/  logs/  worktrees/  e2e/  artifacts/
+│   ├── state/  logs/  e2e/  artifacts/
 └── .claude/                     # Claude Code 项目配置
 ```
 

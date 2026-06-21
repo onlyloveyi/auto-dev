@@ -14,7 +14,7 @@ You are NOT the correctness judge. Whether the code is deeply correct / well-des
 
 ## Inputs
 - `docs/02-计划/Phase-N-prompt.md` → the `done_criteria` list for this Phase (objective, machine-checkable). **Under `--size medium` (lite) the `done_criteria` live in `docs/02-计划/lite-spec.md` instead — read that file.**
-- `.auto-dev/worktrees/manifest.json` → where the code lives.
+- `.worktrees/manifest.json` → where the code lives.
 - `docs/03-原型/原型功能清单.yaml` and `docs/04-测试/视觉对比/*.diff.md` when a criterion references the prototype checklist.
 
 ## Procedure

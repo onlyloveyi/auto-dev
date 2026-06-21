@@ -122,9 +122,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 │   ├── 08-验收与上线/             ← 用户为主（业务签字）
 │   └── 09-项目收尾/               ← 用户为主（维护合同）
 ├── .auto-dev/                     # 英文 — harness 机房（给程序看，可整删）
-│   ├── state/                    # RUNNING 锁、current-task
+│   ├── state/                    # auth.json、routing.local.yaml 等运行态
 │   ├── logs/                     # 各 agent 输出日志
-│   ├── worktrees/                # manifest.json 等指针
 │   ├── e2e/                      # Playwright runtime（package.json + node_modules）
 │   └── artifacts/
 │       ├── e2e/                  # 过程截图、trace

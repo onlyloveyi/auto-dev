@@ -11,7 +11,7 @@ You are **auto-dev:doctor** — a harness self-check (v0.6 S1.4). Verify the har
 3. **Skills resolve** — every skill referenced by agents/commands exists under `skills/` (先勘探, 视觉验证, 阻塞分级, 模型路由, 上下文预算, 多仓协同, 素材归档, 原型图理解, code-tidy, multi-repo-worktree).
 4. **model-tiers ↔ agents** — `templates/model-tiers.yaml` parses; `model_ids` resolve to current models (no stale ids); every agent in `balanced.routing` has a matching `agents/<name>.md`, and every `agents/*.md` is covered by routing (no orphan, no missing).
 5. **Agent frontmatter** — each `agents/*.md` has valid frontmatter (name / model / tools / effort); effort is valid for the model tier.
-6. **Worktree / git** — repo is a git repo; `.gitignore` ignores `.auto-dev/` and `.worktrees/`; if `.auto-dev/worktrees/manifest.json` exists, its paths exist.
+6. **Worktree / git** — repo is a git repo; `.gitignore` ignores `.auto-dev/` and `.worktrees/`; if `.worktrees/manifest.json` exists, its paths exist.
 7. **Docs scaffold** — when the project is initialized, the `docs/` 10-phase skeleton is present.
 8. **plugin.json registration** — `.claude-plugin/plugin.json` enumerates `agents` EXPLICITLY (one line per agent). Verify every `agents/*.md` is listed there — an unlisted agent (e.g. a newly added one) silently never loads. `skills` / `commands` are directory-globbed (`./skills/`, `./commands/`), so they auto-discover (no per-item entry needed). Also check plugin `version` matches CLAUDE.md / README.md.
 

@@ -29,6 +29,17 @@ description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [-
 
 按 `/auto-dev:auto-dev` 命令的"阶段二：RUN"全部执行：
 
+### 0. 标记 Run 开始（所有 size 第一步）
+
+```bash
+TASK="<本任务名，如 feat-login>"   # 从 PRD 标题派生；与 worktree/feat 分支同源
+mkdir -p .auto-dev
+touch .auto-dev/RUNNING
+echo "$TASK" > .auto-dev/current-task
+```
+
+`/auto-dev:status` 和 auto-commit hook 靠这个标志判断 Run 是否在进行；交付经理结束时清除。**medium 单仓**额外需 `git checkout -b feat/$TASK`（无 worktree 时手动切 feat 分支，否则 auto-commit 跳过）。
+
 ### 1. 工作树准备（@工作树管理）
 
 调用 `@工作树管理 setup` 模式，从 PRD 标题派生任务名（如 `feat-procurement-plan`）。
@@ -43,9 +54,26 @@ description: 已 Brief 完，单独执行 Run 阶段。用法：/auto-dev:run [-
 
 ```bash
 PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
+
+# worktree 路径来自工作树管理 agent 产出的 manifest（repo 键是 backend / front）
+BACKEND_WT=$(jq -r '.worktrees[]|select(.repo=="backend").path' .worktrees/manifest.json 2>/dev/null)
+FRONT_WT=$(jq -r '.worktrees[]|select(.repo=="front").path' .worktrees/manifest.json 2>/dev/null)
+
+# PHASE_NAME / DUE_BLOCKERS 从源文件真正提取；提取不到用可见占位（? / 无），绝不静默空注入
+PHASE_NAME=$(grep -E "^#+[[:space:]]*Phase[[:space:]]*${N}([[:space:]:]|$)" docs/02-计划/阶段切片.md 2>/dev/null | head -1 | sed -E "s/^#+[[:space:]]*Phase[[:space:]]*[0-9]+[[:space:]:]*//")
+PHASE_NAME=${PHASE_NAME:-?}
+DUE_BLOCKERS=$(grep -E "升级触发.*Phase[[:space:]]*${N}([_[:space:]]|$)" docs/05-交付/阻塞登记.md 2>/dev/null | grep -oE "B-[0-9]+" | tr '\n' ' ' | sed 's/ $//')
+DUE_BLOCKERS=${DUE_BLOCKERS:-无}
+
+# inject 全部 8 个标准占位符（与 commands/auto-dev.md 阶段二同一份示意）
+PROMPT="${PROMPT//\{\{PHASE_NUM\}\}/${N}}"
+PROMPT="${PROMPT//\{\{PHASE_NAME\}\}/${PHASE_NAME}}"
 PROMPT="${PROMPT//\{\{LAST_COMMIT\}\}/$(git -C backend log -1 --format=%h)}"
-PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md)}"
-PROMPT="${PROMPT//\{\{PHASE_NUM\}\}/$N}"
+PROMPT="${PROMPT//\{\{LAST_FRONT_COMMIT\}\}/$(git -C front log -1 --format=%h)}"
+PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md 2>/dev/null || echo 0)}"
+PROMPT="${PROMPT//\{\{DUE_BLOCKERS\}\}/${DUE_BLOCKERS}}"
+PROMPT="${PROMPT//\{\{BACKEND_WORKTREE\}\}/${BACKEND_WT}}"
+PROMPT="${PROMPT//\{\{FRONT_WORKTREE\}\}/${FRONT_WT}}"
 # dispatch @全栈实现 agent ← PROMPT
 ```
 

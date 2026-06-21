@@ -45,12 +45,13 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 2. ⛳ 等用户 confirm（对齐不跳过，只是变轻）。
 
 **Run（精简，无打扰）**：
-1.（如需隔离/多仓）`@工作树管理`
-2. `@全栈实现`（单 Phase；含 Step 0 先勘探；**有 UI 才** Step 2.4 视觉验证）
-3. `@done-check`（核 `lite-spec.md` 的 `done_criteria`；FAIL→`@调试工程师`→重跑，断路器 3 轮→L1 继续）
-4. `auto-dev:code-tidy` skill（精简，不查 bug）
-5. `@安全审计员`（**lite：只扫本次 diff，非全量 OWASP**）
-6. `@交付经理`（conventional commit + 一行小结，不出大报告）
+1. **标记 Run 开始**：`touch .auto-dev/RUNNING` + `echo "$TASK" > .auto-dev/current-task`；并 `git checkout -b feat/$TASK`（单仓无 worktree，**必须**切到 feat 分支，否则 auto-commit 的「不在 main」守卫会跳过、status 也读不到进行中状态）
+2.（如需隔离/多仓）`@工作树管理`
+3. `@全栈实现`（单 Phase；含 Step 0 先勘探；**有 UI 才** Step 2.4 视觉验证）
+4. `@done-check`（核 `lite-spec.md` 的 `done_criteria`；FAIL→`@调试工程师`→重跑，断路器 3 轮→L1 继续）
+5. `auto-dev:code-tidy` skill（精简，不查 bug）
+6. `@安全审计员`（**lite：只扫本次 diff，非全量 OWASP**）
+7. `@交付经理`（conventional commit + 一行小结，不出大报告）
 
 **跳过**：E2E 五类集成回归、全量 OWASP、多 Phase 切片、领域词表/风险登记/Phase-N-context。
 
@@ -192,6 +193,17 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 
 ⚠️ **从这里开始，遇到 L1/L2 问题不要再问用户，按「阻塞分级」skill 处理**。
 
+### 2.0 标记 Run 开始（所有 size 第一步）
+
+在项目根创建「Run 进行中」标志——`/auto-dev:status` 和 auto-commit hook 靠它判断 Run 是否在进行；交付经理结束时清除。**这一步对所有 size 都做**（medium 单仓不建 worktree，但同样需要标志）。
+
+```bash
+TASK="<本任务名，如 feat-login>"   # 主代理从 PRD 标题派生；与下面 worktree/feat 分支同源
+mkdir -p .auto-dev
+touch .auto-dev/RUNNING
+echo "$TASK" > .auto-dev/current-task
+```
+
 ### 2.1 工作树准备
 
 调用 `@工作树管理` agent，setup 模式，传入任务名（从 PRD 标题派生，如 `feat-login`）。
@@ -218,17 +230,34 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 | `{{LAST_FRONT_COMMIT}}` | 上一 Phase 前端最后一条 commit hash | `git -C front log -1 --format=%h` |
 | `{{BLOCKER_COUNT}}` | 当前未解决 BLOCKER 数 | `grep -c '^- \[ \]' docs/05-交付/阻塞登记.md` |
 | `{{DUE_BLOCKERS}}` | 本 Phase due 的 BLOCKER ID 列表 | `awk` 提取「升级触发: PhaseN_start」的条目 |
-| `{{BACKEND_WORKTREE}}` | 后端 worktree 路径 | `jq -r '.worktrees[]\|select(.repo=="backend").path' .auto-dev/worktrees/manifest.json` |
+| `{{BACKEND_WORKTREE}}` | 后端 worktree 路径 | `jq -r '.worktrees[]\|select(.repo=="backend").path' .worktrees/manifest.json` |
 | `{{FRONT_WORKTREE}}` | 前端 worktree 路径 | 同上，repo="front" |
 
 **dispatch 实现示意**：
 
 ```bash
 PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
+
+# worktree 路径来自工作树管理 agent 产出的 manifest（repo 键是 backend / front）
+BACKEND_WT=$(jq -r '.worktrees[]|select(.repo=="backend").path' .worktrees/manifest.json 2>/dev/null)
+FRONT_WT=$(jq -r '.worktrees[]|select(.repo=="front").path' .worktrees/manifest.json 2>/dev/null)
+
+# PHASE_NAME / DUE_BLOCKERS 从源文件真正提取；提取不到用可见占位（? / 无），绝不静默空注入
+PHASE_NAME=$(grep -E "^#+[[:space:]]*Phase[[:space:]]*${N}([[:space:]:]|$)" docs/02-计划/阶段切片.md 2>/dev/null | head -1 | sed -E "s/^#+[[:space:]]*Phase[[:space:]]*[0-9]+[[:space:]:]*//")
+PHASE_NAME=${PHASE_NAME:-?}
+DUE_BLOCKERS=$(grep -E "升级触发.*Phase[[:space:]]*${N}([_[:space:]]|$)" docs/05-交付/阻塞登记.md 2>/dev/null | grep -oE "B-[0-9]+" | tr '\n' ' ' | sed 's/ $//')
+DUE_BLOCKERS=${DUE_BLOCKERS:-无}
+
+# inject 全部 8 个标准占位符——架构师写 Phase-N-prompt.md 时只允许用这 8 个，
+# 漏 inject 任何一个都会让模板里的 {{...}} 原样漏进发给 agent 的 prompt
 PROMPT="${PROMPT//\{\{PHASE_NUM\}\}/${N}}"
+PROMPT="${PROMPT//\{\{PHASE_NAME\}\}/${PHASE_NAME}}"
 PROMPT="${PROMPT//\{\{LAST_COMMIT\}\}/$(git -C backend log -1 --format=%h)}"
-PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md)}"
-# ... 其他占位符
+PROMPT="${PROMPT//\{\{LAST_FRONT_COMMIT\}\}/$(git -C front log -1 --format=%h)}"
+PROMPT="${PROMPT//\{\{BLOCKER_COUNT\}\}/$(grep -c '^- \[ \]' docs/05-交付/阻塞登记.md 2>/dev/null || echo 0)}"
+PROMPT="${PROMPT//\{\{DUE_BLOCKERS\}\}/${DUE_BLOCKERS}}"
+PROMPT="${PROMPT//\{\{BACKEND_WORKTREE\}\}/${BACKEND_WT}}"
+PROMPT="${PROMPT//\{\{FRONT_WORKTREE\}\}/${FRONT_WT}}"
 @全栈实现 agent ← 把 PROMPT 整段传过去
 ```
 

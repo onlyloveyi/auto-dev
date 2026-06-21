@@ -43,7 +43,7 @@ mkdir -p docs/06-质量与安全
 mkdir -p docs/07-沟通管理/{会议纪要,临时材料,现场照片}
 mkdir -p docs/08-验收与上线
 mkdir -p docs/09-项目收尾
-mkdir -p .auto-dev/{state,logs,worktrees,artifacts/e2e,artifacts/unit,e2e}
+mkdir -p .auto-dev/{state,logs,artifacts/e2e,artifacts/unit,e2e}
 mkdir -p .claude
 ```
 
