@@ -1,30 +1,30 @@
 ---
 name: multi-repo-worktree
-description: 项目下有多个独立 git repo（典型如前端 / 后端 / Python 各一个仓）时，一次性在项目根的 .worktrees/<task>/<repo>/ 下为每个 repo 创建隔离 worktree、共用同一个新分支名（从各 repo 的 default branch 建）、复用主仓库依赖（jar 硬链接 / venv 软链接 / pnpm store）、自动错开端口、写 .env.local 覆盖代理、追加 launch.json 配置、用 preview MCP 启动并验证整栈联通。按任务聚合所有相关 repo 的工作树到顶层一处，便于跨仓查询和清理。当用户提到「建 worktree」「多仓 worktree」「hotfix 分支」「开隔离环境」「线上紧急修复」「并行调试两套服务」「为某个 bug 在所有仓库同时开分支」，且项目目录下有多个 */.git 子目录时，主动使用这个 skill。不适用于单 monorepo（顶层 .git 跟踪所有代码）。
+description: When a project has multiple independent git repos (typically one each for frontend / backend / Python), create isolated worktrees for every repo at once under the project root's `.worktrees/<task>/<repo>/`, sharing the same new branch name (branched from each repo's default branch), reusing the main workspace's dependencies (jar hardlink / venv symlink / pnpm store), automatically offsetting ports, writing `.env.local` to override the proxy target, appending `launch.json` config, and starting and verifying full-stack connectivity via the preview MCP. Aggregates the worktrees of all related repos for a task in one top-level place for easy cross-repo querying and cleanup. Proactively use this skill when the user mentions "create worktree", "multi-repo worktree", "hotfix branch", "open an isolated environment", "urgent production fix", "debug two services in parallel", "open the same branch across all repos for a bug", and the project directory contains multiple `*/.git` subdirectories. Not applicable to a single monorepo (top-level `.git` tracking all code).
 ---
 
 # multi-repo-worktree
 
-为「一个项目，代码分散在多个独立 git repo」的场景，**一次性**把所有相关 repo 切到同一个新分支的隔离 worktree，并准备好可以**立即用 preview_start 跑起来**的运行时环境。
+For the scenario of "one project, code spread across multiple independent git repos", **at once** switch all related repos onto isolated worktrees of the same new branch, and prepare a runtime environment that can be **started immediately with preview_start**.
 
-这是手工工具，跟 auto-dev 流水线无关。用户日常做 hotfix、并行调参、对比新旧版本时召唤它。
+This is a manual tool, unrelated to the auto-dev pipeline. Users summon it for daily hotfixes, parallel tuning, or comparing old vs new versions.
 
-## 何时使用
+## When to use
 
-✅ **触发场景**：
-- 项目根有多个独立 git repo（每个子目录有自己的 `.git`），共同支撑一个产品
-- 想做线上 hotfix，但不能动当前在跑的 dev 环境
-- 想在所有相关仓上同时开同一个 feature/bug 分支
-- 想跑两套互不干扰的环境对比（A/B 调参、新旧版本对比）
+✅ **Triggering scenarios**:
+- The project root has multiple independent git repos (each subdirectory has its own `.git`) that together support one product
+- You want to do a production hotfix, but cannot disturb the dev environment currently running
+- You want to open the same feature/bug branch across all related repos at once
+- You want to run two non-interfering environments for comparison (A/B tuning, old vs new version comparison)
 
-❌ **不适用**：
-- 单 monorepo（顶层 `.git`、子目录无独立 `.git`）→ 一条 `git worktree add` 就够
-- 只动一个 repo → 直接 `git worktree add`，无需走整套流程
-- auto-dev 流水线驱动的场景 → 走 `agents/工作树管理.md` 那条 YAML 路
+❌ **Not applicable**:
+- A single monorepo (top-level `.git`, no independent `.git` in subdirectories) → a single `git worktree add` is enough
+- Touching only one repo → run `git worktree add` directly, no need to go through the whole workflow
+- auto-dev pipeline-driven scenarios → go through the YAML path in `agents/工作树管理.md`
 
-## 目录布局（核心设计）
+## Directory layout (core design)
 
-**按任务聚合**——一个任务下所有相关 repo 的 worktree 都放在顶层 `.worktrees/<task>/` 下：
+**Aggregated by task** — all worktrees of the related repos for a task live under the top-level `.worktrees/<task>/`:
 
 ```
 项目根/
@@ -38,48 +38,48 @@ description: 项目下有多个独立 git repo（典型如前端 / 后端 / Pyth
 └── python/     ← 主工作区
 ```
 
-**关键认知**：
-- `.worktrees/<task>/` 这个**外层目录**只是 `mkdir -p` 创建的**普通文件夹**，**顶层 git 完全不参与**（顶层有没有 .git 都行）
-- 每个 repo 的 worktree 是**各自 repo 的 `git worktree add`** 命令创建的，只是目标路径**指向**了顶层的子目录
-- 三个 worktree 各自独立、互不可见，git 上跟分别放在 `<repo>/.worktrees/` 完全等价
+**Key understanding**:
+- The `.worktrees/<task>/` **outer directory** is just a **plain folder** created by `mkdir -p`; the **top-level git is not involved at all** (it doesn't matter whether the top level has a .git or not)
+- Each repo's worktree is created by **each repo's own `git worktree add`** command; the target path simply **points into** a top-level subdirectory
+- The three worktrees are independent and invisible to each other; on the git side this is completely equivalent to placing each under `<repo>/.worktrees/`
 
-**为什么用这种布局**：
-1. **任务视角聚合**——一个任务下所有 worktree 在一处，cd 一次就能跑遍三个 repo 状态
-2. **跨仓引用相对路径短**——`../python/...` 比 `../../../python/.worktrees/<task>/...` 简洁
-3. **批量清理一目了然**——`.worktrees/<task>/` 一个目录涵盖整个任务（实际删除仍要走 `git worktree remove` 走 git 元数据，但物理目录扫尾简单）
-4. **.gitignore 管理简化**——只需要顶层（如果顶层是 git tracked）加一处 ignore，子 repo `.gitignore` 不用动
+**Why this layout**:
+1. **Aggregated by task** — all worktrees for a task are in one place; a single cd lets you sweep the status of all three repos
+2. **Shorter cross-repo relative paths** — `../python/...` is more concise than `../../../python/.worktrees/<task>/...`
+3. **Batch cleanup at a glance** — one `.worktrees/<task>/` directory covers the whole task (actual removal still goes through `git worktree remove` to handle git metadata, but the physical directory sweep is simple)
+4. **Simpler .gitignore management** — only one ignore entry is needed at the top level (if the top level is git tracked); child repos' `.gitignore` need not be touched
 
-## 为什么不止是 `git worktree add`
+## Why this is more than just `git worktree add`
 
-光建 worktree 起不了服务。能跑起来的多仓隔离环境还需要：
+Creating worktrees alone won't start the services. A multi-repo isolated environment that actually runs also needs:
 
-1. **依赖复用**——避免在 worktree 里重装一遍几百 MB 的依赖
-2. **端口分配**——避开正在跑的服务，否则端口冲突
-3. **环境覆盖**——前端代理目标要指向新 worktree 的后端，不能还指主仓库后端
-4. **launch.json 注册**——让 preview MCP 能用名字一键拉起
-5. **健康验证**——`preview_start` 返回成功不等于服务真的可用
+1. **Dependency reuse** — avoid reinstalling hundreds of MB of dependencies inside the worktree
+2. **Port allocation** — avoid services that are currently running, otherwise port conflicts
+3. **Environment override** — the frontend proxy target must point at the new worktree's backend, not still the main workspace's backend
+4. **launch.json registration** — so the preview MCP can bring it up by name with one click
+5. **Health verification** — `preview_start` returning success does not mean the service is actually usable
 
-skill 把这套手工流程编排起来。理解每一步的 **why** 比死记步骤更重要——下面工作流里每个非显然的决策都有解释。
+The skill orchestrates this manual workflow. Understanding the **why** of each step matters more than memorizing the steps — every non-obvious decision in the workflow below has an explanation.
 
-## 完整工作流
+## Complete workflow
 
-### Step 1：探测仓库拓扑
+### Step 1: Probe the repo topology
 
-不要假设目录结构。在项目根跑：
+Do not assume the directory structure. Run from the project root:
 
 ```bash
 find . -maxdepth 3 -type d -name ".git" | grep -v "node_modules\|\.worktrees" | head -10
 ```
 
-每个 `<dir>/.git` 对应一个独立 repo。识别 repo 类型（决定后续依赖复用策略）：
+Each `<dir>/.git` corresponds to an independent repo. Identify the repo type (this decides the dependency reuse strategy downstream):
 
-| 标志文件 | 类型 | 依赖目录 |
+| Marker file | Type | Dependency directory |
 |---|---|---|
 | `package.json` + `vite.config.*` / `vue` / `react` | frontend (node) | `node_modules/` |
-| `pom.xml` / `build.gradle` | backend (java) | `target/` (build 产物) |
+| `pom.xml` / `build.gradle` | backend (java) | `target/` (build output) |
 | `requirements.txt` / `pyproject.toml` / `main.py` | python | `venv/` |
 
-**探测各 repo 的 default branch**（worktree 的 base，不是用户当前所在的分支）：
+**Probe each repo's default branch** (the worktree's base — not the branch the user is currently on):
 
 ```bash
 cd <repo>
@@ -87,32 +87,32 @@ git symbolic-ref --short refs/remotes/origin/HEAD | cut -d/ -f2-
 # 输出形如 master / main / develop
 ```
 
-如果该命令失败（remote HEAD 没设置），回退到 `git branch --show-current`，并在结果里明确提示用户"用了当前分支作为 base，请确认"。
+If that command fails (remote HEAD is not set), fall back to `git branch --show-current`, and clearly tell the user in the result "used the current branch as the base, please confirm".
 
-**不要**用 `git branch --show-current` 当默认 base——用户在主仓库可能 checkout 在某个 feature 分支调试，hotfix 应该从发布主线起，不从那个 feature 起。
+**Do not** use `git branch --show-current` as the default base — the user may have the main workspace checked out on some feature branch for debugging; a hotfix should branch from the release mainline, not from that feature.
 
-**顶层 `.git` 跟流程无关**：哪怕顶层有空 init 的垃圾 .git，也**不需要**清理或动它。它对子 repo worktree 的创建毫无影响。
+**The top-level `.git` is irrelevant to the workflow**: even if the top level has a garbage empty-init .git, you **do not need** to clean it up or touch it. It has zero impact on creating the child repo worktrees.
 
-### Step 2：确认分支名 / 任务短名 / 端口
+### Step 2: Confirm branch name / task short name / ports
 
-- **分支名**默认 `hotfix/<descriptor>`（如 `hotfix/production-fixes`、`hotfix/archive-extract-arm64`）。三个 repo 都用同一个新分支名，便于 git history 串联和 PR cross-link。
-- **任务短名**（`<task>`，作为 `.worktrees/` 下的目录名）默认是分支名最后一段或一个 short slug（如 `hotfix-arm64`）。它是物理路径名，不影响功能。
-- **端口分配**：扫现有占用，建议**紧贴**主仓库端口（如主仓库 backend 8190 → hotfix backend 8191），便于记忆。
+- **Branch name** defaults to `hotfix/<descriptor>` (e.g. `hotfix/production-fixes`, `hotfix/archive-extract-arm64`). All three repos use the same new branch name, for easy git history threading and PR cross-link.
+- **Task short name** (`<task>`, used as the directory name under `.worktrees/`) defaults to the last segment of the branch name or a short slug (e.g. `hotfix-arm64`). It is a physical path name and does not affect functionality.
+- **Port allocation**: scan existing usage, and recommend ports **close to** the main workspace's ports (e.g. main workspace backend 8190 → hotfix backend 8191) for easy memorization.
 
 ```bash
 lsof -nP -i -P 2>/dev/null | grep LISTEN | awk '{print $9}' | grep -oE '[0-9]+$' | sort -un
 ```
 
-如果用户没明确指定，可以自己拍板默认值往下走，**完成后告诉用户用的什么**，他不满意再改名。**不要为命名问题反复打断用户**。
+If the user has not specified explicitly, you can pick a default and keep going, **then tell the user after the fact what you used**; rename if they are not satisfied. **Do not repeatedly interrupt the user over naming issues**.
 
-### Step 3：处理 `.gitignore`
+### Step 3: Handle `.gitignore`
 
-`.worktrees/` 目录如果不 ignore，可能污染 `git status`，容易被 `git add .` 误纳入提交。
+If the `.worktrees/` directory is not ignored, it can pollute `git status` and be mistakenly swept into a commit by `git add .`.
 
-**关键判断**：哪些 git 仓库会"看到" `.worktrees/`？
+**Key judgment**: which git repos will "see" `.worktrees/`?
 
-- 如果顶层有有效 git 仓库（有 commit、跟踪文件），把 `.worktrees/` 加到**顶层** `.gitignore`
-- 如果顶层是空 init 或无 .git（典型情况），子 repo 在自己的工作区里不可能看到 `<project-root>/.worktrees/`（它在子 repo 的工作区之外），**不需要**加 .gitignore
+- If the top level has a valid git repo (has commits, tracks files), add `.worktrees/` to the **top-level** `.gitignore`
+- If the top level is an empty init or has no .git (the typical case), the child repos cannot possibly see `<project-root>/.worktrees/` from their own workspace (it is outside the child repo's workspace), so **no** .gitignore is needed
 
 ```bash
 # 仅当顶层是有效 git 仓库时
@@ -123,11 +123,11 @@ if git -C <project-root> rev-parse HEAD >/dev/null 2>&1; then
 fi
 ```
 
-子 repo 的 `.gitignore` **不需要**改（这个布局下 worktree 在子 repo 工作区之外）。
+The child repos' `.gitignore` **does not need** to change (in this layout the worktree is outside the child repo's workspace).
 
-### Step 4：并行创建 worktree
+### Step 4: Create worktrees in parallel
 
-先用 `mkdir -p` 准备目标外层目录，然后**每个 repo 一条命令并行跑**（多个 Bash 调用塞在同一条消息里）：
+First prepare the target outer directory with `mkdir -p`, then **run one command per repo in parallel** (multiple Bash calls in the same message):
 
 ```bash
 mkdir -p .worktrees/<task>
@@ -138,17 +138,17 @@ cd <project-root>/front   && git worktree add ../.worktrees/<task>/front   -b <b
 cd <project-root>/python  && git worktree add ../.worktrees/<task>/python  -b <branch-name> <base-branch>
 ```
 
-`<base-branch>` 是 Step 1 探测到的该 repo 的 default branch（可能是 master / main / develop，三个 repo 不一定同名）。
+`<base-branch>` is the repo's default branch probed in Step 1 (may be master / main / develop; the three repos need not share the same name).
 
-**路径解释**：
-- 命令在 `<project-root>/<repo>/` 里跑，`../.worktrees/<task>/<repo>` 相对就是 `<project-root>/.worktrees/<task>/<repo>/`——指到顶层 `.worktrees/` 下
-- git worktree 接受任意物理路径，目标在子 repo 工作区之外完全 OK
+**Path explanation**:
+- The command runs inside `<project-root>/<repo>/`; `../.worktrees/<task>/<repo>` resolves to `<project-root>/.worktrees/<task>/<repo>/` — pointing into the top-level `.worktrees/`
+- git worktree accepts any physical path; the target being outside the child repo's workspace is totally fine
 
-**常见失败**：`fatal: a branch named '<branch>' already exists`。说明该 repo 之前留过同名分支但 worktree 没了。处理：要么 `git branch -D <branch>` 删旧分支再试，要么换分支名。
+**Common failure**: `fatal: a branch named '<branch>' already exists`. This means the repo previously left a branch of the same name behind but its worktree is gone. To handle it: either `git branch -D <branch>` to delete the old branch and retry, or pick a different branch name.
 
-### Step 5：准备依赖（按 repo 类型分别处理）
+### Step 5: Prepare dependencies (handle per repo type)
 
-**核心原则**：能复用主仓库的就复用，不重装。注意所有路径基于新布局（worktree 在 `.worktrees/<task>/<repo>/`）。
+**Core principle**: reuse the main workspace's dependencies wherever possible; do not reinstall. Note that all paths are based on the new layout (worktree at `.worktrees/<task>/<repo>/`).
 
 #### Frontend (node)
 
@@ -157,11 +157,11 @@ cd <project-root>/.worktrees/<task>/front
 pnpm install   # 走 pnpm 全局 store，依赖以 symlink 落到 worktree 的 node_modules，分钟级
 ```
 
-如果项目用的是 npm/yarn 而不是 pnpm，复用没那么自动，但 install 还是必要的。
+If the project uses npm/yarn instead of pnpm, reuse is not as automatic, but install is still necessary.
 
 #### Backend (Java/Spring Boot)
 
-主仓库通常已经 `mvn package` 出 jar。用 **hardlink** 复用：
+The main workspace has usually already `mvn package`d a jar. Reuse it with a **hardlink**:
 
 ```bash
 JAR_REL="<path-to-jar-relative-to-repo-root>"   # 如 jeecg-module-system/jeecg-system-start/target/foo.jar
@@ -171,9 +171,9 @@ mkdir -p "$(dirname "$DST")"
 ln "$SRC" "$DST"   # hardlink
 ```
 
-**为什么 hardlink 而不是 symlink**：jar 几百 MB，hardlink 不占双倍空间且每个 worktree 看起来都有"自己的"jar；未来在 worktree 里 `mvn package` 会写新 inode，自动分裂，**不会污染主仓库**。symlink 会让 mvn 直接覆盖主仓库的 jar，那就毁了。
+**Why hardlink instead of symlink**: the jar is hundreds of MB; a hardlink takes no double space and each worktree appears to have "its own" jar; later running `mvn package` inside the worktree writes a new inode and splits automatically, **without polluting the main workspace**. A symlink would let mvn overwrite the main workspace's jar directly — that would wreck it.
 
-如果主仓库没有现成 jar、或用户改了 backend 代码需要重新编译，在 worktree 里 `mvn clean package -DskipTests`，时间几分钟。
+If the main workspace has no ready jar, or the user changed backend code and a rebuild is needed, run `mvn clean package -DskipTests` inside the worktree; it takes a few minutes.
 
 #### Python
 
@@ -182,45 +182,45 @@ cd <project-root>/.worktrees/<task>/python
 ln -s ../../../python/venv venv
 ```
 
-注意相对路径：`<project-root>/.worktrees/<task>/python/` 到 `<project-root>/python/venv` 需要 `../../../python/venv`（向上三层到项目根，再进 python/venv）。
+Note the relative path: from `<project-root>/.worktrees/<task>/python/` to `<project-root>/python/venv` you need `../../../python/venv` (up three levels to the project root, then into python/venv).
 
-venv 体积大、和 OS/Python 版本强相关，**symlink 比 hardlink 合适**（venv 内部有大量小文件和符号链接）。如果用户改了 `requirements.txt`，需要时再单独建 worktree 自己的 venv。
+A venv is large and strongly tied to the OS/Python version; a **symlink is more appropriate than a hardlink** (a venv has a lot of small files and internal symlinks). If the user changed `requirements.txt`, build the worktree its own venv separately as needed.
 
-### Step 6：环境覆盖
+### Step 6: Environment override
 
-如果 frontend 主仓库的 `.env.development`（或类似）写死了主仓库 backend 端口，worktree 里的前端必须**指向新 backend 端口**，否则跨环境串了。
+If the frontend main workspace's `.env.development` (or similar) hardcodes the main workspace's backend port, the frontend inside the worktree must **point at the new backend port**, otherwise the environments cross-talk.
 
-用 **`.env.development.local`** 覆盖。Vite 加载顺序：`.env.[mode].local` > `.env.[mode]` > `.env.local` > `.env`，且 `.env.*.local` 默认在前端 `.gitignore` 里（不会污染 git）。
+Override with **`.env.development.local`**. Vite load order: `.env.[mode].local` > `.env.[mode]` > `.env.local` > `.env`, and `.env.*.local` is in the frontend's `.gitignore` by default (will not pollute git).
 
 ```bash
 cd <project-root>/.worktrees/<task>/front
 sed "s|:<old-backend-port>|:<new-backend-port>|g" .env.development > .env.development.local
 ```
 
-如果项目用别的端口写法（如 `localhost:8090` 没冒号前缀），调整 sed pattern。仔细 grep `.env.development` 找到真实模式。
+If the project uses a different port notation (e.g. `localhost:8090` without the colon prefix), adjust the sed pattern. Carefully grep `.env.development` to find the real pattern.
 
-如果是 React/Next/Nuxt 等其他框架，覆盖文件名和加载规则不同：
-- Next.js：`.env.development.local`
-- Nuxt 3：`.env`（无 mode-specific override）
-- Create-React-App：`.env.development.local`
+For other frameworks like React/Next/Nuxt, the override file name and loading rules differ:
+- Next.js: `.env.development.local`
+- Nuxt 3: `.env` (no mode-specific override)
+- Create-React-App: `.env.development.local`
 
-### Step 7：追加 `.claude/launch.json` 配置
+### Step 7: Append `.claude/launch.json` config
 
-读现有 `.claude/launch.json`，在 `configurations` 数组末尾追加新 entry。**复制主仓库对应服务的 entry，改三处**：
+Read the existing `.claude/launch.json` and append a new entry at the end of the `configurations` array. **Copy the main workspace's entry for the corresponding service, and change three things**:
 
-1. `name`：加后缀，如 `Backend (hotfix)`
-2. `cwd`：改成新 worktree 相对路径（如 `.worktrees/<task>/backend`，**不是** `backend/.worktrees/<task>`）
-3. `port` + 命令行里的 port 参数：改成新端口
+1. `name`: add a suffix, e.g. `Backend (hotfix)`
+2. `cwd`: change to the new worktree's relative path (e.g. `.worktrees/<task>/backend`, **not** `backend/.worktrees/<task>`)
+3. `port` + the port parameter in the command line: change to the new port
 
-如果服务有跨服务依赖参数（如 backend 启动参数里指定 python 服务地址），也要一并改成新端口：
+If the service has cross-service dependency parameters (e.g. the backend's startup args specify a python service address), change those to the new port as well:
 
 ```
 -Dreview-service.workflow_xxx=http://127.0.0.1:<new-python-port>/python/xxx
 ```
 
-如果 `.claude/launch.json` 不存在，就先创建一个空骨架（参考 preview_start 工具的说明）。
+If `.claude/launch.json` does not exist, first create an empty skeleton (refer to the preview_start tool's documentation).
 
-### Step 8：用 preview_start 并行启动三个服务
+### Step 8: Start the three services in parallel with preview_start
 
 ```
 preview_start { name: "Backend (hotfix)" }
@@ -228,32 +228,32 @@ preview_start { name: "Python (hotfix)" }
 preview_start { name: "Frontend (hotfix)" }
 ```
 
-三个调用塞在一条消息里并行发。
+Put all three calls in one message and fire them in parallel.
 
-### Step 9：等 backend 就绪（条件轮询，不要 sleep 固定时间）
+### Step 9: Wait for the backend to be ready (conditional polling, do not sleep a fixed time)
 
-Spring Boot 启动 30-60 秒。**不要 `sleep 60` 这种死等**，用条件轮询：
+Spring Boot takes 30-60 seconds to start. **Do not `sleep 60` style hard-wait**; use conditional polling:
 
 ```bash
 until lsof -nP -i :<backend-port> 2>/dev/null | grep -q LISTEN; do sleep 3; done
 echo "BACKEND-LISTENING"
 ```
 
-给个 120 秒超时上限，超了报错让用户看 logs。
+Give it a 120-second timeout cap; if exceeded, raise an error and let the user look at the logs.
 
-### Step 10：健康验证
+### Step 10: Health verification
 
-不能 `preview_start` 返回 success 就说"完成"。逐项验证：
+You cannot call it "done" just because `preview_start` returned success. Verify item by item:
 
-1. **错误日志**：`preview_logs --level error` 看是否有 error/exception
-2. **后端就绪标志**：`preview_logs --search "Started"` 看 Spring Boot 的 `Started XxxApplication in NN seconds`
-3. **前端可访问**：`preview_screenshot` 截图，确认登录页 / 首页能渲染（说明 vite proxy 配置正确、能联到 backend）
+1. **Error logs**: `preview_logs --level error` to check for errors/exceptions
+2. **Backend ready signal**: `preview_logs --search "Started"` for Spring Boot's `Started XxxApplication in NN seconds`
+3. **Frontend reachable**: `preview_screenshot` to capture a screenshot, confirming the login page / home page can render (which means the vite proxy is configured correctly and can reach the backend)
 
-任何一项有问题，回到对应 Step 排查。
+If any item has a problem, go back to the corresponding Step to troubleshoot.
 
-### Step 11：输出汇总表
+### Step 11: Output a summary table
 
-给用户一张清晰的表格，至少包含：
+Give the user a clear table, containing at least:
 
 | 服务 | worktree 路径 | 分支 | 端口 | preview serverId |
 |---|---|---|---|---|
@@ -261,41 +261,41 @@ echo "BACKEND-LISTENING"
 | Frontend (hotfix) | `.worktrees/<task>/front/` | ... | 3201 | ... |
 | Python (hotfix) | `.worktrees/<task>/python/` | ... | 8892 | ... |
 
-加上访问地址（如 `http://localhost:<frontend-port>/<base-path>/`）和接下来用户可以做什么的提示。
+Add the access URL (e.g. `http://localhost:<frontend-port>/<base-path>/`) and hints about what the user can do next.
 
-## 端口分配策略
+## Port allocation strategy
 
-**简单贪心法**（够用 99% 的场景）：
+**Simple greedy approach** (good enough for 99% of scenarios):
 
-1. 主仓库现有 dev 服务端口 + 1（如 3200 → 3201）
-2. 如果 +1 也被占（已经有 hotfix 在跑），继续 +1
-3. **避开**：MySQL 3306、Redis 6379、PostgreSQL 5432、常见 dev 端口段（8080/3000/3001）—— 主仓库已经在用这些就跳到下一空闲段
+1. Main workspace's existing dev service port + 1 (e.g. 3200 → 3201)
+2. If +1 is also taken (a hotfix is already running), keep +1
+3. **Avoid**: MySQL 3306, Redis 6379, PostgreSQL 5432, common dev port ranges (8080/3000/3001) — if the main workspace is already using these, jump to the next free range
 
-紧贴的好处：用户能记住「主仓库是 3200/8190/8991，hotfix 是 3201/8191/8892」这种规律。
+The benefit of staying close: the user can remember a pattern like "main workspace is 3200/8190/8991, hotfix is 3201/8191/8892".
 
-如果要彻底错开，用单独段（如 3300/8290/8893）。让用户拍板。
+If you want to offset thoroughly, use a separate range (e.g. 3300/8290/8893). Let the user decide.
 
-## 关键设计决策（why）
+## Key design decisions (why)
 
-### 为什么 hardlink + symlink 而不是统一一种
+### Why hardlink + symlink instead of uniformly one type
 
-- jar：单个大文件，hardlink 完美（不占空间 + 写时分裂）
-- venv：海量小文件 + 内部 symlink，symlink 整个目录最经济
-- node_modules：pnpm 已经自动用全局 store 做内容寻址了，调 `pnpm install` 比手动链接更标准
+- jar: a single large file; hardlink is perfect (no space + copy-on-write split)
+- venv: a huge number of small files + internal symlinks; symlinking the whole directory is most economical
+- node_modules: pnpm already does content-addressing via its global store automatically; calling `pnpm install` is more standard than manual linking
 
-### 为什么三个 repo 用同一个分支名
+### Why the three repos use the same branch name
 
-便于 git history 串联（`git log --all --grep '<ticket>'` 能跨 repo 关联）、便于 PR cross-link、便于人脑记忆。**哪个 repo 实际有改动取决于 bug 性质**，没改动的 repo 保持 base 不动，commit/PR 时只动有改动的那个 repo。
+For easy git history threading (`git log --all --grep '<ticket>'` can correlate across repos), for easy PR cross-link, and for human memorization. **Which repo actually has changes depends on the nature of the bug**; repos with no changes stay on base unchanged, and at commit/PR time only the repo with changes is touched.
 
-### 为什么 base 用 default branch 而不是当前分支
+### Why base is the default branch rather than the current branch
 
-hotfix 的本意是"基于线上发布点修复"。用户在主仓库可能 checkout 在某个 feature 分支调试，**不该影响** hotfix 的 base。default branch（origin/HEAD 指向的）是该 repo 的"主线"代名词，对绝大多数项目就是 master/main。
+The intent of a hotfix is "fix based on the production release point". The user may have the main workspace checked out on some feature branch for debugging, which **should not affect** the hotfix's base. The default branch (what origin/HEAD points to) is the stand-in name for the repo's "mainline"; for the vast majority of projects that is master/main.
 
-如果项目用 release 分支模式（`release/3.8.x`），那 hotfix 可能想基于 release 分支而不是 master——支持通过参数指定 `--base release/3.8.x`。
+If the project uses a release-branch model (`release/3.8.x`), then the hotfix may want to be based on the release branch rather than master — this is supported by specifying the base via the `--base release/3.8.x` parameter.
 
-### 为什么布局是顶层 `.worktrees/<task>/<repo>/` 而不是 `<repo>/.worktrees/<task>/`
+### Why the layout is top-level `.worktrees/<task>/<repo>/` instead of `<repo>/.worktrees/<task>/`
 
-**任务视角 vs repo 视角**：
+**Task view vs repo view**:
 
 | 维度 | `<repo>/.worktrees/<task>/`（repo 视角） | `.worktrees/<task>/<repo>/`（任务视角） |
 |---|---|---|
@@ -305,19 +305,19 @@ hotfix 的本意是"基于线上发布点修复"。用户在主仓库可能 chec
 | .gitignore | 三个 repo 各自加 | 顶层加一次（或顶层非 git 不用加）⭐ |
 | hardlink jar 源路径 | `../../target/...`（短）✓ | `../../../<repo>/target/...`（稍长） |
 
-`.worktrees/<task>/<repo>/` 在绝大多数维度上更优。git 上两种**完全等价**——worktree 物理路径不影响 git 行为。
+`.worktrees/<task>/<repo>/` is better on most dimensions. On the git side the two are **completely equivalent** — the worktree's physical path does not affect git behavior.
 
-### 为什么顶层 git 不参与
+### Why the top-level git is not involved
 
-`git worktree add <path>` 只是把**当前 repo** 的某个 ref checkout 到 path。它**不需要** path 所在的目录是任何 git repo 的工作区。所以 `.worktrees/<task>/<repo>/` 这个外层 `.worktrees/<task>/` 只是普通文件夹，由几次子 repo 的 worktree 命令"凑"出来的层级。
+`git worktree add <path>` simply checks out some ref of the **current repo** at the path. It **does not require** the directory containing the path to be the workspace of any git repo. So the outer `.worktrees/<task>/` of `.worktrees/<task>/<repo>/` is just a plain folder, a hierarchy "assembled" by several child repo worktree commands.
 
-顶层 .git（如果存在、不论是有效的还是空 init）跟整个流程**毫无关系**。
+The top-level .git (if it exists, whether valid or an empty init) is **completely unrelated** to the whole workflow.
 
-### 为什么自动启动而不是只 setup 完就停
+### Why auto-start instead of just stopping after setup
 
-用户的痛点是「想要一个能立刻用的并行环境」，不是「想要 3 个 worktree 目录」。完整启动 + 截图验证才是闭环。失败提前暴露比让用户自己起服务时再发现问题强。
+The user's pain point is "wanting a parallel environment that works right away", not "wanting 3 worktree directories". Full startup + screenshot verification is the closed loop. Surfacing failures early is better than letting the user discover problems when they start the services themselves.
 
-## 失败场景与恢复
+## Failure scenarios and recovery
 
 | 情景 | 处理 |
 |---|---|
@@ -328,7 +328,7 @@ hotfix 的本意是"基于线上发布点修复"。用户在主仓库可能 chec
 | 前端登录页 404 或空白 | 检查 `.env.development.local` 的代理端口；检查 backend 实际端口 vs launch.json 配的端口 |
 | 探测 default branch 失败（remote HEAD 未设置） | 回退到 `git branch --show-current`，并提示用户确认 base 是否合适 |
 
-## 清理（任务做完后）
+## Cleanup (after the task is done)
 
 ```bash
 # 1. 停服务
@@ -354,13 +354,13 @@ done
 # 5. 从 .claude/launch.json 删 hotfix entries
 ```
 
-如果分支未合并未 push，**保留分支**只 remove worktree（用户后续可能还想回来继续）。
+If the branch is unmerged and unpushed, **keep the branch** and only remove the worktree (the user may want to come back and continue later).
 
-顶层 `.gitignore` 的 `.worktrees/` 那两行可以保留，对 git 无害。
+The `.worktrees/` lines in the top-level `.gitignore` can be left in place; they are harmless to git.
 
-## 重命名分支（中途想改名时）
+## Renaming a branch (when you want to rename mid-way)
 
-worktree 不需要重建，只重命名分支即可：
+The worktree does not need to be rebuilt; just rename the branch:
 
 ```bash
 for r in backend front python; do
@@ -368,11 +368,11 @@ for r in backend front python; do
 done
 ```
 
-worktree 物理目录名（`.worktrees/<task>/`）和分支名解耦，目录名不动也完全 ok——它只是磁盘路径。强行同步反而要停服务 + `git worktree move` + 改 launch.json，得不偿失。
+The worktree's physical directory name (`.worktrees/<task>/`) is decoupled from the branch name; leaving the directory name untouched is totally fine — it is just a disk path. Forcing them in sync would instead require stopping the services + `git worktree move` + editing launch.json, which is not worth it.
 
-## 与 auto-dev 其他能力的关系
+## Relationship with other auto-dev capabilities
 
-- **不读** `docs/02-计划/仓库拓扑.yaml`，不依赖 auto-dev 流水线产物
-- **不调用** `agents/工作树管理.md`，独立工作
-- 与流水线的「多仓协议」（API 契约对齐、PR cross-link）正交：本 skill 只管物理建 worktree + 起服务（how），不管跨仓契约（why，由 `docs/01-设计/API契约.yaml` + 交付经理 cross-link 负责）
-- 与 preview MCP（`mcp__Claude_Preview__preview_*`）强耦合——这是设计选择，因为 preview 是用户日常调试唯一靠谱的服务管理通道
+- **Does not read** `docs/02-计划/仓库拓扑.yaml`, and does not depend on auto-dev pipeline outputs
+- **Does not call** `agents/工作树管理.md`; works independently
+- Orthogonal to the pipeline's "multi-repo protocol" (API contract alignment, PR cross-link): this skill only handles physically creating worktrees + starting services (the how), not cross-repo contracts (the why, handled by `docs/01-设计/API契约.yaml` + the 交付经理 cross-link)
+- Strongly coupled with the preview MCP (`mcp__Claude_Preview__preview_*`) — this is a design choice, because preview is the only reliable service-management channel for the user's daily debugging

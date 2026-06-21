@@ -1,87 +1,87 @@
 ---
 name: 视觉验证
-description: 前端实现完成后，启动 dev server、跑到指定页面、截图并与原型图做差异对比。优先用 Claude Preview MCP（截图后多模态自动识图，含验证码登录）；preview 不可用时降级 Playwright headless + Read 多模态。登录成功后强制导出 storageState 给 E2E 工程师复用。当 Phase 内有前端页面且原型图存在时使用。
+description: After frontend implementation is complete, start the dev server, navigate to the target page, take a screenshot, and diff it against the prototype. Prefer the Claude Preview MCP (multimodal auto image recognition after screenshot, including captcha login); when preview is unavailable, fall back to Playwright headless + Read multimodal. After a successful login, force-export storageState for the E2E工程师 to reuse. Use when the Phase contains a frontend page and a prototype exists.
 ---
 
 # 视觉验证
 
-前端写完不能只看自己满意，必须和原型对比，否则就会出现"自以为做对了，实际差很远"——这是 harness 历史最大教训。
+After the frontend is written, do not just judge it by whether you are satisfied — it must be compared against the prototype, otherwise you get "thought you did it right, actually far off" — this is the single biggest lesson from the harness history.
 
-## 何时使用
+## When to use
 
-- 全栈实现 agent 完成前端 commit 之前
-- 用户要求"看看做出来的页面"时
-- 调试工程师发现 UI 差异性 bug 时
+- Before the 全栈实现 agent commits the frontend
+- When the user asks to "see the produced page"
+- When the 调试工程师 finds a UI-divergence bug
 
-## 输入
+## Inputs
 
-- 前端 worktree 路径
-- dev server 启动命令（一般 `pnpm dev` 或 `npm run dev`）
-- dev server 端口（一般 3000 / 3300 / 5173）
-- 原型图路径（`docs/03-原型/<page>.png`）
-- 目标页面 URL（带路由）
-- 登录凭证（如需登录：从 `.env` 或 `docs/05-交付/实施决策.md` 取测试账号）
+- Frontend worktree path
+- dev server launch command (typically `pnpm dev` or `npm run dev`)
+- dev server port (typically 3000 / 3300 / 5173)
+- Prototype image path (`docs/03-原型/<page>.png`)
+- Target page URL (with route)
+- Login credentials (if login is required: take test account from `.env` or `docs/05-交付/实施决策.md`)
 
-## ⭐ Step -1：原型基线截图（首次跑视觉验证前必做一次）
+## ⭐ Step -1: Prototype baseline screenshot (must run once before the first visual verification)
 
-⚠️ **0.5.9 起：原型基线截图跨 Phase 复用，不再每 Phase 重新截原型**。
+⚠️ **From 0.5.9 onward: the prototype baseline screenshot is reused across Phases; prototypes are no longer re-shot every Phase**.
 
 ```bash
-# 首次跑视觉验证前，调一次基线截图脚本（init 已复制到 .auto-dev/e2e/）
+# Before the first visual verification, call the baseline screenshot script once (init has already copied it to .auto-dev/e2e/)
 cd .auto-dev/e2e
 node baseline-screenshots.mjs "$(pwd)/../.."
-# 输出：docs/04-测试/视觉对比/原型基线/<page_id>.png
+# Output: docs/04-测试/视觉对比/原型基线/<page_id>.png
 ```
 
-后续 Phase N 视觉验证时，对比 `docs/04-测试/视觉对比/Phase${N}-真实截图/<page>.png` 与 `docs/04-测试/视觉对比/原型基线/<page>.png` —— 不再每次重启 Playwright + 跑原型 HTML 浪费时间。
+For subsequent Phase N visual verification, compare `docs/04-测试/视觉对比/Phase${N}-真实截图/<page>.png` against `docs/04-测试/视觉对比/原型基线/<page>.png` — no longer wasting time restarting Playwright + running the prototype HTML every time.
 
-**触发时机**：
-- init 完成后（首次） / Phase 0 / 用户主动调"刷新原型基线"
-- 已存在则跳过；用户改了原型 HTML 后手动重跑
+**Trigger timing**:
+- After init completes (first time) / Phase 0 / user explicitly calls "refresh prototype baseline"
+- Skip if it already exists; manually re-run after the user changes the prototype HTML
 
-## Step 0：技术路径选择
+## Step 0: Choose the technical path
 
-**核心原则**：登录用 **Playwright**（已端到端验证，0.5.7 起所有项目通用）；视觉对比可选 Preview 或 Playwright headless。
+**Core principle**: use **Playwright** for login (end-to-end verified, universal for all projects since 0.5.7); for visual diff, Preview or Playwright headless are both acceptable.
 
-| 任务 | 推荐工具 | 为什么 |
+| Task | Recommended tool | Why |
 |---|---|---|
-| **登录 + 导出 storageState** | **Playwright**（必须）| `ctx.storageState()` 拿全 cookies（含 httpOnly）+ localStorage，对所有项目通用；Preview 路径用 `document.cookie` 拿不到 httpOnly cookies，只对 jeecg 这种 token-in-localStorage 项目能用 |
-| 视觉验证截图 | Preview 优先，Playwright 兜底 | Preview 同步交互体验好；Playwright 不依赖 MCP |
-| 调试探查"页面长啥样" | Preview | 一行一调像在浏览器 |
+| **Login + export storageState** | **Playwright** (required)| `ctx.storageState()` grabs all cookies (including httpOnly) + localStorage, universal for all projects; the Preview path uses `document.cookie` and cannot get httpOnly cookies, so it only works for token-in-localStorage projects like jeecg |
+| Visual verification screenshot | Preview preferred, Playwright fallback | Preview gives a better synchronous interactive experience; Playwright does not depend on MCP |
+| Debug-inspect "what the page looks like" | Preview | One line to inspect, like in a browser |
 
 ---
 
-## ⚠️ 失败要吵闹，别静默降级（v0.6 S1.4）
+## ⚠️ Fail loudly, never silently downgrade (v0.6 S1.4)
 
-preview 不可用 → 用 Playwright（设计内的正常双路，不算降级）。但**如果 preview 和 Playwright 都拿不到真实截图**，**绝不**退化成"读源码比对"假装验证过——那正是 0.5.6 的事故。此时：
-- 不许声明视觉验证通过；
-- 写 `docs/05-交付/阻塞登记.md` 标 **L1（harness 类）**：「视觉验证无法获得真实截图（preview + playwright 均不可用）」；
-- 提示跑 `/auto-dev:doctor` 排查 MCP / 依赖。
+preview unavailable → use Playwright (a designed, normal dual path, not a downgrade). But **if both preview and Playwright cannot get a real screenshot**, **never** degrade to "read source code and diff" pretending to have verified — that was exactly the 0.5.6 incident. In this case:
+- Do not declare visual verification passed;
+- Write `docs/05-交付/阻塞登记.md` and mark **L1 (harness category)**: "Visual verification cannot obtain a real screenshot (preview + playwright both unavailable)";
+- Suggest running `/auto-dev:doctor` to troubleshoot MCP / dependencies.
 
-## 标准流程（4 主步 + 2 共用步 = 6 步）
+## Standard flow (4 main steps + 2 shared steps = 6 steps)
 
-### Step 1：启动 dev server
+### Step 1: Start the dev server
 
 ```bash
 cd <frontend-worktree>
 pnpm dev > .auto-dev/logs/front-dev.log 2>&1 &
 DEV_PID=$!
-# 等端口 listening
+# Wait for port listening
 until curl -sf http://localhost:3300 >/dev/null; do sleep 2; done
 ```
 
-或用 Preview MCP（需要时）：
+Or use the Preview MCP (when needed):
 ```javascript
 preview_start({ command: "pnpm dev", cwd: "<frontend-worktree>", port: 3300, ready_timeout_seconds: 120 })
 ```
 
-### Step 2：登录 + 导出 storageState（**统一用 Playwright，已验证**）
+### Step 2: Login + export storageState (**unified use of Playwright, verified**)
 
-#### Step 2.1 检查 storageState 是否存在 + 有效
+#### Step 2.1 Check whether storageState exists + is valid
 
 ```bash
 if [ -f .auto-dev/state/auth.json ]; then
-  # 跑一次 1-行验证：访问受保护页，看是否跳 login
+  # Run a 1-line verification: visit a protected page, see whether it redirects to login
   node -e "import('playwright').then(async ({chromium}) => {
     const b = await chromium.launch({headless:true});
     const c = await b.newContext({storageState:'.auto-dev/state/auth.json'});
@@ -94,55 +94,55 @@ if [ -f .auto-dev/state/auth.json ]; then
 fi
 ```
 
-输出 `VALID` → 跳到 Step 3。
-输出 `EXPIRED` 或文件不存在 → 走 Step 2.2 重建。
+Output `VALID` → jump to Step 3.
+Output `EXPIRED` or the file does not exist → go to Step 2.2 to rebuild.
 
-#### Step 2.2 全新登录（含验证码识别）
+#### Step 2.2 Fresh login (including captcha recognition)
 
-⭐ **直接用 0.5.7 已验证模板**：
+⭐ **Directly use the 0.5.7 verified template**:
 
 ```bash
-# 1. （首次）写登录配置 .auto-dev/state/login.config.json
-#    参考 .auto-dev/state/login.config.example.json（init 已复制）
-#    typical：
+# 1. (first time) Write the login config .auto-dev/state/login.config.json
+#    Refer to .auto-dev/state/login.config.example.json (init has already copied it)
+#    typical:
 #      url_base: http://localhost:3300
 #      login_path: /login
 #      input_order: [username, password, captcha]
-#      username/password: 测试账号
+#      username/password: test account
 
-# 2. 启动登录脚本（后台跑，等验证码输入）
+# 2. Start the login script (run in background, wait for captcha input)
 cd .auto-dev/e2e
 node playwright-login.mjs "$(pwd)/../.." > ../logs/login.log 2>&1 &
 LOGIN_PID=$!
 
-# 3. 等 captcha.png 出现（轮询）
+# 3. Wait for captcha.png to appear (poll)
 until [ -f ../state/captcha.png ] && grep -q "WAITING_FOR_CAPTCHA_INPUT" ../logs/login.log; do sleep 2; done
 
-# 4. ⭐ Read .auto-dev/state/captcha.png（你是多模态 Opus，看图识别字符）
-#    例如识别出 "PnAj"
+# 4. ⭐ Read .auto-dev/state/captcha.png (you are a multimodal Opus, read the image and recognize the characters)
+#    For example, recognize "PnAj"
 
-# 5. 写入识别结果 → 脚本继续
+# 5. Write the recognized result → script continues
 echo -n "PnAj" > ../state/captcha-input.txt
 
-# 6. 等脚本完成
+# 6. Wait for the script to finish
 until grep -qE "DONE|LOGIN_FAILED|TIMEOUT" ../logs/login.log; do sleep 2; done
 
-# 7. 看结果
+# 7. Check the result
 grep -E "STORAGESTATE_VALID|COOKIE_COUNT|LOCAL_STORAGE_KEYS" ../logs/login.log
-# 期望：STORAGESTATE_VALID: YES ✅
+# Expected: STORAGESTATE_VALID: YES ✅
 ```
 
-如果 `LOGIN_FAILED` → 看 `.auto-dev/state/after-login-page.png` debug；可能验证码识别错（重试整个 Step 2.2，最多 3 次）；或者账号密码不对（写到 docs/05-交付/阻塞登记.md L1 求人工）。
+If `LOGIN_FAILED` → look at `.auto-dev/state/after-login-page.png` to debug; possibly the captcha was misrecognized (retry the entire Step 2.2, up to 3 times); or the account/password is wrong (write to docs/05-交付/阻塞登记.md L1 and request human help).
 
-成功后 `.auto-dev/state/auth.json` 已就绪，含：
-- 全部 cookies（包括 httpOnly，Spring Security 派项目的 session cookie 在这）
-- 全部 localStorage（JeecgBoot 派项目的 token 在这）
+On success `.auto-dev/state/auth.json` is ready, containing:
+- All cookies (including httpOnly; the session cookie of Spring Security projects lives here)
+- All localStorage (the token of JeecgBoot projects lives here)
 
-### Step 3：跑到目标页面截图（Preview 优先 / Playwright 兜底）
+### Step 3: Navigate to the target page and screenshot (Preview preferred / Playwright fallback)
 
-#### Step 3.1 Preview MCP 路径（如果可用）
+#### Step 3.1 Preview MCP path (if available)
 
-注入 storageState 给 preview（非 httpOnly cookies + localStorage）：
+Inject storageState into preview (non-httpOnly cookies + localStorage):
 
 ```javascript
 const auth = /* Read .auto-dev/state/auth.json */;
@@ -153,9 +153,9 @@ preview_eval({ code: `
 ` })
 preview_navigate({ url: "<目标 URL>" })
 
-// ⚠️ 注意：preview 拿不到 httpOnly cookies。
-//    如果项目用 Spring Security session（httpOnly），preview 注入后仍会跳登录！
-//    这种情况降级到 Step 3.2
+// ⚠️ Note: preview cannot get httpOnly cookies.
+//    If the project uses a Spring Security session (httpOnly), preview still redirects to login after injection!
+//    In this case, downgrade to Step 3.2
 
 preview_screenshot({ path: "docs/04-测试/视觉对比/<page>.png", fullPage: true })
 preview_console_logs()
@@ -163,48 +163,48 @@ preview_network()
 preview_stop()
 ```
 
-#### Step 3.2 Playwright 路径（推荐，最通用 — **0.5.9 起直接调通用脚本**）
+#### Step 3.2 Playwright path (recommended, most universal — **from 0.5.9 onward, directly call the generic script**)
 
-⭐ **不要每个 Phase 自写 playwright 脚本** — 用 init 时已复制的 `.auto-dev/e2e/visual-check.mjs`：
+⭐ **Do not hand-write a playwright script for each Phase** — use `.auto-dev/e2e/visual-check.mjs` which init has already copied:
 
 ```bash
-# 通用调用（替代各 Phase 自己的 visualN.js）
+# Generic invocation (replaces each Phase's own visualN.js)
 cd .auto-dev/e2e
 node visual-check.mjs "$(pwd)/../.." \
   --phase 2 \
   --routes "/procurement/plan/list,/procurement/plan/create,/procurement/plan/123/review" \
   --base-url http://localhost:3300
 
-# 输出：
-# - 截图：docs/04-测试/视觉对比/Phase2-真实截图/<route-slug>.png
-# - stdout JSON：含 console_errors / network_errors 计数
+# Output:
+# - Screenshots: docs/04-测试/视觉对比/Phase2-真实截图/<route-slug>.png
+# - stdout JSON: contains console_errors / network_errors counts
 ```
 
-脚本内置：
-- 自动用 `.auto-dev/state/auth.json` 复用登录态（如有）
-- 自动收集 console errors + 4xx/5xx network errors
-- viewport 1440×900（按设计稿对齐）
+Built into the script:
+- Automatically reuses login state via `.auto-dev/state/auth.json` (if present)
+- Automatically collects console errors + 4xx/5xx network errors
+- Viewport 1440×900 (aligned with the design draft)
 
-⚠️ 不要再自己 `node screenshot.mjs` —— 用通用脚本能跨 Phase 复用 + 配置统一。
+⚠️ Do not hand-write `node screenshot.mjs` anymore — the generic script is reusable across Phases + configuration is unified.
 
-### Step 4：清理
+### Step 4: Cleanup
 
 ```bash
-kill $DEV_PID 2>/dev/null  # 如果是自己起的 pnpm dev
-# 或 preview_stop()
+kill $DEV_PID 2>/dev/null  # If you started pnpm dev yourself
+# or preview_stop()
 ```
 
 ---
 
-## Step 5（共用）：⭐ 双重核对（**0.5.8 起：硬性逐项核对原型功能清单 + LLM 视觉对比**）
+## Step 5 (shared): ⭐ Double check (**from 0.5.8 onward: mandatory item-by-item check of the prototype checklist + LLM visual diff**)
 
-### Step 5.1 ⭐ 原型功能清单 yaml 逐项核对（**硬性，不容许跳**）
+### Step 5.1 ⭐ Item-by-item check of the prototype checklist yaml (**mandatory, no skipping allowed**)
 
-读 `docs/03-原型/原型功能清单.yaml`，找到当前页面对应的 component / interaction，**逐项实测**：
+Read `docs/03-原型/原型功能清单.yaml`, find the component / interaction corresponding to the current page, and **test each item for real**:
 
 ```bash
-# 拿出本页面的所有 elements
-# 优先 yq，没有就用 python
+# Get all elements of this page
+# Prefer yq; if not available, use python
 if command -v yq >/dev/null 2>&1; then
   yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' docs/03-原型/原型功能清单.yaml
 else
@@ -218,125 +218,125 @@ for p in d.get('prototypes', []):
 fi
 ```
 
-对每个 `element`，检查实际页面是否存在：
+For each `element`, check whether it actually exists on the page:
 
 ```javascript
-// 路径 A（Preview）：preview_eval 检查 DOM
+// Path A (Preview): preview_eval checks the DOM
 preview_eval({ code: `!!document.querySelector('[data-lucide="grip-vertical"]')` })
 
-// 路径 B（Playwright）：page.locator(...).count() > 0
+// Path B (Playwright): page.locator(...).count() > 0
 const gripCount = await page.locator('[data-lucide="grip-vertical"]').count();
 ```
 
-对每个 `interaction`，**实测一次**（不是只看 DOM 存在）：
+For each `interaction`, **test it once for real** (not just check whether the DOM exists):
 
 ```javascript
-// drag-reorder：模拟拖拽
+// drag-reorder: simulate a drag
 await page.locator('.chapter-item').nth(0).dragTo(page.locator('.chapter-item').nth(2));
-// 然后看顺序是否变了 + 看是否触发了 PUT /sections/order
+// Then check whether the order changed + whether it triggered PUT /sections/order
 
-// delete-chapter：点删除按钮
+// delete-chapter: click the delete button
 const before = await page.locator('.chapter-item').count();
 await page.locator('.chapter-item').first().locator('[data-lucide="x"]').click();
 await page.locator('button:has-text("确定")').click();
 const after = await page.locator('.chapter-item').count();
-console.log('CHAPTERS_BEFORE:', before, 'AFTER:', after);   // 应该 -1
+console.log('CHAPTERS_BEFORE:', before, 'AFTER:', after);   // should be -1
 
-// add-chapter：点添加 → 填表 → 提交
+// add-chapter: click add → fill the form → submit
 await page.locator('button:has-text("添加章节")').click();
 await page.locator('input[placeholder*="章节标题"]').fill('测试章节');
 await page.locator('button:has-text("生成")').click();
 ```
 
-### Step 5.2 LLM 视觉对比（兜底，不能取代 5.1）
+### Step 5.2 LLM visual diff (fallback, cannot replace 5.1)
 
-直接 Read 两个文件（多模态视觉理解）：
-1. 实际截图：`docs/04-测试/视觉对比/<page>.png`
-2. 原型图：`docs/03-原型/<page>.png`
+Directly Read both files (multimodal visual understanding):
+1. Actual screenshot: `docs/04-测试/视觉对比/<page>.png`
+2. Prototype image: `docs/03-原型/<page>.png`
 
-逐项对比，输出 `docs/04-测试/视觉对比/<page>.diff.md`：
+Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
 
 ```markdown
-# 视觉差异报告：<page-name>
+# Visual diff report: <page-name>
 
-**页面**：<URL>
-**原型**：docs/03-原型/<page>.png
-**实际**：docs/04-测试/视觉对比/<page>.png
-**采集方式**：Preview MCP / Playwright headless
+**Page**: <URL>
+**Prototype**: docs/03-原型/<page>.png
+**Actual**: docs/04-测试/视觉对比/<page>.png
+**Capture method**: Preview MCP / Playwright headless
 
-## 整体对齐度评分：<X>%
+## Overall alignment score: <X>%
 
-## 关键元素核对
+## Key element check
 
-| 元素 | 原型 | 实际 | 一致？ |
+| Element | Prototype | Actual | Consistent? |
 |---|---|---|---|
-| 页面标题 | "采购项目列表" | "采购项目列表" | ✅ |
-| 表格列顺序 | 名称-场景-属性-方式-预算-状态-时间-操作 | 名称-场景-预算-状态-时间-操作 | ❌ 缺：属性、方式 |
-| 状态标签颜色 | draft=灰，archived=绿 | draft=灰，archived=灰 | ❌ archived 颜色错 |
+| Page title | "采购项目列表" | "采购项目列表" | ✅ |
+| Table column order | 名称-场景-属性-方式-预算-状态-时间-操作 | 名称-场景-预算-状态-时间-操作 | ❌ Missing: 属性, 方式 |
+| Status tag color | draft=gray, archived=green | draft=gray, archived=gray | ❌ archived color wrong |
 
-## 控制台 / 网络
+## Console / Network
 
-- console errors：N
-- 4xx/5xx：K
-  - GET /api/xxx → 500（后端问题）
+- console errors: N
+- 4xx/5xx: K
+  - GET /api/xxx → 500 (backend issue)
 
-## 结论
+## Conclusion
 
-- 关键元素：6/9 一致（67%）
-- **未达 80% 阈值，需要修复**
+- Key elements: 6/9 consistent (67%)
+- **Did not reach the 80% threshold, needs fixing**
 
-## 推荐修复
+## Recommended fixes
 1. ...
 ```
 
-## Step 6（共用）：判定 + 决策（0.5.8 起双门槛）
+## Step 6 (shared): Verdict + decision (dual threshold from 0.5.8 onward)
 
-**门槛 1（硬性）：原型功能清单 elements + interactions 必须 100% 实现**
+**Threshold 1 (hard): prototype checklist elements + interactions must be 100% implemented**
 
 ```
-elements 实现率 = 已实现元素数 / 原型清单 elements 总数
-interactions 通过率 = 实测通过交互数 / 原型清单 interactions 总数
+elements implementation rate = number of implemented elements / total elements in prototype checklist
+interactions pass rate = number of tested-and-passed interactions / total interactions in prototype checklist
 
-任一 < 100% → ❌ 不许 commit，写 L1 BLOCKER 让调试工程师介入
+If either is < 100% → ❌ not allowed to commit, write an L1 BLOCKER and pull in the 调试工程师
 ```
 
-**门槛 2（软性）：LLM 视觉对齐度 ≥ 80%**
+**Threshold 2 (soft): LLM visual alignment ≥ 80%**
 
-仅当门槛 1 通过后再看：
-- ≥ 80%：通过
-- 60-80%：可修小细节后通过
-- < 60%：严重不一致，回 PRD
+Only checked after threshold 1 passes:
+- ≥ 80%: pass
+- 60-80%: can pass after fixing minor details
+- < 60%: seriously inconsistent, go back to PRD
 
-**0.5.8 起：原型清单元素缺失是 ❌ 不通过的硬条件**，不再用 80% 阈值粉饰。
+**From 0.5.8 onward: a missing prototype-checklist element is a ❌ not-passed hard condition**; no longer papering over it with the 80% threshold.
 
-## 约束
+## Constraints
 
-- **截图必须 fullPage**（看全），单屏截图会漏掉表格末尾、底部按钮等
-- **必须看 console + network**，不能只看图（白屏页面截图也好看）
-- **诚实**：80% 就 80%，不要为了过关说成 90%
-- **登录成功后必须导出 `.auto-dev/state/auth.json`**（Preview 路径用 preview_eval 导出，Playwright 路径用 ctx.storageState）—— E2E 工程师后续会复用
-- **原型图缺失时**：写到 docs/05-交付/阻塞登记.md L2，跳过对比但仍然要截图做证据
-- **登录验证码读 3 次失败**：标 L1，请求人工
+- **Screenshots must be fullPage** (see the whole thing); a single-viewport screenshot will miss the end of a table, bottom buttons, etc.
+- **You must look at console + network**, not just the image (a white-screen page also looks fine in a screenshot)
+- **Be honest**: 80% is 80%, do not claim 90% just to pass
+- **After a successful login you must export `.auto-dev/state/auth.json`** (Preview path exports via preview_eval, Playwright path exports via ctx.storageState) — the E2E工程师 will reuse it later
+- **When the prototype image is missing**: write to docs/05-交付/阻塞登记.md L2, skip the diff but still take a screenshot as evidence
+- **If reading the login captcha fails 3 times**: mark L1, request human help
 
-## 失败处理
+## Failure handling
 
-| 故障 | 处理 |
+| Failure | Handling |
 |---|---|
-| dev server 起不来 | 看启动日志，写到 docs/05-交付/阻塞登记.md L0 |
-| 页面白屏 | console errors + network 定位根因 |
-| 截图全是登录页 | 登录态丢失，重走 Step 2.2（全新登录） |
-| 验证码识别错 | 重试 3 次，超过则 L1 BLOCKER 求人工 |
-| 原型图找不到 | 在 docs/03-原型/ glob 一遍；找不到就 L2 BLOCKER |
-| Preview 和 Playwright 都不可用 | L0 BLOCKER，求人工配 MCP 或装 Playwright |
+| dev server cannot start | Check the launch log, write to docs/05-交付/阻塞登记.md L0 |
+| Page is white screen | Use console errors + network to locate the root cause |
+| All screenshots are the login page | Login state lost, re-run Step 2.2 (fresh login) |
+| Captcha misrecognized | Retry 3 times, beyond that raise an L1 BLOCKER requesting human help |
+| Prototype image cannot be found | Glob once in docs/03-原型/; if not found, raise an L2 BLOCKER |
+| Both Preview and Playwright are unavailable | L0 BLOCKER, request human help to configure MCP or install Playwright |
 
-## 完成标志
+## Completion marker
 
 ```
-✅ 视觉验证完成（<page>）
-- 采集方式：Preview MCP / Playwright headless
-- 对齐度：<X>%
-- 报告：docs/04-测试/视觉对比/<page>.diff.md
-- console errors：N
-- 网络异常：K
-- 登录态：✅ 已保存到 .auto-dev/state/auth.json（如登录过）
+✅ Visual verification complete (<page>)
+- Capture method: Preview MCP / Playwright headless
+- Alignment: <X>%
+- Report: docs/04-测试/视觉对比/<page>.diff.md
+- console errors: N
+- Network anomalies: K
+- Login state: ✅ saved to .auto-dev/state/auth.json (if logged in)
 ```

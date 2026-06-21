@@ -1,103 +1,103 @@
 ---
 name: 素材归档
-description: 扫描项目根目录的"杂乱顶层文件/目录"，按规则识别它们应该归到 docs 的哪个阶段子目录，给出建议清单，用户确认后执行迁移。专用于 init 命令的 Step 3.5；用户也可单独调用整理已有项目根。当 init 检测到 docs 之外有非标准顶级项时使用。
+description: Scan the "messy top-level files/directories" in the project root, classify by rules which docs phase subdirectory they should go into, present a suggested checklist, and execute the migration after the user confirms. Dedicated to Step 3.5 of the init command; users can also invoke it standalone to tidy an existing project root. Use when init detects non-standard top-level items outside docs.
 ---
 
 # 素材归档
 
-> "用户开新项目时通常已经攒了一堆素材（需求初稿、原型图、指导手册、会议纪要、签字扫描件……），扔在项目根。这个 skill 把它们识别归位，让用户少做手动 mv。"
+> "When users start a new project they have usually already accumulated a pile of materials (requirement drafts, prototype images, guidance manuals, meeting minutes, signed scans...) dumped in the project root. This skill identifies and relocates them so the user does fewer manual mvs."
 
-## 何时使用
+## When to use
 
-- `init` 命令的 Step 3.5（创建目录骨架后、复制模板前）
-- 用户主动调用："帮我整理一下根目录"
-- 项目中期发现根目录又乱了，想批量整理
+- Step 3.5 of the `init` command (after creating the directory skeleton, before copying templates)
+- User invokes it proactively: "help me tidy the root directory"
+- Mid-project discovery that the root directory is messy again and a batch tidy is wanted
 
-## 输入
+## Inputs
 
-- 项目根工作目录
-- 已存在的 `docs/` 10 阶段中文骨架（init 命令保证）
+- The project root working directory
+- The existing `docs/` 10-phase Chinese skeleton (guaranteed by the init command)
 
-## 工作流
+## Workflow
 
-### Step 1：扫描顶层
+### Step 1: Scan the top level
 
 ```bash
-# 列出所有顶层项（含隐藏）
+# List all top-level items (including hidden)
 ls -la
 ```
 
-**保留不动的"标准项"白名单**（识别为非素材，跳过）：
+**Whitelist of "standard items" to leave untouched** (recognized as non-materials, skipped):
 
-| 类别 | 名称 |
+| Category | Names |
 |---|---|
-| 业务代码 | `backend/` `front/` `frontend/` `ai/` `mobile/` `server/` `client/` `api/` 任何含 `package.json/pom.xml/Cargo.toml` 等的目录 |
-| harness 标准 | `docs/` `.auto-dev/` `.claude/` `.worktrees/` |
-| 版本/系统 | `.git/` `.gitignore` `.gitattributes` `.editorconfig` `.DS_Store` `node_modules/` |
-| 通用元数据 | `README.md` `LICENSE` `CLAUDE.md` `CHANGELOG.md` |
+| Business code | `backend/` `front/` `frontend/` `ai/` `mobile/` `server/` `client/` `api/` any directory containing `package.json/pom.xml/Cargo.toml` etc. |
+| harness standard | `docs/` `.auto-dev/` `.claude/` `.worktrees/` |
+| Version/system | `.git/` `.gitignore` `.gitattributes` `.editorconfig` `.DS_Store` `node_modules/` |
+| Common metadata | `README.md` `LICENSE` `CLAUDE.md` `CHANGELOG.md` |
 
-**剩下的"陌生项"** 是要归档的对象。
+**The remaining "unfamiliar items"** are the archiving targets.
 
-### Step 2：按规则分类（先字面匹配，再多模态兜底）
+### Step 2: Classify by rules (literal match first, then multimodal fallback)
 
-#### 2.1 文件名规则表（按优先级匹配，命中即停）
+#### 2.1 Filename rule table (match by priority, stop on first hit)
 
-| # | 名称特征（中英文，大小写不敏感） | 归宿 |
+| # | Name trait (Chinese/English, case-insensitive) | Destination |
 |---|---|---|
-| 1 | 含 `原型` `prototype` `mockup` `线框` `wireframe` `figma` | `docs/03-原型/` |
-| 2 | 含 `提示词` `prompt` `设计稿` | `docs/03-原型/` |
-| 3 | 含 `需求` `requirements` `PRD` `初稿` `规格` `spec` | `docs/00-需求/` |
-| 4 | 含 `指导手册` `开发手册` `manual` `guideline` `规范` `约定` | `docs/00-需求/` |
-| 5 | 含 `数据库设计` `schema` `ERD` `ER图` `DDL` | `docs/01-设计/` |
-| 6 | 含 `API` `接口文档` `openapi` `swagger` | `docs/01-设计/` |
-| 7 | 含 `阶段` `计划` `roadmap` `phases` `plan` `milestone` | `docs/02-计划/` |
-| 8 | 含 `风险` `risk` | `docs/02-计划/` |
-| 9 | 含 `测试` `test` `用例` `case`（且不含 spec.ts/spec.js）| `docs/04-测试/` |
-| 10 | 含 `阻塞` `blocker` `已知问题` `issue` | `docs/05-交付/` |
-| 11 | 含 `决策` `decision` `选型` | `docs/05-交付/`（实施类）或 `docs/01-设计/`（架构类）|
-| 12 | 含 `审计` `安全` `audit` `security` `渗透` | `docs/06-质量与安全/` |
-| 13 | 含 `会议` `纪要` `minutes` | `docs/07-沟通管理/会议纪要/` |
-| 14 | 含 `照片` `photo` `screenshot`（非测试用） | `docs/07-沟通管理/现场照片/` |
-| 15 | 含 `验收` `签字` `acceptance` `signoff` | `docs/08-验收与上线/` |
-| 16 | 含 `上线` `部署` `deploy` `release notes` | `docs/08-验收与上线/` |
-| 17 | 含 `合同` `维护` `contract` `SLA` `保修` | `docs/09-项目收尾/` |
-| 18 | 含 `收尾` `总结` `复盘` `retro` `lesson` | `docs/09-项目收尾/` |
+| 1 | Contains `原型` `prototype` `mockup` `线框` `wireframe` `figma` | `docs/03-原型/` |
+| 2 | Contains `提示词` `prompt` `设计稿` | `docs/03-原型/` |
+| 3 | Contains `需求` `requirements` `PRD` `初稿` `规格` `spec` | `docs/00-需求/` |
+| 4 | Contains `指导手册` `开发手册` `manual` `guideline` `规范` `约定` | `docs/00-需求/` |
+| 5 | Contains `数据库设计` `schema` `ERD` `ER图` `DDL` | `docs/01-设计/` |
+| 6 | Contains `API` `接口文档` `openapi` `swagger` | `docs/01-设计/` |
+| 7 | Contains `阶段` `计划` `roadmap` `phases` `plan` `milestone` | `docs/02-计划/` |
+| 8 | Contains `风险` `risk` | `docs/02-计划/` |
+| 9 | Contains `测试` `test` `用例` `case` (and does not contain spec.ts/spec.js) | `docs/04-测试/` |
+| 10 | Contains `阻塞` `blocker` `已知问题` `issue` | `docs/05-交付/` |
+| 11 | Contains `决策` `decision` `选型` | `docs/05-交付/` (implementation type) or `docs/01-设计/` (architecture type) |
+| 12 | Contains `审计` `安全` `audit` `security` `渗透` | `docs/06-质量与安全/` |
+| 13 | Contains `会议` `纪要` `minutes` | `docs/07-沟通管理/会议纪要/` |
+| 14 | Contains `照片` `photo` `screenshot` (not for testing) | `docs/07-沟通管理/现场照片/` |
+| 15 | Contains `验收` `签字` `acceptance` `signoff` | `docs/08-验收与上线/` |
+| 16 | Contains `上线` `部署` `deploy` `release notes` | `docs/08-验收与上线/` |
+| 17 | Contains `合同` `维护` `contract` `SLA` `保修` | `docs/09-项目收尾/` |
+| 18 | Contains `收尾` `总结` `复盘` `retro` `lesson` | `docs/09-项目收尾/` |
 
-#### 2.2 多模态兜底（规则没命中时）
+#### 2.2 Multimodal fallback (when no rule hits)
 
-对于 .docx/.pdf/.png/.jpg 等无法仅凭名字判断的文件：
+For files such as .docx/.pdf/.png/.jpg that cannot be judged by name alone:
 
 ```
-- 文档（.pdf）：直接 Read（`pages` 参数，Claude Code 内置）跳读首页 + 目录判断；.docx 按文件名 + 所在目录推断
-- 图片（.png/.jpg）：直接 Read 多模态识别
-  - 看起来像页面 UI？→ docs/03-原型/
-  - 看起来像签字扫描？→ docs/08-验收与上线/
-  - 看起来像现场照片（人物/办公室）？→ docs/07-沟通管理/现场照片/
-  - 看起来像架构图/流程图？→ docs/01-设计/
-- 文本 .md：Read 前 500 字判断
+- Documents (.pdf): directly Read (`pages` parameter, built into Claude Code) to skim the first page + table of contents; .docx inferred from filename + the directory it sits in
+- Images (.png/.jpg): directly Read for multimodal recognition
+  - Looks like a page UI? → docs/03-原型/
+  - Looks like a signed scan? → docs/08-验收与上线/
+  - Looks like an on-site photo (people/office)? → docs/07-沟通管理/现场照片/
+  - Looks like an architecture/flow diagram? → docs/01-设计/
+- Text .md: Read the first 500 characters to judge
 ```
 
-#### 2.3 目录的处理
+#### 2.3 Handling directories
 
-如果是目录（如 `原型图/`）：
-- 整个目录搬入对应位置（保留子结构）
-- 不展开里面的文件做二次归类（除非用户特别要求）
+If it is a directory (e.g. `原型图/`):
+- Move the whole directory into the corresponding location (preserve substructure)
+- Do not expand the files inside for a second-pass classification (unless the user explicitly requests it)
 
-### Step 3：文件名清理（建议项，用户可拒绝）
+### Step 3: Filename cleanup (suggested items, user may decline)
 
-| 模式 | 处理 |
+| Pattern | Handling |
 |---|---|
-| `step1 ` `step2 ` `01-` 这种"流程编号前缀" | 去掉（流程信息走 docs 阶段编号） |
-| `v1-0430` `v2.1` `_v3` 这种版本号 | 去掉（版本走 git） |
-| `2024-03-15_` 这种日期前缀 | 保留（会议/纪要类常用） |
-| 中英文混杂多余空格 `step2 采购` → `采购` | 规范化 |
-| 全角符号 `（` `）` `，` | 转半角（可选） |
+| "Process-number prefixes" like `step1 ` `step2 ` `01-` | Remove (process info goes via docs phase numbers) |
+| Version numbers like `v1-0430` `v2.1` `_v3` | Remove (versioning goes via git) |
+| Date prefixes like `2024-03-15_` | Keep (common for meeting/minutes type) |
+| Mixed Chinese/English with stray spaces, e.g. `step2 采购` → `采购` | Normalize |
+| Full-width symbols `（` `）` `，` | Convert to half-width (optional) |
 
-**注意**：保留原始名作为副本不影响内容；改名只影响可读性。**默认不强改**，让用户在确认表格里勾选。
+**Note**: Keeping the original name as a copy does not affect content; renaming only affects readability. **Do not force-rename by default**; let the user tick checkboxes in the confirmation table.
 
-### Step 4：输出建议清单
+### Step 4: Output the suggested checklist
 
-向用户呈现一个表格：
+Present a table to the user:
 
 ```markdown
 ## 素材归档建议（共 N 项）
@@ -113,7 +113,7 @@ ls -la
 🤔 不确定项：1（用 Read 看 mystery.png 后判断）
 ```
 
-**询问用户**：
+**Ask the user**:
 
 ```
 请选择处理方式：
@@ -123,9 +123,9 @@ ls -la
 [S] 跳过 — 我自己手动整理，不归档
 ```
 
-### Step 5：执行迁移
+### Step 5: Execute the migration
 
-用户回 A 或确认每条后：
+After the user replies A or confirms each item:
 
 ```bash
 # 创建必要的子目录（如果归宿父目录不存在）
@@ -137,12 +137,12 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 # ...
 ```
 
-**冲突处理**：
-- 目标位置已存在同名文件 → 不覆盖，加 `.imported` 后缀（如 `产品原型设计提示词.imported.md`），并在报告里标注
-- 源是空目录 → 跳过（无需归档）
-- 没有写权限 → 报错并跳过该条
+**Conflict handling**:
+- A file with the same name already exists at the target location → do not overwrite, append a `.imported` suffix (e.g. `产品原型设计提示词.imported.md`), and flag it in the report
+- Source is an empty directory → skip (no need to archive)
+- No write permission → report the error and skip that item
 
-### Step 6：输出报告
+### Step 6: Output the report
 
 ```markdown
 ## ✅ 素材归档完成
@@ -165,16 +165,16 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 <ls -la 输出，应该只剩白名单标准项>
 ```
 
-## 约束
+## Constraints
 
-- **绝不在用户 confirm 前移动文件**：所有 mv 必须等用户回复 A/E/K/S
-- **绝不删除文件**：哪怕是看起来废的，最多 mv 到 `docs/05-交付/` 或留在原地
-- **保留原始 mtime**：用 `mv -p` 或 `cp -p` 让时间戳不变（让用户看到文件何时创建）
-- **不递归二次归档**：搬进 `docs/03-原型/` 的目录里如果有 PDF，**不**再次分类
-- **白名单严格**：业务代码目录（含 package.json 等）一律不动
-- **多模态识别失败要诚实**：不要瞎猜，宁可标"未识别"让用户处理
+- **Never move files before the user confirms**: all mvs must wait for the user to reply A/E/K/S
+- **Never delete files**: even ones that look junky; at most mv them to `docs/05-交付/` or leave them in place
+- **Preserve original mtime**: use `mv -p` or `cp -p` to keep timestamps unchanged (so the user sees when files were created)
+- **No recursive second-pass archiving**: if a directory moved into `docs/03-原型/` contains PDFs, do **not** classify them again
+- **Whitelist is strict**: business code directories (containing package.json etc.) are never touched
+- **Be honest about multimodal recognition failures**: do not guess blindly; prefer marking "unrecognized" for the user to handle
 
-## 完成标志
+## Completion signal
 
 ```
 ✅ 素材归档完成

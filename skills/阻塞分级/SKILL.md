@@ -1,52 +1,52 @@
 ---
 name: 阻塞分级
-description: Run 阶段遇到任何卡顿时使用。判断是 L0/L1/L2 哪一级，决定是停下问用户还是继续往下。所有 agent 在执行中都应遵循此分级。
+description: Use when hitting any blocker during the Run phase. Classify it as L0/L1/L2 and decide whether to stop and ask the user or keep going. All agents should follow this classification while executing.
 ---
 
 # 阻塞分级
 
-Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所有问题清晰记录下来**。
+Core strategy for the Run phase: **never let small issues interrupt the pipeline, but clearly log every issue**.
 
-## 三级定义
+## Three-level definitions
 
-### 🔴 L0 — 致命阻塞（停下来问用户）
+### 🔴 L0 — Fatal blocker (stop and ask the user)
 
-**判断标准**：**根本无法继续**——不是"做不下某个具体点"，而是"整个流水线都跑不动"。
+**Judgment criteria**: **fundamentally impossible to continue** — not "stuck on one specific point", but "the entire pipeline cannot run at all".
 
-例子：
-- 编译器/解释器找不到（mvn / node / python 没装）
-- 关键依赖装不上（pom 里的库 maven repo 拉不到 + 无替代）
-- 项目根本起不来（启动直接 OOM/端口冲突且无替代）
-- 安全审计发现的 Critical 漏洞，且影响面无法局部隔离
+Examples:
+- Compiler/interpreter not found (mvn / node / python not installed)
+- Critical dependency cannot be installed (a library in pom cannot be pulled from the maven repo + no alternative)
+- The project cannot start at all (startup directly hits OOM/port conflict with no alternative)
+- Critical vulnerability found by the security auditor, whose blast radius cannot be locally isolated
 
-⚠️ **不属于 L0 的情况**（容易误判，必须明确）：
-- ❌ 调试工程师 3 轮修不好同一个 bug → **标 L1**（本 Phase 这块标"未完成"，继续下一 Phase）
-- ❌ 某个测试用例死活过不了 → **标 L1**
-- ❌ 字段类型决策不明 / API key 缺失 → **标 L1**
+⚠️ **Cases that are NOT L0** (easily misjudged, must be made explicit):
+- ❌ 调试工程师 cannot fix the same bug in 3 rounds → **classify as L1** (mark this part of the current Phase "incomplete" and continue to the next Phase)
+- ❌ A certain test case refuses to pass → **classify as L1**
+- ❌ Field type decision unclear / API key missing → **classify as L1**
 
-→ 判断关键是问"还能不能继续往下推进"。能继续 = L1。
+→ The key to judgment is to ask "can we still keep moving forward?". Can continue = L1.
 
-**处理**：
-1. 把详情写入 `docs/05-交付/阻塞登记.md` 标 `[L0]`
-2. 输出给主代理一个清晰的"为什么必须停"的解释
-3. 主代理停下来问用户
+**Handling**:
+1. Write the details into `docs/05-交付/阻塞登记.md` tagged `[L0]`
+2. Output a clear "why we must stop" explanation to the main agent
+3. The main agent stops and asks the user
 
-### 🟡 L1 — 重要可推迟（不停 + 写 BLOCKERS）
+### 🟡 L1 — Important but deferrable (do not stop + write BLOCKERS)
 
-**判断标准**：当前做不下去某个具体点，但可以**用 mock/默认值绕过**或**标"未完成"跳过**先继续，**后续可补**。
+**Judgment criteria**: currently stuck on one specific point, but it can be **bypassed with a mock/default value** or **skipped by marking "incomplete"** to keep going, **and made up later**.
 
-例子：
-- 缺第三方 API key（用 mock 占位）
-- 字段类型决策不明（选合理默认 + 标 TODO）
-- 某个第三方库选型有争议（选用项目已有的同类）
-- 某个 endpoint 的具体业务规则需求里没说清（按"返回成功"的最小实现）
-- **调试工程师 3 轮修不好的 bug**（这块功能标"未完成"，主代理继续下一 Phase）
-- E2E 集成回归通过率 < 95% 但关键旅程已通（标 L1 的具体失败用例，让用户后期补修）
+Examples:
+- Missing third-party API key (use a mock as placeholder)
+- Field type decision unclear (pick a reasonable default + tag TODO)
+- Controversial choice of a third-party library (pick an equivalent already used by the project)
+- A specific business rule of some endpoint not clearly stated in the requirement (implement the minimal version that "returns success")
+- **A bug the 调试工程师 cannot fix in 3 rounds** (mark this functionality "incomplete", the main agent continues to the next Phase)
+- E2E integration regression pass rate < 95% but the critical journeys already pass (tag the specific failing cases as L1, let the user patch them later)
 
-**处理**：
-1. 在代码里加 `// TODO(BLOCKER-L1): <说明>` 注释
-2. 用临时方案让代码可编译可运行
-3. 追加到 `docs/05-交付/阻塞登记.md`：
+**Handling**:
+1. Add a `// TODO(BLOCKER-L1): <说明>` comment in the code
+2. Use a temporary approach so the code compiles and runs
+3. Append to `docs/05-交付/阻塞登记.md`:
 
 ```markdown
 ## [L1-001] <一句话标题>
@@ -57,20 +57,20 @@ Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所�
 - 修复指引：<怎么补>
 ```
 
-### 🟢 L2 — 一般决策（不停 + 写 DECISIONS）
+### 🟢 L2 — Minor decision (do not stop + write DECISIONS)
 
-**判断标准**：是技术选型/风格问题，**任何合理选择都不影响功能**。
+**Judgment criteria**: it is a tech choice/style issue, **any reasonable choice does not affect functionality**.
 
-例子：
-- UI 库微调（颜色、间距）
-- 命名风格小分歧（驼峰 vs snake_case 在某个新模块）
-- 选 Pinia 还是 Vuex（项目都没有的新需求）
-- 错误码起 `ERR_001` 还是 `INVALID_INPUT`
+Examples:
+- Minor UI tweaks (color, spacing)
+- Minor naming style divergence (camelCase vs snake_case in some new module)
+- Choosing Pinia vs Vuex (a new requirement where the project has neither)
+- Whether the error code starts as `ERR_001` or `INVALID_INPUT`
 
-**处理**：
-1. **优先沿用项目已有约定**（grep 现有代码学）
-2. 没约定就选最常见/最稳的方案
-3. 追加到 `docs/05-交付/实施决策.md`：
+**Handling**:
+1. **Prefer to follow the project's existing conventions** (grep existing code to learn)
+2. If no convention, pick the most common/most stable option
+3. Append to `docs/05-交付/实施决策.md`:
 
 ```markdown
 ## [D-001] <一句话标题>
@@ -80,7 +80,7 @@ Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所�
 - 如需调整：<怎么改>
 ```
 
-## 决策树
+## Decision tree
 
 ```
 遇到卡顿
@@ -92,9 +92,9 @@ Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所�
     └─ 是任何选择都不影响功能？→ YES → L2
 ```
 
-## 文件模板
+## File templates
 
-### docs/05-交付/阻塞登记.md（项目根，自动创建/追加）
+### docs/05-交付/阻塞登记.md (project root, auto-created/appended)
 
 ```markdown
 # 阻塞清单
@@ -108,7 +108,7 @@ Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所�
 [条目...]
 ```
 
-### docs/05-交付/实施决策.md（项目根，自动创建/追加）
+### docs/05-交付/实施决策.md (project root, auto-created/appended)
 
 ```markdown
 # 默认决策清单
@@ -118,9 +118,9 @@ Run 阶段的核心策略：**绝不让小问题打断流水线，但要把所�
 [条目...]
 ```
 
-## 约束
+## Constraints
 
-- 同一会话/同一 Run 内**不重复问用户**（用户已在 Brief 阶段对齐过总体方向）
-- 写入 BLOCKERS 必须有具体 `file:line`
-- L0 升级是严肃决定，不要随便用
-- 如果一个 L1 在多处出现（如 API key），合并为一条不要重复
+- Within the same session/same Run, **do not ask the user repeatedly** (the user already aligned on the overall direction during the Brief phase)
+- Writing to BLOCKERS must include a concrete `file:line`
+- Escalating to L0 is a serious decision, do not use it lightly
+- If one L1 appears in multiple places (e.g. API key), merge into a single entry, do not repeat

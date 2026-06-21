@@ -1,33 +1,33 @@
 ---
 name: 上下文预算
-description: 根据当前模型和预估工作量决定是否需要切片。当架构师做阶段切片决策、或 Run 阶段开始前估算时使用。
+description: Decide whether slicing is needed based on the current model and estimated workload. Used when the 架构师 makes the Phase slicing decision, or when estimating before the Run stage begins.
 ---
 
 # 上下文预算
 
-避免单段任务超出当前模型的上下文窗口。
+Avoid a single-segment task exceeding the current model's context window.
 
-## 输入
+## Inputs
 
-- 当前模型（从 `$ANTHROPIC_MODEL` 读，或问主代理当前用什么）
-- 预估工作量：
-  - 涉及代码行数（LOC）
-  - 涉及文档总字数
-  - 预计要读的文件数
+- Current model (read from `$ANTHROPIC_MODEL`, or ask the main agent what it is currently using)
+- Estimated workload:
+  - Lines of code involved (LOC)
+  - Total word count of documents involved
+  - Number of files expected to be read
 
-## 阈值表（留 30% 余量给输出+对话）
+## Threshold table (reserve 30% headroom for output + conversation)
 
-| 模型 | 总窗口 | 切片阈值 |
+| Model | Total window | Slicing threshold |
 |---|---|---|
-| `opus`（1M 长上下文模式） | 1,000,000 | **700,000** |
-| `opus` / `sonnet` / `haiku`（标准 200k） | 200,000 | 140,000 |
-| `glm`（glm-5.2[1m]，1M） | 1,000,000 | 700,000 |
+| `opus` (1M long-context mode) | 1,000,000 | **700,000** |
+| `opus` / `sonnet` / `haiku` (standard 200k) | 200,000 | 140,000 |
+| `glm` (glm-5.2[1m], 1M) | 1,000,000 | 700,000 |
 
-> 模型 id 以 `templates/model-tiers.yaml` 的 `model_ids` 为唯一真源；上表按 token 列窗口，换 Claude/GLM 版本只改 `model_ids`，**勿在本表抄 id**（曾因抄出带日期的 `claude-haiku-4-5-20251001` 孤儿行而漂移）。
+> Model ids use `templates/model-tiers.yaml`'s `model_ids` as the single source of truth; the table above lists windows by token — when switching Claude/GLM versions only modify `model_ids`, **do not copy ids into this table** (this previously drifted due to an orphan row copied as a dated `claude-haiku-4-5-20251001`).
 
-## Token 估算公式
+## Token estimation formula
 
-粗略估算（中文+英文混合代码）：
+Rough estimate (mixed Chinese + English code):
 
 ```
 estimated_tokens =
@@ -37,7 +37,7 @@ estimated_tokens =
   + 5000                     # 系统 prompt + skill + agent 定义基础开销
 ```
 
-## 决策
+## Decision
 
 ```
 if estimated_tokens < threshold:
@@ -50,14 +50,14 @@ else:
     → 警告用户："工作量过大，建议拆分需求范围或升级模型"
 ```
 
-## 切片原则
+## Slicing principles
 
-- **每个 Phase 必须独立可交付**（能跑通基本流程，不依赖未做的 Phase）
-- **不要按文件类型切**（不要"Phase1=后端 Phase2=前端"，那样测试无法跑）
-- **按业务功能切**（Phase1=登录全栈，Phase2=列表全栈，Phase3=编辑全栈）
-- **每个 Phase < 阈值的 70%**（留余量给意外的探索）
+- **Each Phase must be independently deliverable** (it can run through a basic flow, without depending on Phases not yet done)
+- **Do not slice by file type** (do not do "Phase1=backend Phase2=frontend" — tests cannot run that way)
+- **Slice by business feature** (Phase1=login full stack, Phase2=list full stack, Phase3=edit full stack)
+- **Each Phase < 70% of the threshold** (leave headroom for unexpected exploration)
 
-## 输出 → 写入 `docs/02-计划/阶段切片.md` 的开头
+## Output → write to the top of `docs/02-计划/阶段切片.md`
 
 ```markdown
 ## 上下文预算分析
@@ -73,20 +73,20 @@ else:
 - 涉及文件：<n>
 ```
 
-## 规模建议（--size，v0.7）
+## Size recommendation (--size, v0.7)
 
-没传 `--size` 时，除了估 token，还按信号给一个**规模档建议**（主代理在 Brief 入口用）：
+When `--size` is not passed, in addition to estimating tokens, also give a **size recommendation** based on signals (the main agent uses this at the Brief entry point):
 
-| 信号 | 建议 `--size` |
+| Signal | Recommended `--size` |
 |---|---|
-| 多文件/多层（前后端都动）、多仓、需求模糊建错代价高、动鉴权/数据模型/钱、要交接给人看 —— **命中 ≥2** | **large** |
-| 单个清晰功能、单仓、可能带 UI、低歧义 —— 命中 0~1 且不止"一处小改" | **medium**（lite） |
-| bug 修复 / 改文案 / 单函数 / 一处小改，且无上述高风险信号 | **small**（passthrough，直接 /goal） |
+| Multiple files/layers (both front and back touched), multiple repos, vague requirements with high cost-of-error, touches auth/data model/money, needs to be handed off for humans to read —— **hits ≥2** | **large** |
+| A single clear feature, single repo, possibly with UI, low ambiguity —— hits 0~1 and not just "a one-line tweak" | **medium** (lite) |
+| Bug fix / copy change / single function / a one-line tweak, with none of the above high-risk signals | **small** (passthrough, go straight to /goal) |
 
-输出一行：`建议 --size <档>（理由：<命中的信号>）`，交主代理在 confirm 时连同 `--mode` 给用户拍板。
+Output one line: `建议 --size <档>（理由：<命中的信号>）`, and hand it to the main agent to present to the user alongside `--mode` for a decision at confirm time.
 
-## 何时调用
+## When to invoke
 
-- 架构师生成 docs/02-计划/阶段切片.md 时
-- 用户直接问"这次任务大概要多少 token"
-- Run 阶段开始前主代理 sanity check
+- When the 架构师 generates docs/02-计划/阶段切片.md
+- When the user directly asks "roughly how many tokens will this task take"
+- Main agent sanity check before the Run stage begins

@@ -1,21 +1,21 @@
 ---
 name: 原型图理解
-description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面+组件级规格。当需求里包含原型图路径，或需求分析师需要把视觉转规格时使用。
+description: Convert PNG/JPG screenshots or Figma-exported JSON into structured page + component-level specs. Use when a requirement contains a prototype image path, or when 需求分析师 needs to turn visuals into specs.
 ---
 
 # 原型图理解
 
-把视觉/设计稿转成下游可直接实现的组件级规格。
+Turn visual/design assets into component-level specs that downstream agents can implement directly.
 
 ## 输入
 
-- PNG/JPG 截图（用 Read 工具直接多模态识别）
-- Figma 导出的 JSON（用 Read + Grep 解析层级结构）
-- 用户口头描述（如有）
+- PNG/JPG screenshots (recognized directly via multimodal using the Read tool)
+- Figma-exported JSON (parse the hierarchy using Read + Grep)
+- User's verbal description (if any)
 
 ## 输出格式
 
-产出中间表示（写入 `docs/00-需求/界面规格.md`），由需求分析师合并进 **`docs/03-原型/原型功能清单.yaml`**（下游 single source，架构师/全栈实现/视觉验证/E2E 都读这个 yaml，不直接读 界面规格.md）：
+Produce an intermediate representation (written to `docs/00-需求/界面规格.md`), which 需求分析师 merges into **`docs/03-原型/原型功能清单.yaml`** (the downstream single source — 架构师 / 全栈实现 / 视觉验证 / E2E all read this yaml, not 界面规格.md directly):
 
 ```markdown
 # UI 规格
@@ -52,30 +52,30 @@ description: 把 PNG/JPG 截图或 Figma 导出 JSON 转换为结构化的页面
 
 ## 工作流
 
-1. **如果是 PNG/JPG**：
-   - 直接 Read，多模态识别
-   - 描述布局（顶部 / 左 / 右 / 中部 / 底部）
-   - 识别每个组件的类型（按钮、表单、列表、卡片、弹窗）
-   - 推断数据来源（"应该来自 GET /api/users"）
-   - **不确定就标问号**，不要瞎猜
+1. **If it is a PNG/JPG**:
+   - Read directly, recognize via multimodal
+   - Describe the layout (top / left / right / middle / bottom)
+   - Identify the type of each component (button, form, list, card, modal)
+   - Infer data sources ("should come from GET /api/users")
+   - **If unsure, mark it with a question mark** — do not guess blindly
 
-2. **如果是 Figma JSON**：
-   - 解析 frames → 页面
-   - 解析 children → 组件树
-   - text node 当作文案，frame node 当作容器
-   - 优先用真实组件名而不是 frame 自动命名
+2. **If it is Figma JSON**:
+   - Parse frames → pages
+   - Parse children → component tree
+   - Treat text nodes as copy, frame nodes as containers
+   - Prefer real component names over auto-generated frame names
 
-3. **始终输出"不确定项"清单** → 让需求分析师汇总到 docs/00-需求/不确定项.md
+3. **Always output an "uncertainties" checklist** → let 需求分析师 aggregate it into docs/00-需求/不确定项.md
 
 ## 约束
 
-- 不输出实现代码（那是全栈实现 agent 的事）
-- 不指定 UI 库（那是 DECISIONS）
-- 看不清的细节明确写"看不清，假设 X"，不要硬猜
-- 如果原型图明显与需求文档矛盾，**两边都列出来**让用户判断
+- Do not output implementation code (that is the 全栈实现 agent's job)
+- Do not specify a UI library (that is a DECISION)
+- For details you cannot see clearly, write explicitly "cannot see clearly, assume X" — do not force a guess
+- If the prototype clearly contradicts the requirements doc, **list both sides** and let the user judge
 
 ## 何时调用
 
-- 需求分析师在阅读输入时遇到图片
-- 用户直接说"理解这张图"
-- 主代理在 Brief 阶段发现 `docs/03-原型/` 有未处理的图
+- 需求分析师 encounters images while reading the input
+- The user says directly "understand this image"
+- The main agent, during the Brief phase, finds unprocessed images in `docs/03-原型/`

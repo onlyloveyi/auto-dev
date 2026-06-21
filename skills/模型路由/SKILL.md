@@ -1,46 +1,46 @@
 ---
 name: 模型路由
-description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶段选完 mode 后、或主代理派发 agent 前使用。
+description: Decide which model + effort tier each agent uses. Use after a mode has been chosen in the Brief phase, or before the main agent dispatches an agent.
 ---
 
 # 模型路由
 
-按"决策成本 vs 创造性 vs 容错性"给每个 agent 分配模型 + effort 档位，省钱不省质量。
+Allocate a model + effort tier to each agent by "cost of being wrong vs creativity vs fault tolerance" — save cost without sacrificing quality.
 
-> **权威源是 `templates/model-tiers.yaml`**，本文件是给 Claude Code 主对话快速理解用。两者不一致以 yaml 为准。
+> **The authoritative source is `templates/model-tiers.yaml`**; this file is for the Claude Code main conversation to quickly understand. When the two disagree, the yaml wins.
 >
-> **v0.6 注**：模型档（mode）与**规模档（size，`--size large|medium|small`）正交**——前者决定用多贵的模型，后者决定跑多重的流程（见 `model-tiers.yaml` 的 `sizes:`）。本文件只管 mode。
+> **v0.6 note**: the model tier (mode) and the **size tier (size, `--size large|medium|small`) are orthogonal** — the former decides how expensive a model to use, the latter decides how heavy a workflow to run (see `model-tiers.yaml`'s `sizes:`). This file only governs mode.
 
 ## 10 个 agent 路由表
 
-### `quality` 模式 — 全 Opus + max effort
+### `quality` 模式 — all Opus + max effort
 
 | Agent | 模型 | Effort |
 |---|---|---|
 | 全部 | Opus | max |
 
-成本：基线 100%。用于：关键交付、正式上线前最后一轮。
+Cost: 100% baseline. Used for: critical delivery, the final round before a production release.
 
-### `balanced` 模式 ⭐ 默认
+### `balanced` 模式 ⭐ default
 
 | Agent | 模型 | Effort | 理由 |
 |---|---|---|---|
-| 需求分析师 | **Opus** | xhigh | 理解错全盘错 + 输出原型功能清单 yaml |
-| 架构师 | **Opus** | **max** | 一次定型，错了全盘崩 |
-| **全栈实现** ⭐ | **Opus** | xhigh | Phase 内端到端决策；不能用 Sonnet（实现质量崩盘风险） |
-| E2E工程师 | **Opus** | **max** | 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重 |
-| 调试工程师 | **Opus** | **max** | 跨栈根因定位，弱模型乱修 |
-| 安全审计员 | **Opus** | **max** | 漏报后果严重 |
-| 拓扑探测 | Sonnet | medium | 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架） |
-| 工作树管理 | Sonnet | low | git 命令编排 |
-| 交付经理 | Sonnet | medium | 收尾汇总 |
-| done-check ⭐ | Sonnet | medium | v0.6 S1：完成判定闸，每 Phase 一次独立核验 |
+| 需求分析师 | **Opus** | xhigh | A misunderstanding here breaks everything + it outputs the 原型功能清单.yaml |
+| 架构师 | **Opus** | **max** | Set once; get it wrong and everything collapses |
+| **全栈实现** ⭐ | **Opus** | xhigh | End-to-end decisions within a Phase; cannot use Sonnet (risk of implementation-quality collapse) |
+| E2E工程师 | **Opus** | **max** | Tier upgrade in 0.5.9: 5-category integration regression + hard gate at 95%; the cost of a missed bug is severe |
+| 调试工程师 | **Opus** | **max** | Cross-stack root-cause localization; a weaker model flails with wrong fixes |
+| 安全审计员 | **Opus** | **max** | The cost of a missed bug is severe |
+| 拓扑探测 | Sonnet | medium | 8-item ground-truth probe (data source / cache / migration / port / profile / mock drift / login encryption / auth framework) |
+| 工作树管理 | Sonnet | low | Git command orchestration |
+| 交付经理 | Sonnet | medium | Wrap-up summary |
+| done-check ⭐ | Sonnet | medium | v0.6 S1: completion gate, one independent verification per Phase |
 
-成本：约 45-50%（0.5.9 起 E2E max + 拓扑探测 medium 升档后比 0.5.8 略增）。用于：日常开发、迭代、PoC。
+Cost: about 45-50% (slightly higher than 0.5.8 after the 0.5.9 E2E max + 拓扑探测 medium upgrades). Used for: daily development, iteration, PoC.
 
-⚠️ **重要**：0.5 起 balanced 模式下**实现 agent 也用 Opus**（不再降到 Sonnet）。原因：之前 0.4 时代用 Sonnet 写代码出现"实现质量崩盘 + 跑偏原型"问题，决定保住实现层质量。
+⚠️ **Important**: from 0.5 on, the implementation agent also uses **Opus** under balanced mode (no longer downgraded to Sonnet). Reason: in the 0.4 era, using Sonnet to write code caused "implementation-quality collapse + drifting from the prototype"; we chose to protect implementation-layer quality.
 
-### `economy` 模式 — 全 Sonnet（不用 Haiku，避免实现质量崩盘）
+### `economy` 模式 — all Sonnet (no Haiku, to avoid implementation-quality collapse)
 
 | Agent | 模型 | Effort |
 |---|---|---|
@@ -48,24 +48,24 @@ description: 决定每个 agent 用哪个模型 + effort 档位。当 Brief 阶�
 | 全栈实现 / E2E工程师 | Sonnet | medium |
 | 交付经理 / 拓扑探测 / 工作树管理 | Sonnet | low |
 
-成本：约 15%。用于：探索、验证想法、可丢弃 demo。
+Cost: about 15%. Used for: exploration, validating ideas, throwaway demos.
 
-⚠️ 警告：
-- 安全审计员降级会增加漏报
-- 全栈实现降级 Sonnet 会损失实现质量（可能跑偏 PRD 或踩历史坑）
-- 不用 Haiku 是用户偏好（Haiku 在长 system prompt 下表现不稳定）
+⚠️ Warnings:
+- Downgrading 安全审计员 increases missed bugs
+- Downgrading 全栈实现 to Sonnet sacrifices implementation quality (may drift from the PRD or re-hit historical pitfalls)
+- Not using Haiku is a user preference (Haiku is unstable under long system prompts)
 
-### `glm` 模式（v0.6 S0.3 — Pattern A：Opus 规划 / GLM 实现）
+### `glm` 模式（v0.6 S0.3 — Pattern A: Opus plans / GLM implements）
 
-整会话级，不是按 agent 路由——用 `scripts/claude-glm.sh` 起一个指向智谱 endpoint 的 Claude Code 会话，launcher 在 endpoint 层把 opus/sonnet→`glm-5.2[1m]`、haiku→`glm-4.7`（+ `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` 开 1M）。所以 brief 在桌面 Opus(Max) 跑、run 在 GLM 会话跑，靠 `docs/` + git 交接。
+Session-level, not per-agent routing — use `scripts/claude-glm.sh` to launch a Claude Code session pointed at the Zhipu endpoint; the launcher maps opus/sonnet→`glm-5.2[1m]` and haiku→`glm-4.7` at the endpoint layer (+ `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000` to enable 1M). So brief runs in desktop Opus(Max), run runs in the GLM session, and they hand off via `docs/` + git.
 
-- effort 会透传成 GLM 的 reasoning_effort，进会话后 `/effort max` 开满。
-- 成本走 GLM coding plan 额度（仅当 endpoint = open.bigmodel.cn/api/anthropic）。
-- ⚠️ 一个 session 只能一个 provider：没法"只让某个 agent 走 GLM、其余 Opus"——要混就靠两个会话（Pattern A）。
+- effort is passed through as GLM's reasoning_effort; run `/effort max` after entering the session to max it out.
+- Cost is billed against the GLM coding plan quota (only when endpoint = open.bigmodel.cn/api/anthropic).
+- ⚠️ A session can only have one provider: there's no way to "route only a specific agent to GLM while the rest stay on Opus" — to mix, use two sessions (Pattern A).
 
 ## Effort 档位说明
 
-Claude Code subagent frontmatter 标准字段，覆盖主对话的 session effort：
+A standard field in Claude Code subagent frontmatter; it overrides the main conversation's session effort:
 
 | 档位 | Opus 4.8 | Sonnet 4.6 | Haiku 4.5 |
 |---|---|---|---|
@@ -75,17 +75,17 @@ Claude Code subagent frontmatter 标准字段，覆盖主对话的 session effor
 | `xhigh` | ✅ | ❌ | ❌ |
 | `max` | ✅ | ❌ | ❌ |
 
-只有 Opus 支持 5 档；Sonnet/Haiku 都只支持 low/medium/high 3 档。
+Only Opus supports all 5 tiers; both Sonnet and Haiku support only low/medium/high (3 tiers).
 
-**在 economy 模式（全 Sonnet）下原本想用 max 的 agent 自动降到 high**——这是 Sonnet 上限。
+**Under economy mode (all Sonnet), an agent that would normally use max is automatically downgraded to high** — this is Sonnet's ceiling.
 
 ## 实现机制
 
-agent `frontmatter` 用 model **token**（`opus`/`sonnet`，v0.6 起不写死版本号）+ effort（balanced 默认）；token 由 `model_ids` 解析（Pattern A 下经 launcher 映射到 glm）。如果用户选了别的模式：
+An agent's `frontmatter` uses a model **token** (`opus`/`sonnet`, no hardcoded version number from v0.6 on) + effort (balanced by default); the token is resolved by `model_ids` (under Pattern A it is mapped to glm via the launcher). If the user selects a different mode:
 
-### 方案 A（默认）：主对话覆盖
+### 方案 A (default): main-conversation override
 
-主对话在 dispatch 子代理前，根据 mode 显式覆盖：
+Before dispatching a subagent, the main conversation explicitly overrides based on the mode:
 
 ```
 quality   → 主对话调 Agent tool 时传 model="opus" + effort 升到 max
@@ -93,9 +93,9 @@ balanced  → 用 agent frontmatter 默认（无需覆盖）
 economy   → 主对话调时降到 sonnet + effort 适当下调
 ```
 
-### 方案 B：写入运行时配置（暂不实现，留接口）
+### 方案 B: write a runtime config (not implemented yet; interface reserved)
 
-`.auto-dev/state/runtime.yaml`：
+`.auto-dev/state/runtime.yaml`:
 
 ```yaml
 mode: balanced
@@ -105,20 +105,20 @@ overrides:
     effort: max     # 用户特别想给某个 agent 加档位（pin 具体 id 也行，但一般用 token）
 ```
 
-## 自适应升降档（高级，目前未启用）
+## 自适应升降档 (advanced, currently disabled)
 
-**质量门**：每个非-Opus agent 完成后由调试工程师抽检：
-1. 第一次失败 → 同档重做（提示词加强）
-2. 第二次失败 → 升一档（Sonnet→Opus）重做
-3. 第三次失败 → 升 **L1** BLOCKER（写登记继续，不停——与现行 L0/L1 设计一致；旧文写 L0 系残留）
+**Quality gate**: after each non-Opus agent finishes, 调试工程师 spot-checks it:
+1. First failure → redo at the same tier (with a strengthened prompt)
+2. Second failure → upgrade one tier (Sonnet→Opus) and redo
+3. Third failure → raise an **L1** BLOCKER (log it and continue, don't stop — consistent with the current L0/L1 design; legacy text writing L0 is a leftover)
 
-> **v0.6 S1 接口**：这套"升降档"就是"按错的代价分配 + 卡住升级"规则的落点。
-> S1 的「完成判定」独立评估器（客观清单闸）将作为触发器：判定不过 → 同档重做；连续不过 → 升一档（如 GLM → Opus）。
-> 评估器只核客观证据；深度对错仍归测试 / E2E / 安全审计。
+> **v0.6 S1 interface**: this "tier upgrade/downgrade" is the landing point of the "allocate by cost of being wrong + escalate when stuck" rule.
+> The S1 「完成判定」 independent evaluator (an objective-checklist gate) acts as the trigger: failing the check → redo at the same tier; repeated failures → upgrade one tier (e.g. GLM → Opus).
+> The evaluator only checks objective evidence; deep correctness is still owned by tests / E2E / 安全审计.
 
 ## 用户自定义
 
-允许在项目根 `.auto-dev/state/routing.local.yaml` 完全覆盖：
+A full override is allowed in the project root's `.auto-dev/state/routing.local.yaml`:
 
 ```yaml
 mode: custom
@@ -133,9 +133,9 @@ agents:
 
 ## 何时调用
 
-- Brief 阶段最后一步（1.5）问用户选 mode
-- 主对话 dispatch 子代理前查路由表
-- 用户问"这次会花多少钱"时给估算
+- The last step (1.5) of the Brief phase asks the user to pick a mode
+- Before the main conversation dispatches a subagent, consult the routing table
+- When the user asks "how much will this run cost", provide an estimate
 
 ## 模型 ID 映射
 
