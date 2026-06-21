@@ -68,7 +68,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 0.5 合并为单 agent 端到端：**像人类工程师一样思考，前后端互相印证**。
 
-## 10 个 Skill（agent 调用，可独立调用）
+## 9 个 Skill（agent 调用，可独立调用）
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
@@ -78,7 +78,6 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **原型图理解** | 需求分析师 | 把 PNG/Figma 转成组件级规格 |
 | **上下文预算** | 架构师 | 估算总 token，决定 Phase 切片粒度 |
 | **阻塞分级** | 全栈实现 / 调试工程师 | L0/L1/L2 分级处理 |
-| **多仓协同** | 工作树管理 / 交付经理 | `docs/02-计划/仓库拓扑.yaml` 下的 worktree + OpenAPI 契约协调 |
 | **模型路由** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
 | **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
 | **multi-repo-worktree** | 用户手工调用 | 多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
@@ -192,9 +191,7 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 
 ## 多仓 + worktree
 
-`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段为每个 repo 建 worktree，`docs/01-设计/API契约.yaml` 协调跨仓接口对齐。
-
-详见 `skills/多仓协同/SKILL.md`。
+`docs/02-计划/仓库拓扑.yaml` 声明所有相关 repo（前端/后端/AI 各自独立 git）。Run 阶段由 `@工作树管理` agent 为每个 repo 建 worktree，`docs/01-设计/API契约.yaml` 协调跨仓接口对齐、交付经理做 PR cross-link。手动起隔离联调环境见 `skills/multi-repo-worktree/SKILL.md`。
 
 ## 0.5 关键设计决策（吸取的教训）
 

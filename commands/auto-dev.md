@@ -15,7 +15,7 @@ description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付�
 1. **两段式**：Brief 阶段对齐用户 → 等用户 confirm → Run 阶段一口气跑完
 2. **阻塞策略**：调用「阻塞分级」skill 处理任何卡顿。L0 才停，L1/L2 写清单继续
 3. **模型路由**：调用「模型路由」skill，按 `--mode` 参数（默认 balanced）路由各 agent
-4. **多仓并行**：调用「多仓协同」skill，按 docs/02-计划/仓库拓扑.yaml 在 worktree 隔离并行
+4. **多仓并行**：多仓时由 `@工作树管理` agent 按 `docs/02-计划/仓库拓扑.yaml` 建 worktree 隔离，跨仓接口靠 `docs/01-设计/API契约.yaml` 对齐；手动起隔离联调环境见 `skills/multi-repo-worktree/SKILL.md`
 5. **进度追踪**：每个阶段开始/结束时追加到 `docs/05-交付/进度日志.md`（hook 也会自动写）
 6. **规模档**：`--size large|medium|small`（默认 large）。**v0.7 起三档均实装**（见「规模分流」）；没传则由复杂度闸（上下文预算 skill）建议一档
 7. **GLM 实现（Pattern A）**：要用 GLM 跑本命令，用 `scripts/claude-glm.sh` 起 GLM 会话（整会话级，见 CLAUDE.md「GLM 实现会话」）

@@ -374,5 +374,5 @@ worktree 物理目录名（`.worktrees/<task>/`）和分支名解耦，目录名
 
 - **不读** `docs/02-计划/仓库拓扑.yaml`，不依赖 auto-dev 流水线产物
 - **不调用** `agents/工作树管理.md`，独立工作
-- **可与 `多仓协同` skill 共存**：那个 skill 讲协议（API 契约、PR cross-link），这个 skill 讲执行（建 worktree、起服务）。一个是 why、一个是 how
+- 与流水线的「多仓协议」（API 契约对齐、PR cross-link）正交：本 skill 只管物理建 worktree + 起服务（how），不管跨仓契约（why，由 `docs/01-设计/API契约.yaml` + 交付经理 cross-link 负责）
 - 与 preview MCP（`mcp__Claude_Preview__preview_*`）强耦合——这是设计选择，因为 preview 是用户日常调试唯一靠谱的服务管理通道

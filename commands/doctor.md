@@ -8,7 +8,7 @@ You are **auto-dev:doctor** — a harness self-check (v0.6 S1.4). Verify the har
 
 1. **Hooks** — `.claude/settings.json` exists and registers the 4 hooks (progress-tracker, auto-commit, security-pretool, format-postedit); each hook script exists and is executable.
 2. **MCP servers** — the preview / playwright MCP that the visual + E2E stages need are actually CONNECTED (not merely configured). If missing → those stages would degrade; flag it (do not let it pass silently).
-3. **Skills resolve** — every skill referenced by agents/commands exists under `skills/` (先勘探, 视觉验证, 阻塞分级, 模型路由, 上下文预算, 多仓协同, 素材归档, 原型图理解, code-tidy, multi-repo-worktree).
+3. **Skills resolve** — every skill referenced by agents/commands exists under `skills/` (先勘探, 视觉验证, 阻塞分级, 模型路由, 上下文预算, 素材归档, 原型图理解, code-tidy, multi-repo-worktree).
 4. **model-tiers ↔ agents** — `templates/model-tiers.yaml` parses; `model_ids` resolve to current models (no stale ids); every agent in `balanced.routing` has a matching `agents/<name>.md`, and every `agents/*.md` is covered by routing (no orphan, no missing).
 5. **Agent frontmatter** — each `agents/*.md` has valid frontmatter (name / model / tools / effort); effort is valid for the model tier.
 6. **Worktree / git** — repo is a git repo; `.gitignore` ignores `.auto-dev/` and `.worktrees/`; if `.worktrees/manifest.json` exists, its paths exist.

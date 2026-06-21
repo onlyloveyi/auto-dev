@@ -71,7 +71,7 @@ cd /path/to/your-project
 
 > 0.5 起把旧版「后端实现 || 前端实现 || 单测工程师」三 agent 并行合并为「全栈实现」单 agent — 见 [CLAUDE.md "历史教训" 一节](./CLAUDE.md#历史教训为什么合并到全栈实现单-agent)。
 
-## 10 个 Skill
+## 9 个 Skill
 
 | Skill | 主要消费方 |
 |---|---|
@@ -81,7 +81,6 @@ cd /path/to/your-project
 | 原型图理解 | 需求分析师 |
 | 上下文预算 | 架构师 |
 | 阻塞分级 | 全栈实现 / 调试工程师 |
-| 多仓协同 | 工作树管理 / 交付经理 |
 | 模型路由 | 主对话 Brief 阶段 |
 | code-tidy | verify 段（E2E 前）：精简清理，不查 bug（v0.6）|
 | multi-repo-worktree | 用户手工调用：多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
@@ -158,7 +157,7 @@ auto-dev/
 
 | 工具 | 路径 | 用途 |
 |---|---|---|
-| `up-all.sh` / `down-all.sh` | `scripts/` | E2E 跨 repo 启动 / 清理（多仓协同 skill 用，但用户也可手动跑）|
+| `up-all.sh` / `down-all.sh` | `scripts/` | 跨 repo 启动 / 清理（手动跨仓联调用；流水线侧 E2E 工程师当前内联启动，未调本脚本）|
 | `cleanup-worktrees.sh` | `scripts/` | 清理 git worktree（被 `/auto-dev:cleanup` 间接调用，用户也可独立跑） |
 
 > 这些是"可选层"工具，不参与默认 Brief→Run 流水线，不集成进 init/auto-dev/run 命令。需要时手动复制/跑。
