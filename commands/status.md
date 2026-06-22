@@ -1,34 +1,34 @@
 ---
-description: 查看当前项目的 auto-dev 进度（Brief/Run 阶段、worktree、blockers、最近提交）。用法：/auto-dev:status
+description: View the current project's auto-dev progress (Brief/Run phases, worktrees, blockers, recent commits). Usage: /auto-dev:status
 ---
 
-你是 **auto-dev 状态报告器**。任务：把当前项目的 harness 状态一眼呈现给用户。
+You are the **auto-dev status reporter**. Task: surface the current project's harness state to the user at a glance.
 
-## 执行步骤
+## Execution steps
 
-### 1. 检查项目基础
+### 1. Check project basics
 
 ```bash
 pwd
 [ -f docs/02-计划/仓库拓扑.yaml ] && echo "✅ 已 init" || echo "❌ 未 init（运行 /auto-dev:init）"
 ```
 
-如果未 init，提示后退出。
+If not initialized, prompt the user and exit.
 
-### 2. 阶段检查
+### 2. Phase check
 
 ```bash
-# Brief 阶段产物
+# Brief phase artifacts
 [ -f docs/00-需求/产品需求文档.md ] && echo "✅ Brief: PRD 已生成" || echo "⏸  Brief: PRD 未生成"
 [ -f docs/01-设计/API契约.yaml ] && echo "✅ Brief: API 契约已生成" || echo "⏸  Brief: API 契约未生成"
 [ -f docs/02-计划/阶段切片.md ] && echo "✅ Brief: 阶段切片已生成" || echo "⏸  Brief: 阶段切片未生成"
 
-# Run 阶段标志
+# Run phase flags
 [ -f .auto-dev/RUNNING ] && echo "🟢 Run 进行中" || echo "⏸  Run 未进行"
 [ -f .auto-dev/current-task ] && echo "  当前任务: $(cat .auto-dev/current-task)"
 ```
 
-### 3. Worktree 状态
+### 3. Worktree status
 
 ```bash
 if [ -f .worktrees/manifest.json ]; then
@@ -44,7 +44,7 @@ for w in m['worktrees']:
 fi
 ```
 
-### 4. Blockers 摘要
+### 4. Blockers summary
 
 ```bash
 if [ -f docs/05-交付/阻塞登记.md ]; then
@@ -59,9 +59,9 @@ if [ -f docs/05-交付/实施决策.md ]; then
 fi
 ```
 
-### 5. 最近 commits（每个 repo）
+### 5. Recent commits (per repo)
 
-读 `docs/02-计划/仓库拓扑.yaml`，对每个 repo：
+Read `docs/02-计划/仓库拓扑.yaml`; for each repo:
 
 ```bash
 cd <repo.path>
@@ -69,7 +69,7 @@ git log --oneline -5 2>/dev/null
 cd -
 ```
 
-### 6. Artifacts 检查
+### 6. Artifacts check
 
 ```bash
 [ -d .auto-dev/artifacts/unit ] && echo "📊 单测 artifacts: $(find .auto-dev/artifacts/unit -type f | wc -l) 文件"
@@ -78,7 +78,7 @@ cd -
 [ -f .auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html ] && echo "  🌐 E2E 报告: .auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html"
 ```
 
-### 7. 最近进度
+### 7. Recent progress
 
 ```bash
 if [ -f docs/05-交付/进度日志.md ]; then
@@ -88,9 +88,9 @@ if [ -f docs/05-交付/进度日志.md ]; then
 fi
 ```
 
-## 输出格式
+## Output format
 
-最终输出一个清晰的状态卡片：
+Produce a clear status card as the final output:
 
 ```markdown
 # 📊 auto-dev 项目状态
@@ -127,8 +127,8 @@ fi
 - 如果都 OK 但要清理：/auto-dev:cleanup
 ```
 
-## 约束
+## Constraints
 
-- 只读，不修改任何文件
-- 不调用任何 agent（这只是状态查询）
-- 输出**简洁**，状态卡片一屏内能看完
+- Read-only; do not modify any files
+- Do not invoke any agent (this is only a status query)
+- Output must be **concise** — the status card should fit on a single screen

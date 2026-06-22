@@ -1,16 +1,16 @@
 ---
-description: 在当前目录初始化 auto-dev 项目结构（建中文目录、复制模板、配 hooks、配 .gitignore）。用法：/auto-dev:init [--force]
+description: Initialize an auto-dev project structure in the current directory (create Chinese directories, copy templates, configure hooks, configure .gitignore). Usage: /auto-dev:init [--force]
 ---
 
-你是 **auto-dev 项目初始化器**。任务：把当前工作目录配置成 auto-dev 可用的项目，**全部按"10 阶段中文项目管理目录"**。
+You are the **auto-dev project initializer**. Task: configure the current working directory as an auto-dev-ready project, **fully following the "10-phase Chinese project-management directory" structure**.
 
-## 用户输入
+## User input
 
-`$ARGUMENTS`（可能含 `--force` 表示覆盖已有文件）
+`$ARGUMENTS` (may contain `--force` to overwrite existing files)
 
-## 执行规则
+## Execution rules
 
-### 1. 探明现状
+### 1. Detect current state
 
 ```bash
 pwd
@@ -22,15 +22,15 @@ ls -la
 [ -f docs/02-计划/仓库拓扑.yaml ] && echo "✅ 仓库拓扑已存在"
 ```
 
-把现状列给用户看。
+Show the current state to the user.
 
-### 2. 调用topology-probe
+### 2. Invoke topology-probe
 
-调用 `@topology-probe` agent，让它扫描当前目录的 repo 结构并生成 `docs/02-计划/仓库拓扑.yaml` 草稿。
+Invoke the `@topology-probe` agent and have it scan the current directory's repo structure and generate a draft `docs/02-计划/仓库拓扑.yaml`.
 
-### 3. 创建中文目录骨架
+### 3. Create the Chinese directory skeleton
 
-⭐ **harness 标准目录**（所有 agent/skill/hook 都向这套路径写）：
+⭐ **harness standard directories** (all agents/skills/hooks write to this set of paths):
 
 ```bash
 mkdir -p docs/00-需求
@@ -47,55 +47,55 @@ mkdir -p .auto-dev/{state,logs,artifacts/e2e,artifacts/unit,e2e}
 mkdir -p .claude
 ```
 
-每个目录建好后报告 ✅ 或 ⏭ 已存在。
+Report ✅ or ⏭ already exists for each directory after creation.
 
-**目录用途速记**（写到 `docs/README.md`）：
+**Directory-purpose quick reference** (write to `docs/README.md`):
 
-| 目录 | 谁写 | 内容 |
+| Directory | Written by | Content |
 |---|---|---|
-| `00-需求/` | requirements-analyst + 用户 | 原始需求、PRD、不确定项、领域词表 |
-| `01-设计/` | architect | 数据库设计、API 契约、技术决策 |
-| `02-计划/` | architect + topology-probe | 阶段切片、风险登记、仓库拓扑 |
-| `03-原型/` | 用户提供 | 原型图、设计稿、提示词 |
-| `04-测试/` | E2E 工程师 + visual-verify skill | E2E 用例 + 报告 + 视觉对比 |
-| `05-交付/` | fullstack-implementer + delivery-manager | 阻塞登记、实施决策、进度日志、交付报告 |
-| `06-质量与安全/` | security-auditor | 安全审计报告 |
-| `07-沟通管理/` | 用户为主 | 会议纪要、临时文件、现场照片 |
-| `08-验收与上线/` | 用户为主 | 业务验收单、上线计划、用户培训材料 |
-| `09-项目收尾/` | 用户为主 | 项目收尾报告、维护合同、经验总结 |
+| `00-需求/` | requirements-analyst + user | Original requirements, PRD, uncertainties, domain glossary |
+| `01-设计/` | architect | Database design, API contract, technical decisions |
+| `02-计划/` | architect + topology-probe | Phase slicing, risk register, repo topology |
+| `03-原型/` | User-provided | Prototypes, design comps, prompts |
+| `04-测试/` | e2e-engineer + visual-verify skill | E2E cases + reports + visual diffs |
+| `05-交付/` | fullstack-implementer + delivery-manager | Blocker log, implementation decisions, progress log, delivery report |
+| `06-质量与安全/` | security-auditor | Security audit report |
+| `07-沟通管理/` | Mostly the user | Meeting minutes, ad-hoc files, on-site photos |
+| `08-验收与上线/` | Mostly the user | Business acceptance forms, go-live plan, user-training materials |
+| `09-项目收尾/` | Mostly the user | Project-closure report, maintenance contracts, lessons learned |
 
-### 3.5 智能asset-archive（如果项目根有杂乱顶层项）⭐
+### 3.5 Smart asset-archive (if the project root has messy top-level items) ⭐
 
-刚建好的 docs/ 骨架是空的。如果用户已经在项目根扔了一堆素材（需求初稿、原型图、指导手册、会议纪要……），调用 `auto-dev:asset-archive` skill 把它们扫描+归位。
+The freshly created docs/ skeleton is empty. If the user has already dropped a pile of materials into the project root (requirement drafts, prototypes, guidance manuals, meeting minutes...), invoke the `auto-dev:asset-archive` skill to scan and place them.
 
-**何时跳过这一步**：
-- 项目根除了 `backend/`、`front/`、`docs/`、`.git`、`.gitignore`、`README.md`、`LICENSE`、`CLAUDE.md` 等标准项之外没有别的东西
+**When to skip this step**:
+- The project root has nothing besides standard items like `backend/`, `front/`, `docs/`, `.git`, `.gitignore`, `README.md`, `LICENSE`, `CLAUDE.md`
 
-**何时执行**：
-- 看到顶层有 `*.md`、`*.docx`、`*.pdf`、`*.png` 散落
-- 看到顶层有 `原型图/`、`需求/`、`会议纪要/` 等中文目录
+**When to run it**:
+- Top-level has scattered `*.md`, `*.docx`, `*.pdf`, `*.png`
+- Top-level has Chinese directories like `原型图/`, `需求/`, `会议纪要/`
 
-**执行方式**：
+**How to run it**:
 
 ```
-调用 auto-dev:asset-archive skill
-→ skill 扫描顶层 + 给出归档建议表 + 等用户回 A/E/K/S
-→ 用户确认后执行 mv（带改名清理）
-→ skill 输出报告
+Invoke the auto-dev:asset-archive skill
+→ the skill scans the top level + gives an archiving-suggestion table + waits for user to reply A/E/K/S
+→ after the user confirms, perform mv (with rename cleanup)
+→ the skill outputs a report
 ```
 
-⚠️ **不要让 init 自己做判断**——`asset-archive` skill 自带规则表 + 多模态兜底，让它处理就行。
+⚠️ **Do not let init judge this itself** — the `asset-archive` skill ships with its own rule table + multimodal fallback; just let it handle it.
 
-### 4. 复制模板（不覆盖已有，除非 --force）
+### 4. Copy templates (do not overwrite existing, unless --force)
 
-| 模板 | 目标 |
+| Template | Target |
 |---|---|
 | `${CLAUDE_PLUGIN_ROOT}/templates/playwright.config.ts` | `./.auto-dev/e2e/playwright.config.ts` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/playwright-login.mjs` | `./.auto-dev/e2e/playwright-login.mjs` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/baseline-screenshots.mjs` ⭐ | `./.auto-dev/e2e/baseline-screenshots.mjs` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/visual-check.mjs` ⭐ | `./.auto-dev/e2e/visual-check.mjs` |
 | `${CLAUDE_PLUGIN_ROOT}/templates/login.config.example.json` | `./.auto-dev/state/login.config.example.json` |
-| `${CLAUDE_PLUGIN_ROOT}/templates/MOCK_CONTRACT.example.md` ⭐ | `./<frontend>/mock/MOCK_CONTRACT.md`（**只在前端目录有 mock/ 子目录时复制**）|
+| `${CLAUDE_PLUGIN_ROOT}/templates/MOCK_CONTRACT.example.md` ⭐ | `./<frontend>/mock/MOCK_CONTRACT.md` (**only copy when the frontend directory has a mock/ subdirectory**)|
 | `${CLAUDE_PLUGIN_ROOT}/templates/settings.json` | `./.claude/settings.json` |
 
 ```bash
@@ -108,13 +108,13 @@ else
 fi
 ```
 
-### 5. 创建占位文件（如果不存在）
+### 5. Create placeholder files (if they don't exist)
 
 - `docs/05-交付/阻塞登记.md`
 - `docs/05-交付/实施决策.md`
 - `docs/05-交付/进度日志.md`
 
-模板内容：
+Template contents:
 
 `docs/05-交付/阻塞登记.md`:
 ```markdown
@@ -141,7 +141,7 @@ fi
 > 由 auto-dev harness 自动维护
 ```
 
-### 6. 追加 .gitignore
+### 6. Append to .gitignore
 
 ```bash
 if [ -f .gitignore ] && ! grep -q "^\.auto-dev/$" .gitignore; then
@@ -150,32 +150,32 @@ if [ -f .gitignore ] && ! grep -q "^\.auto-dev/$" .gitignore; then
 fi
 ```
 
-如果根本没 `.gitignore`，提示用户但不强建。
+If there's no `.gitignore` at all, tell the user but do not force-create one.
 
-### 7. 现场问 1 个选择
+### 7. Ask one on-the-spot choice
 
 ```
-是否启用 hooks（自动 commit / 进度追踪 / 安全拦截 / 格式化）？
-[Y] 启用 — 已复制 .claude/settings.json 模板
-[N] 不启用 — 我帮你删掉 .claude/settings.json
-[L] 让我看看再决定 — 我把 .claude/settings.json 内容打印给你看
+Enable hooks (auto-commit / progress-tracking / security-blocking / formatting)?
+[Y] Enable — .claude/settings.json template already copied
+[N] Don't enable — I'll delete .claude/settings.json for you
+[L] Let me see before deciding — I'll print the .claude/settings.json content for you
 
-默认 Y
+Default Y
 ```
 
-### 8. 输出最终报告
+### 8. Output the final report
 
 ```markdown
 ## ✅ 初始化完成
 
 ### 当前目录
-<pwd 输出>
+<pwd output>
 
 ### 项目结构
-<tree -L 2 -d 输出>
+<tree -L 2 -d output>
 
 ### 探测到的 repos
-<topology-probe的发现>
+<topology-probe's findings>
 
 ### 待你做的 4 件事
 
@@ -187,9 +187,9 @@ fi
 4. **开跑**：`/auto-dev:auto-dev <你的需求描述>`
 ```
 
-## 约束
+## Constraints
 
-- 全程**只在当前工作目录**操作，不要 cd 出去
-- 没传 `--force` 时，**绝不覆盖已存在的用户文件**
-- 操作前后都要明确告诉用户做了什么
-- topology-probe如果一个 repo 都没找到，提示用户但**不擅自 git init**
+- Operate **only in the current working directory** the whole time; do not cd out
+- When `--force` is not passed, **never overwrite existing user files**
+- Always clearly tell the user what was done, before and after each operation
+- If topology-probe finds no repos at all, inform the user but **do not run git init on its own**

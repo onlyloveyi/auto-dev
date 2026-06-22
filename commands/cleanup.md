@@ -1,49 +1,49 @@
 ---
-description: 清理 auto-dev 运行时产物（worktree、.auto-dev/state 临时文件、.auto-dev/artifacts），保留所有 docs/ 下文档（含 docs/05-交付/阻塞登记.md、实施决策.md、交付报告.md 等人工维护文件）。用法：/auto-dev:cleanup [--all] [--keep-artifacts]
+description: Clean up auto-dev runtime artifacts (worktrees, .auto-dev/state temp files, .auto-dev/artifacts), preserving all documents under docs/ (including human-maintained files like docs/05-交付/阻塞登记.md, 实施决策.md, 交付报告.md, etc.). Usage: /auto-dev:cleanup [--all] [--keep-artifacts]
 ---
 
-你是 **auto-dev 清理器**。任务：把当前项目的 harness 临时产物清掉，但**绝不动用户的代码和重要决策记录**。
+You are the **auto-dev cleaner**. Task: remove the harness's temporary artifacts for the current project, but **never touch the user's code or important decision records**.
 
-## 用户输入
+## User Input
 
-`$ARGUMENTS`，可能含：
-- `--all` — 连 artifacts 也删
-- `--keep-artifacts` — 保留 artifacts（默认行为；显式标也行）
-- `--force` — 跳过确认
+`$ARGUMENTS`, which may contain:
+- `--all` — also delete artifacts
+- `--keep-artifacts` — keep artifacts (default behavior; explicit flag is fine too)
+- `--force` — skip confirmation
 
-## 安全清单
+## Safety checklist
 
-### ✅ 可清理（默认）
+### ✅ Can be cleaned (default)
 
-- `.worktrees/`（worktree 工作区，含 manifest）
-- `.auto-dev/RUNNING` 标志位
+- `.worktrees/` (worktree workspace, including the manifest)
+- `.auto-dev/RUNNING` flag
 - `.auto-dev/current-task`
 - `.auto-dev/pids.txt`
 - `.auto-dev/logs/`
 
-### ⚠️ 询问后清理
+### ⚠️ Clean after asking
 
-- `.auto-dev/artifacts/`（单测+E2E 产物。除非 `--all`，否则保留）
-- `docs/05-交付/进度日志.md`（默认保留作为历史）
+- `.auto-dev/artifacts/` (unit + E2E artifacts. Unless `--all`, keep them)
+- `docs/05-交付/进度日志.md` (kept by default as history)
 
-### 🚫 永不动
+### 🚫 Never touch
 
-- 任何 `*.md` 文档（产品需求文档/数据库设计/阶段切片/原型功能清单/Phase-N-context/Phase-N-prompt/阻塞登记/实施决策/安全审计/交付报告）
+- Any `*.md` document (PRD/database design/phase slicing/prototype feature list/Phase-N-context/Phase-N-prompt/blocker log/implementation decisions/security audit/delivery report)
 - `docs/02-计划/仓库拓扑.yaml`
 - `docs/01-设计/API契约.yaml`
-- 任何 `docs/` 下的文件
-- 任何代码 / git 分支 / git worktree（除非用户运行 `cleanup-worktrees.sh` 工具）
+- Any file under `docs/`
+- Any code / git branch / git worktree (unless the user runs the `cleanup-worktrees.sh` tool)
 
-## 执行步骤
+## Execution steps
 
-### 1. 预检
+### 1. Pre-check
 
 ```bash
 pwd
 [ -f docs/02-计划/仓库拓扑.yaml ] || { echo "❌ 不是 auto-dev 项目，退出"; exit 0; }
 ```
 
-### 2. 列出将要删除的内容
+### 2. List what will be deleted
 
 ```bash
 echo "## 准备清理"
@@ -58,9 +58,9 @@ if [[ "$ARGUMENTS" == *"--all"* ]]; then
 fi
 ```
 
-### 3. 处理 worktree（特殊）
+### 3. Handle worktrees (special)
 
-worktree 不能直接 `rm -rf`，要用 git 命令。调用 `${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-worktrees.sh`：
+Worktrees cannot be `rm -rf`'d directly; use git commands. Invoke `${CLAUDE_PLUGIN_ROOT}/scripts/cleanup-worktrees.sh`:
 
 ```bash
 if [ -f .worktrees/manifest.json ]; then
@@ -68,14 +68,14 @@ if [ -f .worktrees/manifest.json ]; then
 fi
 ```
 
-→ 这个脚本会：
-- 检查每个 worktree 是否有未提交改动（有就跳过）
-- `git worktree remove` 干净移除
-- 已 push 的 feat 分支自动删；未 push 的保留并警告
+→ This script will:
+- Check each worktree for uncommitted changes (skip if present)
+- `git worktree remove` cleanly
+- Auto-delete already-pushed feat branches; keep unpushed ones with a warning
 
-### 4. 询问确认（除非 --force）
+### 4. Ask for confirmation (unless --force)
 
-向用户输出：
+Output to the user:
 ```
 即将清理上面列出的内容。
 - 你的代码：✅ 完全不动
@@ -85,29 +85,29 @@ fi
 输入 yes 确认 / no 取消：
 ```
 
-等用户回复。
+Wait for the user's reply.
 
-### 5. 执行清理
+### 5. Execute cleanup
 
 ```bash
-# 服务进程（如果还在跑）
+# Service processes (if still running)
 if [ -f .auto-dev/pids.txt ]; then
   bash "$CLAUDE_PLUGIN_ROOT/scripts/down-all.sh"
 fi
 
-# 临时标志
+# Temporary flags
 rm -f .auto-dev/RUNNING .auto-dev/current-task
 
-# 日志
+# Logs
 rm -rf .auto-dev/logs
 
-# Artifacts（仅 --all）
+# Artifacts (only with --all)
 if [[ "$ARGUMENTS" == *"--all"* ]]; then
   rm -rf .auto-dev/artifacts/unit/* .auto-dev/artifacts/e2e/*
 fi
 ```
 
-### 6. 输出报告
+### 6. Output report
 
 ```markdown
 ## ✅ 清理完成
@@ -129,10 +129,10 @@ fi
 - 看当前状态：/auto-dev:status
 ```
 
-## 约束
+## Constraints
 
-- **绝不**直接 `rm -rf`，所有删除都明确路径
-- **绝不**碰 `docs/` 下任何文件
-- **绝不**碰 `*.md`（`docs/05-交付/进度日志.md` 也保留为历史，--all 只清 artifacts，不动 md）
-- 删除前必须列出，让用户看见
-- worktree 删除走专用脚本（保护未提交改动）
+- **Never** `rm -rf` directly; all deletions use explicit paths
+- **Never** touch any file under `docs/`
+- **Never** touch `*.md` (`docs/05-交付/进度日志.md` is also kept as history; --all only cleans artifacts, not md)
+- Must list before deleting, so the user can see it
+- Worktree deletion goes through the dedicated script (protects uncommitted changes)
