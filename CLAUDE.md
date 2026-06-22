@@ -16,7 +16,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **Run**：按 Phase 串行 dispatch fullstack-implementer agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：delivery-manager汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 8 个入口命令
+## 9 个入口命令
 
 | 命令 | 用途 |
 |---|---|
@@ -28,6 +28,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
 | `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
+| `/auto-dev:retro` | 真实项目跑完做复盘：收集 docs/ 产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8，只读不改 harness）|
 
 ## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier）
 

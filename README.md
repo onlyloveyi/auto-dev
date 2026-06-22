@@ -41,7 +41,7 @@ cd /path/to/your-project
 # 5. Brief 阶段对齐后回 confirm，Run 阶段不打扰你跑完
 ```
 
-## 8 个 Slash 命令
+## 9 个 Slash 命令
 
 | 命令 | 用途 |
 |---|---|
@@ -53,6 +53,7 @@ cd /path/to/your-project
 | `/auto-dev:cleanup` | 清理临时产物，保留代码和文档 |
 | `/auto-dev:doctor` | harness 自检：hooks/MCP/skills/model-tiers↔agents/worktree（v0.6）|
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
+| `/auto-dev:retro` | 真实项目跑完做复盘：收集产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8）|
 
 ## 11 个 Sub-agent
 
@@ -123,7 +124,7 @@ auto-dev/
 ├── CLAUDE.md            # 总览（建议先读）
 ├── README.md            # 本文档
 ├── agents/              # 10 个 sub-agent
-├── commands/            # 8 个入口命令
+├── commands/            # 9 个入口命令
 ├── skills/              # 10 个 skill
 ├── hooks/               # 4 个事件钩子
 ├── scripts/             # 辅助脚本
@@ -136,7 +137,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
-| **0.8.0** | **黑盒验收 + 增量轴 + GLM 一键路 + 无原型修补**：①新增 **`verifier`（验收）agent** —— 一写一审拦不住"功能做偏"，加第三角色黑盒验收：对着需求把产品跑起来核验，输出未达标/疑问/通过，只读不改代码（插在 security-auditor 后、delivery-manager 前；large/brownfield 跑，medium-lite 跳）。agent 9→**11**（含 v0.6 done-check）。②新增**任务类型轴 `--task-type greenfield\|brownfield`**（正交于 mode/size）—— 给已建好的项目加功能/补完/优化：自动探测（有 `API契约.yaml`→brownfield）+ extend Brief（复用拓扑、requirements-analyst 产"增量需求规格"、architect 锁存量契约只加 delta）+ Run 全流程不变。③**brownfield 真值原则**：项目可能已偏离老原型——真值取"新需求 + 当前运行的 app"（现状基线），冲突写不确定项交用户，绝不默认信原型。④**无原型路径修补**：requirements-analyst 产 `prototypes: []` + 需求派生清单，visual-verify 跳过"原型 100%"硬门——requirements-only 成为一等流程。⑤**GLM 固化一条路（Pattern A）**：`claude-glm.sh` 收项目目录参数 + 打印下一步提示；`run` 加 GLM 会话哨兵检查；CLAUDE.md/README 写 step-by-step 实战路；澄清 `--mode glm` 只记录不切端点。⑥**功能不管大小都验**：E2E 集成回归 + verifier 需求验收移出 `medium` 的 skip（medium 也跑，只省 Brief 重量 + 全量 OWASP）、写进 `small` 的 `/goal` 完成条件。 |
+| **0.8.0** | **黑盒验收 + 增量轴 + GLM 一键路 + 无原型修补**：①新增 **`verifier`（验收）agent** —— 一写一审拦不住"功能做偏"，加第三角色黑盒验收：对着需求把产品跑起来核验，输出未达标/疑问/通过，只读不改代码（插在 security-auditor 后、delivery-manager 前；large/brownfield 跑，medium-lite 跳）。agent 9→**11**（含 v0.6 done-check）。②新增**任务类型轴 `--task-type greenfield\|brownfield`**（正交于 mode/size）—— 给已建好的项目加功能/补完/优化：自动探测（有 `API契约.yaml`→brownfield）+ extend Brief（复用拓扑、requirements-analyst 产"增量需求规格"、architect 锁存量契约只加 delta）+ Run 全流程不变。③**brownfield 真值原则**：项目可能已偏离老原型——真值取"新需求 + 当前运行的 app"（现状基线），冲突写不确定项交用户，绝不默认信原型。④**无原型路径修补**：requirements-analyst 产 `prototypes: []` + 需求派生清单，visual-verify 跳过"原型 100%"硬门——requirements-only 成为一等流程。⑤**GLM 固化一条路（Pattern A）**：`claude-glm.sh` 收项目目录参数 + 打印下一步提示；`run` 加 GLM 会话哨兵检查；CLAUDE.md/README 写 step-by-step 实战路；澄清 `--mode glm` 只记录不切端点。⑥**功能不管大小都验**：E2E 集成回归 + verifier 需求验收移出 `medium` 的 skip（medium 也跑，只省 Brief 重量 + 全量 OWASP）、写进 `small` 的 `/goal` 完成条件。⑦新增 **`/auto-dev:retro`** 命令：真实项目跑完收集产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（命令 8→9）。 |
 | **0.7.0** | **规模轴落地 medium/small（S2+S3）**：①`--size medium`（lite）—— 塌缩 Brief（主代理直接写 `lite-spec.md`：done_criteria+文件+1 风险，单 Phase）+ 单 fullstack-implementer + done-check + code-tidy + 安全审计(仅 diff) + 交付，**跳过 E2E 五类 / 全量 OWASP / 多 Phase 切片** ②`--size small`（passthrough）—— 不发 harness，产出 `/goal`-ready 完成条件 + 文件范围 ③复杂度闸：没传 `--size` 时「context-budget」skill 按信号建议一档，Brief confirm 拍板 ④model-tiers `sizes:` 声明三档 brief/run/gates/skip ⑤合入 multi-repo-worktree 命令/skill（多仓建隔离 worktree，手工工具）；命令 7→8、skill 9→10。 |
 | **0.6.0** | **规模轴 + 完成判定闸 + Pattern A(GLM) + doctor**（S0+S1）：①模型 id opus→4-8，且 agent frontmatter 改用 `opus/sonnet` token（model_ids 单一真源，根治漂移）②新增 `--size large/medium/small` 规模轴（正交于 `--mode`；medium/small 留 v0.7）③新增 `glm` 档 + `scripts/claude-glm.sh` 隔离 launcher（Pattern A：Brief 走桌面 Opus、Run 走 GLM 会话）+ CLAUDE 加 ultracode 用法 ④新增 `done-check` agent：每 Phase 独立跑客观 `done_criteria` 完成判定闸（FAIL→调试→重跑，断路器 3 轮→L1）⑤architect产 Phase 依赖/文件归属矩阵 + Brief confirm 强制审 ⑥新增 `code-tidy` skill（verify 段精简，不查 bug）⑦新增 `/auto-dev:doctor` 自检 + visual-verify失败吵闹不静默降级。命令 6→7、agent 9→10、skill 8→9。 |
 | **0.5.13** | **第五轮（最终）彻底交叉对比 — 修 8 个 P0 + 9 个 P1 共 17 处不一致**（之前 4 轮 review 都漏的根本原因：只看主文件没看周边）：**P0**：①run.md L100「调试 3 轮升 L0」与同文件 L59「标 L1」自相矛盾（0.5.12 改了 L59 漏 L100）②debugger.md L51+L65 仍写"标 L0" 与 L1 设计冲突 ③blocker-triage SKILL L21 把"调试 3 轮"列入 L0 例子，与 commands 矛盾 ④commands/auto-dev.md 1.5 节成本 30%/10% ≠ CLAUDE.md/SKILL 的 45-50%/15% ⑤model-tiers.yaml economy 描述还是 30% ⑥CLAUDE.md L72/L175 + README.md L76 仍写「Step 2.5」（实际已统一 Step 2.4）⑦多仓协同 SKILL L120-129 还在用旧 0.4「后端实现 \\|\\| 前端实现 \\|\\| 单测工程师」三 agent 并行 dispatch（0.5.0 升级时遗漏的最严重 bug）。**P1**：⑧brief.md ✅ 输出框缺 3 个新产物（原型功能清单/Phase-N-context/Phase-N-prompt）⑨init.md「3 件事」实际 4 项 + 重复编号 ⑩cleanup.md 还用旧英文名 PRD/SCHEMA/AUDIT 等 ⑪visual-verify SKILL 标题「4 步」实际 6 步 + L319「A.2.2/B.2.2」残留 ⑫recon SKILL「7 大维度」实际 8 节 ⑬fullstack-implementer agent「7 类规范」 → 8 类（含原型隐式交互）⑭topology-probe description「7 类」实际 8 项（漏 4.8 鉴权框架）⑮CLAUDE.md/README.md/model-tiers 把拓扑能力描述同步为「8 项真值勘验」。 |
