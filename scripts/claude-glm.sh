@@ -15,5 +15,16 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL="glm-4.7"
 export CLAUDE_CODE_AUTO_COMPACT_WINDOW="1000000"
 export API_TIMEOUT_MS="3000000"
 export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1"
+# Optional 1st arg = project directory to drop into (so handoff via docs/ + git "just works").
+if [ -n "$1" ] && [ -d "$1" ]; then
+  cd "$1"
+  shift
+fi
+# Next-step banner (printed before exec; you can't echo after exec).
+print -P "%F{cyan}━━ claude-glm (Pattern A) ━━%f"
+print -P "  endpoint : $ANTHROPIC_BASE_URL  (model → glm-5.2[1m], counts against your GLM coding-plan quota)"
+print -P "  cwd      : $(pwd)"
+print -P "  next     : 1) %F{yellow}/effort max%f   2) %F{yellow}/auto-dev:run%f   (Brief was already done in your Opus session)"
+print -P "%F{cyan}━━━━━━━━━━━━━━━━━━━━━━━━━━━%f"
 # Max thinking: run "/effort max" in-session (maps to GLM reasoning_effort).
 exec claude "$@"

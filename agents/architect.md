@@ -44,6 +44,17 @@ You are a senior system architect. Turn the PRD into a technical blueprint that 
 - Seeing `application-mysql.yml` exist and assuming it is MySQL (it may just be an alternative template)
 - Inferring from `mysql-connector` being present in dependencies (presence does not mean active)
 
+### 0.5 ⭐ Brownfield / extend mode (v0.8 — when adding a feature to an existing project)
+
+You are in **brownfield mode** when the main agent says so (auto-detected when `docs/01-设计/API契约.yaml` already exists). In this mode you design the **delta only**, and you must **not** disturb the existing, possibly long-running system:
+
+- **Inputs**: `docs/00-需求/增量需求规格.md` (the delta spec, not a full PRD) + the EXISTING `docs/01-设计/API契约.yaml` + `docs/01-设计/数据库设计.md`.
+- **API contract**: `Read` the existing `API契约.yaml`, **lock all existing endpoints unchanged**, and **only append** the new endpoints the increment needs. Do NOT restructure, rename, or remove existing endpoints (other code/clients depend on them). If the increment genuinely requires changing an existing endpoint's contract, flag it as a 🟡 risk in `风险登记.md` + an ADR — do not change it silently.
+- **Database**: only add **new migrations** (new tables / new columns / new indexes). Never edit an already-applied migration. Follow the existing dialect + naming exactly (the implementer's recon confirms them).
+- **Phase slicing**: slice only the NEW work; the new Phase(s) fit into the existing dependency DAG (don't re-derive the whole project's matrix — just place the new Phase and note which existing modules it touches/reuses).
+- **⭐ Truth = requirement + current app, not the old prototype**: a long-running app may have drifted from its prototype. Design to the new requirement and the app's current reality; if the old prototype contradicts the current app in a touched area, do not encode the prototype — leave it as a `[必答]` in `不确定项.md`.
+- For a genuinely tiny increment, the main agent may run `--size medium` (lite) instead of dispatching you — you handle the medium-and-up brownfield work.
+
 ### 1. Database design → `docs/01-设计/数据库设计.md`
 
 ⚠️ **Mandatory prerequisite**: Step 0 must be complete; every SQL dialect in this step must strictly match the locked datasource.type.

@@ -5,7 +5,7 @@
 #   - low / medium / high / xhigh / max
 #   - Sonnet 只支持 low/medium/high；Opus 支持全部 5 档；Haiku 支持 low/medium/high
 #
-# 10 个 agent（0.5 合并 后端/前端/单测→fullstack-implementer；v0.6 加 done-check）
+# 11 个 agent（0.5 合并 后端/前端/单测→fullstack-implementer；v0.6 加 done-check；v0.8 加 verifier）
 
 modes:
   quality:
@@ -24,6 +24,7 @@ modes:
       e2e-engineer: opus
       debugger: opus
       security-auditor: opus
+      verifier: opus          # v0.8：黑盒需求验收，独立于实现者
       topology-probe: sonnet
       worktree-manager: sonnet
       delivery-manager: sonnet
@@ -32,6 +33,7 @@ modes:
       architect: max         # 一次定型，错了全盘崩
       debugger: max     # 跨栈根因定位
       security-auditor: max     # 漏一个就是事故
+      verifier: max          # v0.8：需求验收，判错=功能做偏漏到交付
       e2e-engineer: max      # 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重
       requirements-analyst: xhigh   # 不确定项识别要深 + 原型功能清单产出
       fullstack-implementer: xhigh     # Phase 内端到端决策
@@ -48,6 +50,7 @@ modes:
       architect: high
       debugger: high
       security-auditor: high
+      verifier: high          # v0.8：economy 下 Sonnet 封顶 high
       requirements-analyst: high
       fullstack-implementer: medium
       e2e-engineer: medium
@@ -84,19 +87,45 @@ sizes:
   large:                   # 大型工程 = 现行 full 流水线
     desc: 大型工程 = 现行 full 流水线
     brief: full            # topology-probe + requirements-analyst(PRD/词表/不确定项) + architect(7 产物 + 多 Phase 切片 + 依赖矩阵)
-    run: [worktree-manager, fullstack-implementer, done-check, e2e-engineer, security-auditor, delivery-manager]
-    gates: [recon, visual-verify, 完成判定, code-tidy, E2E五类回归, 全量OWASP]
-  medium:                  # 中型 = lite（v0.7 实装）
-    desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）
+    run: [worktree-manager, fullstack-implementer, done-check, e2e-engineer, security-auditor, verifier, delivery-manager]
+    gates: [recon, visual-verify, 完成判定, code-tidy, E2E五类回归, 全量OWASP, 需求验收]
+  medium:                  # 中型 = lite Brief + 全量验证（v0.7 实装；v0.8：E2E + 验收不再按 size 跳）
+    desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）——规划轻，但验证全（E2E + 验收照跑）
     brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
-    run: [fullstack-implementer, done-check, security-auditor(diff-scoped), delivery-manager]
-    gates: [recon, visual-verify(有UI才跑), 完成判定, code-tidy, 安全审计(仅diff)]
-    skip: [E2E五类回归, 全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]
+    run: [fullstack-implementer, done-check, e2e-engineer, security-auditor(diff-scoped), verifier, delivery-manager]
+    gates: [recon, visual-verify(有UI才跑), 完成判定, code-tidy, E2E五类回归, 安全审计(仅diff), 需求验收]
+    skip: [全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]   # v0.8：E2E五类回归 / 需求验收 移出 skip——功能不管大小都验
   small:                   # 小型 = passthrough（v0.7 实装）
     desc: 小型工程 = passthrough（bug / 改文案 / 单函数）
     brief: none            # 不发 harness；产出 /goal-ready 完成条件 + 要碰文件范围
     run: []                # 交给裸 Claude Code / GLM 会话用 /goal 跑
-    gates: [完成判定(/goal)]
+    gates: [完成判定(/goal)]   # v0.8：/goal 条件必须内嵌"相关 E2E 用例 green + 对照需求黑盒验收通过"——passthrough 也不豁免验证
 
 default_size: large
 # 没传 --size 时：主代理在 Brief 入口调「context-budget」skill 估规模 + 按信号建议一档（见 commands/auto-dev.md 规模分流）
+
+# ── 任务类型轴 task_types（v0.8 引入；正交于 modes 和 sizes）──────────────
+# modes  = 用多贵的模型；sizes = 跑多重的流程；task_types = 0→1 全新 vs 1→N 增量。
+# 三轴可组合，如 --task-type brownfield --size large --mode glm。
+# 自动探测：docs/01-设计/API契约.yaml + docs/02-计划/仓库拓扑.yaml 已存在（往轮 Brief 留下的契约）
+#   → 建议 brownfield；否则 greenfield。Brief confirm 拍板（见 commands/auto-dev.md 任务类型分流）。
+task_types:
+  greenfield:              # 0→1：从零搭项目
+    desc: 从零搭项目；topology-probe + requirements-analyst + architect 全量从头设计（现行默认行为，向后兼容）
+    brief: full
+
+  brownfield:              # 1→N：给已建好/已运行的项目加功能 · 补完 · 优化
+    desc: 给已运行的项目加功能；复用既有拓扑/契约，只设计 delta，不重写存量
+    # Brief（extend，仍走对齐+confirm，只是不从头重造）：
+    #   topology-probe   → 复用既有 仓库拓扑.yaml（除非传 --reprobe）；只补勘验"要动的那块"
+    #   requirements-analyst → extend 模式：吃【新需求 + 既有 PRD + 当前 app 现状】，产出"增量需求规格"
+    #                          仅给新需求文字也行（无原型时从需求派生功能点，见 ground_truth）
+    #   architect        → extend 模式：Read 既有 API契约.yaml/数据库设计，锁存量端点/表，只追加新的，不重构
+    brief: extend
+    # ⭐ 真值来源：新需求 + 当前运行的 app，不是可能已过时/本就画错的老原型。
+    #   冲突裁决：新需求 > 当前 app 实际（现状基线）> 老原型；矛盾写不确定项交用户拍板。
+    ground_truth: running-app
+    # Run 全流程不变——仍按所选 size 跑（大项目加功能默认 size=large，保留多 Phase + E2E 五类 + 全量安全 + 需求验收）。
+    run: same-as-size
+
+default_task_type: auto    # auto = 按上面的探测信号建议，Brief confirm 拍板（不传时默认探测）

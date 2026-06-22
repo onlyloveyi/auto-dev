@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.7.0**
+> 当前版本：**0.8.0**
 
 ## 核心理念
 
@@ -29,7 +29,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 
-## 10 个 Agent 架构（0.5 起合并；v0.6 加 done-check）
+## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier）
 
 ```
 主对话（用户在 Claude Code 里）
@@ -54,6 +54,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
        ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
        │
        ├─ security-auditor   opus/max        ← OWASP Top 10 全代码扫
+       │
+       ├─ verifier ⭐      opus/max        ← 黑盒需求验收：对着需求把产品跑起来核验（未达标/疑问/通过），不审代码
        │
        └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR
 ```
@@ -156,17 +158,40 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 **为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
 
-### 两根正交的轴（v0.6 S0）
+### 三根正交的轴（v0.6 S0 起两根，v0.8 加第三根）
 
 - **模型档 `--mode`**（上表）：用多贵的模型。新增 `glm` 档见下「GLM 实现会话」。
-- **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**v0.7 起三档均实装**：medium = lite（塌缩 Brief + 单实现 + 轻 review），small = passthrough（不发 harness，出 `/goal` 条件）。没传 `--size` 时由复杂度闸建议一档。
-- 两轴可组合，如 `--size medium --mode glm`。
+- **规模档 `--size large|medium|small`**：跑多重的流程（跑哪些 agent、开哪些门），见 `templates/model-tiers.yaml` 的 `sizes:`。默认 `large` = 现行全流程。**v0.7 起三档均实装**：medium = lite（塌缩 Brief + 单实现 + 轻 review），small = passthrough（不发 harness，出 `/goal` 条件）。没传 `--size` 时由复杂度闸建议一档。⭐ **v0.8：E2E 集成回归 + verifier 需求验收不再按 size 跳过**——medium 也跑、small 写进 `/goal` 条件（功能不管大小都验；medium 只省 Brief 重量 + 全量 OWASP）。
+- **任务类型档 `--task-type greenfield|brownfield`**（v0.8）：0→1 全新 vs 1→N 增量（给已建好的项目加功能/补完/优化），见下「任务类型」节 + `templates/model-tiers.yaml` 的 `task_types:`。默认 `auto` 探测（有 `docs/01-设计/API契约.yaml` → 建议 brownfield）。
+- 三轴可组合，如 `--task-type brownfield --size large --mode glm`。
 
 模型 ID：`opus → claude-opus-4-8`（v0.6 S0.1 升级）、`sonnet → claude-sonnet-4-6`、`haiku → claude-haiku-4-5`（仅 GLM launcher 用，harness 不路由——见「为什么不用 Haiku」）、`glm → glm-5.2[1m]`。
 
 > agent frontmatter 用 **token**（`model: opus`/`sonnet`），由上面的 model_ids 解析；Pattern A 下经 launcher 映射到 glm —— 所以 agent **不写死版本号**（v0.6 S0.1，根治模型 id 漂移）。
 
-## GLM 实现会话（Pattern A，v0.6 S0.3）
+## 任务类型：greenfield (0→1) vs brownfield (1→N)（v0.8）
+
+harness 不只做复杂项目的从零搭建；**给已建好/已运行的项目加功能、补完、优化**是一等场景。`--task-type` 是第三根正交轴：
+
+| 类型 | 何时 | Brief 怎么跑 | Run |
+|---|---|---|---|
+| `greenfield` | 全新项目从零搭 | `full`：topology-probe + requirements-analyst + architect 全量从头设计（现行默认，向后兼容） | 按 size 全流程 |
+| `brownfield` | 给已有项目加功能/补完/优化 | `extend`：topology-probe **复用**既有 `仓库拓扑.yaml`；requirements-analyst 产 **`增量需求规格.md`**（吃【新需求 + 既有 PRD + 当前 app 现状】，**只给新需求文字也行**）；architect **锁存量 API契约/表、只追加新的** | 按 size 全流程**不变**（大项目加功能默认 `--size large`，仍跑多 Phase + E2E 五类 + 全量安全 + 需求验收） |
+
+**自动探测**：不传 `--task-type` 时，若 `docs/01-设计/API契约.yaml` + `docs/02-计划/仓库拓扑.yaml` 已存在（往轮 Brief 留下契约）→ 建议 brownfield；否则 greenfield。Brief confirm 拍板。
+
+**⭐ brownfield 真值原则（关键）**：项目可能已运行一段时间，**老原型未必还对、甚至本就画错**。所以真值是 **新需求 + 当前运行的 app**，不是老原型：
+
+```
+裁决顺序：  新需求 / 验收标准   >   当前 app 的实际行为（现状基线）   >   老原型
+```
+
+- 实现前把要动的页面截当前 app → `docs/03-原型/现状基线/`，visual-verify/verifier 拿它当回归参照（别改坏没要求改的地方）。
+- 老原型 vs 现状冲突、且新需求没要求改这块 → 写 `不确定项.md`（[必答]）交用户，绝不默认信原型。
+- **无原型**：requirements-analyst 产 `原型功能清单.yaml` 用 `prototypes: []` + 从需求派生功能点；visual-verify 跳过"原型 100%"硬门，改用现状基线 + 需求驱动。
+- **verifier 黑盒验收对的是需求与真实 app**——所以"原型本身错了"在这一步会暴露，而不是带到交付。
+
+## GLM 实现会话（Pattern A，v0.6 S0.3；v0.8 固化一条路）
 
 **约束**：Claude Code 一个 session 只能一个 provider；订阅（Max OAuth）只认官方 endpoint，指向网关即失效 → **不能在一个 session 里混 Opus(Max)+GLM**。
 
@@ -174,6 +199,32 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - Brief（规划/审计）在桌面 App 的 Opus(Max) 跑；Run（实现）在 GLM 会话跑；靠 `docs/` + git 在同一仓库目录交接（`/auto-dev:brief` → `/auto-dev:run`）。
 - launcher 按官方文档配：opus/sonnet→`glm-5.2[1m]`（1M，需 `CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000`）、haiku→`glm-4.7`、`API_TIMEOUT_MS=3000000`；`ANTHROPIC_BASE_URL=https://open.bigmodel.cn/api/anthropic`（仅此端点计入 GLM coding plan 额度），key 从 `ZHIPU_API_KEY` 读，不存 key。**实测 `claude -p` 经此返回成功**。
 - 思考开满：进会话后 `/effort max`（会透传成 GLM reasoning_effort）。
+
+### 实战：一条推荐路（Opus 规划 + GLM 实现，step-by-step）
+
+> ⚠️ `--mode glm` 只是**记录/成本估算**用，**不会切端点**（一个 session 一个 provider）。真正切 GLM 靠下面的 launcher，不是这个 flag。别选了 `--mode glm` 就以为在跑 GLM。
+
+```
+# ── 第1步：Brief（桌面 App 的 Opus 会话，建议开 ultracode）──
+/auto-dev:brief <需求或文档路径>
+  · 模型档选 balanced（GLM 只用于 Run，不参与规划）
+  · 看摘要 → confirm
+  · 产出落到 docs/（00-需求 / 01-设计 / 02-计划 / 03-原型功能清单.yaml）
+
+# ── 第2步：起 GLM 会话（新终端，项目目录下）──
+export ZHIPU_API_KEY=<你的智谱 coding-plan key>
+<插件目录>/scripts/claude-glm.sh <项目目录>      # 进入项目目录 + 指向智谱端点 + 打印下一步提示
+
+# ── 第3步：Run（GLM 会话内）──
+/effort max          # 透传成 GLM reasoning_effort
+/auto-dev:run        # 读 docs/ 交接，实现全程 GLM-5.2[1m]；会先做 GLM 会话哨兵检查
+
+# ── 第4步：review（可选，回桌面 Opus 会话）──
+/auto-dev:code-tidy  或  /code-review --effort high   # Opus 审 GLM 产物
+git diff  →  （满意后）git push
+```
+
+**成本逻辑**：Brief+review 用 Opus（高杠杆、占比小，~25-35% 基线），Run 主体用 GLM（占 token 大头，走你的 coding-plan 额度）——既不浪费 GLM 额度，又用 Opus 守住规划/验收质量。交接全靠同一仓库目录的 `docs/` + git，无需手工搬运。
 
 ## ultracode 用法（v0.6 S0.4）
 
@@ -205,6 +256,8 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 | docs/ 中文 + .auto-dev/ 英文 | 全英文项目交付物 PM 看不懂；全中文机房又有 locale 风险 | 分而治之 |
 | init 加「asset-archive」 | 用户开新项目时已有杂乱素材（需求初稿/原型/手册），init 只建空骨架不够友好 | 自动扫顶层 + 规则匹配 + 多模态兜底 + 用户 confirm |
 | 移除 `effort: max` 一刀切 | 浪费成本 + 实际上简单任务不需要 max | 按 agent 任务复杂度分配 max/xhigh/high/medium/low |
+| 加 `verifier` 黑盒验收（v0.8）| 一写一审拦不住"功能做偏"——需求理解偏差/UI 还原/连带回归，代码 review 全看不出 | Run 末尾独立黑盒验收：对着需求跑产品，输出未达标/疑问/通过，不审代码、禁改代码 |
+| 加 brownfield 任务类型轴（v0.8）| harness 只擅长 0→1；给已建好的大项目加功能要被迫套全套从头设计 | 自动探测 + extend Brief（复用拓扑/锁契约只加 delta）+ 真值取"新需求+当前 app"而非可能过时的老原型 |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

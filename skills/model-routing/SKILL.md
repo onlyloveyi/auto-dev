@@ -11,7 +11,7 @@ Allocate a model + effort tier to each agent by "cost of being wrong vs creativi
 >
 > **v0.6 note**: the model tier (mode) and the **size tier (size, `--size large|medium|small`) are orthogonal** — the former decides how expensive a model to use, the latter decides how heavy a workflow to run (see `model-tiers.yaml`'s `sizes:`). This file only governs mode.
 
-## 10 个 agent 路由表
+## 11 个 agent 路由表
 
 ### `quality` 模式 — all Opus + max effort
 
@@ -31,6 +31,7 @@ Cost: 100% baseline. Used for: critical delivery, the final round before a produ
 | e2e-engineer | **Opus** | **max** | Tier upgrade in 0.5.9: 5-category integration regression + hard gate at 95%; the cost of a missed bug is severe |
 | debugger | **Opus** | **max** | Cross-stack root-cause localization; a weaker model flails with wrong fixes |
 | security-auditor | **Opus** | **max** | The cost of a missed bug is severe |
+| verifier ⭐ | **Opus** | **max** | v0.8: black-box requirements acceptance; independent of the implementer; catching a wrong-spec delivery late is expensive |
 | topology-probe | Sonnet | medium | 8-item ground-truth probe (data source / cache / migration / port / profile / mock drift / login encryption / auth framework) |
 | worktree-manager | Sonnet | low | Git command orchestration |
 | delivery-manager | Sonnet | medium | Wrap-up summary |
@@ -44,7 +45,7 @@ Cost: about 45-50% (slightly higher than 0.5.8 after the 0.5.9 E2E max + topolog
 
 | Agent | 模型 | Effort |
 |---|---|---|
-| architect / debugger / security-auditor / requirements-analyst | Sonnet | high |
+| architect / debugger / security-auditor / verifier / requirements-analyst | Sonnet | high |
 | fullstack-implementer / e2e-engineer | Sonnet | medium |
 | delivery-manager / topology-probe / worktree-manager | Sonnet | low |
 

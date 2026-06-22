@@ -242,6 +242,15 @@ Invoke the `auto-dev:visual-verify` skill:
 - Log it in docs/05-交付/阻塞登记.md as L1, with a screenshot explanation
 - Continue with a minimal viable version
 
+**⭐ No prototype at all (`原型功能清单.yaml` has `prototypes: []`) — v0.8**:
+- The hard "100% prototype-checklist" gate does NOT apply (there is nothing to diff against). Do NOT block the commit on it.
+- Instead: implement to the **requirement-derived** checklist (`source: requirement`), still take a full-page screenshot as evidence, and still check console/network are clean. Record decisions in `docs/05-交付/实施决策.md`.
+
+**⭐ Brownfield (增量任务) — the prototype may be stale; use the running app as the baseline (v0.8)**:
+- ⚠️ The truth source is **新需求 > 当前 app 现状 > 老原型**. Do NOT blindly match an old prototype that the running app has already diverged from.
+- Before changing a UI area, capture the **current running app** for the touched pages → `docs/03-原型/现状基线/<page>.png`. Use it as the regression reference (don't break what wasn't asked to change). The new requirement governs what SHOULD change; the 现状基线 governs what should STAY.
+- Old prototype vs current app conflict, not covered by the new requirement → write `docs/00-需求/不确定项.md` ([必答]), do not guess.
+
 **2.5 Frontend build + lint**
 
 ```bash
@@ -294,7 +303,7 @@ Invoke the `auto-dev:blocker-triage` skill to handle every issue encountered alo
 ## Constraints (strict)
 
 - **No recon, no keyboard**: without the RECON.md from Step 0 you may not enter Step 1
-- **No visual verification, no frontend commit**: without the .png and .diff.md from Step 2.4 you may not commit
+- **No visual verification, no frontend commit**: without a Step 2.4 screenshot (`.png`) + console/network check you may not commit. When a prototype checklist exists, the `.diff.md` + 100%-checklist gate also applies; when `prototypes: []` (no prototype), the screenshot + requirement-derived check is the bar instead (no prototype diff to gate on)
 - **No integration check, no claim of done**: if Step 3 does not pass you may not write the ✅ completion marker
 - Never modify frontend files inside the backend worktree (and vice versa)
 - Do not modify the architect's docs/01-设计/数据库设计.md / docs/01-设计/API契约.yaml (if you spot an error, log it as L1 in docs/05-交付/阻塞登记.md)

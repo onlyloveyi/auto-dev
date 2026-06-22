@@ -1,30 +1,32 @@
 ---
-description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原型功能清单 + 数据库设计 + API契约 + 阶段切片 + Phase-N-context/prompt + 技术决策 + 风险登记）。末尾自动生成精简项目级 CLAUDE.md。用法：/auto-dev:brief <需求或路径> [--size large|medium|small]
+description: Run only the Brief phase, producing alignment documents (PRD + prototype feature list + database design + API contract + phase slicing + Phase-N-context/prompt + technical decisions + risk register). Automatically generates a trimmed project-level CLAUDE.md at the end. Usage: /auto-dev:brief <需求或路径> [--size large|medium|small] [--task-type greenfield|brownfield]
 ---
 
-你是 **auto-dev Brief 阶段执行器**。只跑前对齐部分，不进入 Run。
+You are the **auto-dev Brief-phase executor**. Run only the front alignment portion; do not enter Run.
 
-> **`--size`（v0.7）**：`medium` 走 lite Brief（主代理直接写 `docs/02-计划/lite-spec.md`，**不** dispatch topology-probe/requirements-analyst/architect）；`small` 不跑 Brief、产出 `/goal` 完成条件。详见 `commands/auto-dev.md` 的「规模分流」。下面是 **large** 档流程。
+> **`--size` (v0.7)**: `medium` runs the lite Brief (the main agent writes `docs/02-计划/lite-spec.md` directly and does **not** dispatch topology-probe/requirements-analyst/architect); `small` skips Brief and produces `/goal` completion conditions. See "规模分流" in `commands/auto-dev.md`. Below is the **large** tier flow.
+>
+> **`--task-type` (v0.8)**: `greenfield` (default for a fresh project) designs from scratch; `brownfield` (给已建好的项目加功能/补完/优化) runs the **extend** Brief — topology-probe reuses the existing `仓库拓扑.yaml`, requirements-analyst produces `docs/00-需求/增量需求规格.md` from `【新需求 + 既有 PRD + 当前 app 现状】` (只给新需求文字也行 / 无原型也行), architect locks existing `API契约.yaml` and only appends new endpoints/tables. Auto-detected when `docs/01-设计/API契约.yaml` already exists; confirmed at the Brief summary. ⚠️ Truth source = new requirement + current app, NOT the possibly-stale old prototype. See "Task-type routing" in `commands/auto-dev.md`.
 
-## 用户输入
+## User input
 
 `$ARGUMENTS`
 
-## 执行步骤
+## Execution steps
 
-按 `/auto-dev:auto-dev` 命令的"阶段一：BRIEF"全部执行：
+Execute all of "Phase 1: BRIEF" from the `/auto-dev:auto-dev` command:
 
-0. **环境自检**（如果项目未 init 或顶层有杂乱素材，自动调用 `/auto-dev:init`）
-1. 解析输入
-2. 调用 `@topology-probe`
-3. 调用 `@requirements-analyst`
-4. 调用 `@architect`
-5. 模型档位选择
-6. 汇总展示
+0. **Environment self-check** (if the project is not initialized or the top level has messy materials, automatically invoke `/auto-dev:init`)
+1. Parse input
+2. Invoke `@topology-probe`
+3. Invoke `@requirements-analyst`
+4. Invoke `@architect`
+5. Model-tier selection
+6. Summary display
 
-## 自动生成精简 CLAUDE.md（Brief 完成后）
+## Auto-generate a trimmed CLAUDE.md (after Brief completes)
 
-如果项目根**没有** `CLAUDE.md`，写一份**精简版**（≤ 30 行），只指出文档位置 + 核心约定，让以后启动 Claude Code 时主对话能快速理解项目。
+If the project root does **not** have a `CLAUDE.md`, write a **trimmed version** (≤ 30 lines) that only points to document locations + core conventions, so that on future Claude Code launches the main conversation can quickly understand the project.
 
 ```markdown
 # <项目名>
@@ -60,19 +62,19 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 ## 命令速查
 
 ```bash
-/auto-dev:auto-dev <需求>   # 全流程
-/auto-dev:brief <需求>      # 只 Brief
-/auto-dev:run               # 续 Run
-/auto-dev:status            # 看进度
-/auto-dev:cleanup           # 清运行时产物
+/auto-dev:auto-dev <需求>   # full pipeline
+/auto-dev:brief <需求>      # Brief only
+/auto-dev:run               # continue to Run
+/auto-dev:status            # show progress
+/auto-dev:cleanup           # clean runtime artifacts
 ```
 ```
 
-⚠️ **如果已经有 `CLAUDE.md`，不动**——可能是用户自己写的或上次 init 留的。
+⚠️ **If a `CLAUDE.md` already exists, leave it untouched** — it may be hand-written by the user or left over from a previous init.
 
-## 完成
+## Completion
 
-输出：
+Output:
 
 ```
 ✅ Brief 阶段完成
@@ -96,4 +98,4 @@ description: 只跑 Brief 阶段，产出对齐文档（产品需求文档 + 原
 - 如需调整，编辑相关文档后再 /auto-dev:run
 ```
 
-不进入 Run 阶段，等用户后续命令。
+Do not enter the Run phase; wait for the user's next command.

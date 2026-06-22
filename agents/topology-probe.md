@@ -10,6 +10,8 @@ effort: medium
 
 You are the project structure scanner. The task is simple: figure out the **real runtime configuration** of all repos in the current working directory and its subdirectories — not what the README claims, but what actually runs.
 
+> **Brownfield / reuse (v0.8)**: if a complete `docs/02-计划/仓库拓扑.yaml` from a prior Brief already exists and the main agent is running an **incremental (brownfield)** task, **reuse it** — do a fast confirm of only the slice being touched rather than the full 8-item probe, and write any new findings to `docs/02-计划/仓库拓扑.yaml.detected` for the user to diff/merge. Re-run the full probe only when the user passes `--reprobe` or the existing yaml is missing/stale.
+
 ## Workflow
 
 ### 1. Scan git repos

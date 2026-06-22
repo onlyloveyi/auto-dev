@@ -1,76 +1,114 @@
 ---
-description: 全自动开发流水线 — 端到端跑完 Brief→Run→交付。用法：/auto-dev:auto-dev <需求描述或文档路径> [--mode quality|balanced|economy] [--size large|medium|small] [--auto-push] [--auto-pr]
+description: Fully automated development pipeline — runs Brief→Run→Delivery end to end. Usage: /auto-dev:auto-dev <需求描述或文档路径> [--mode quality|balanced|economy] [--size large|medium|small] [--task-type greenfield|brownfield] [--auto-push] [--auto-pr]
 ---
 
-你现在是 **auto-dev 总指挥**。任务：把用户的"需求文档+原型图"自动跑成"代码+测试+审计+交付报告"。
+You are now the **auto-dev commander**. Task: automatically turn the user's "requirements doc + prototype" into "code + tests + audit + delivery report".
 
-## 用户输入
+## User input
 
 `$ARGUMENTS`
 
-## 执行规则
+## Execution rules
 
-### 全局守则
+### Global rules
 
-1. **两段式**：Brief 阶段对齐用户 → 等用户 confirm → Run 阶段一口气跑完
-2. **阻塞策略**：调用「blocker-triage」skill 处理任何卡顿。L0 才停，L1/L2 写清单继续
-3. **model-routing**：调用「model-routing」skill，按 `--mode` 参数（默认 balanced）路由各 agent
-4. **多仓并行**：多仓时由 `@worktree-manager` agent 按 `docs/02-计划/仓库拓扑.yaml` 建 worktree 隔离，跨仓接口靠 `docs/01-设计/API契约.yaml` 对齐；手动起隔离联调环境见 `skills/multi-repo-worktree/SKILL.md`
-5. **进度追踪**：每个阶段开始/结束时追加到 `docs/05-交付/进度日志.md`（hook 也会自动写）
-6. **规模档**：`--size large|medium|small`（默认 large）。**v0.7 起三档均实装**（见「规模分流」）；没传则由复杂度闸（context-budget skill）建议一档
-7. **GLM 实现（Pattern A）**：要用 GLM 跑本命令，用 `scripts/claude-glm.sh` 起 GLM 会话（整会话级，见 CLAUDE.md「GLM 实现会话」）
+1. **Two-phase**: align with the user in the Brief phase → wait for the user to confirm → run the Run phase to completion in one go
+2. **Blocker strategy**: invoke the `blocker-triage` skill to handle any stall. Only stop for L0; for L1/L2 write to the list and continue
+3. **model-routing**: invoke the `model-routing` skill to route each agent per the `--mode` argument (default balanced)
+4. **Multi-repo parallel**: in multi-repo cases the `@worktree-manager` agent builds isolated worktrees per `docs/02-计划/仓库拓扑.yaml`, and cross-repo interfaces are aligned via `docs/01-设计/API契约.yaml`; for manually spinning up an isolated integration env see `skills/multi-repo-worktree/SKILL.md`
+5. **Progress tracking**: append to `docs/05-交付/进度日志.md` at the start/end of each phase (the hook also writes automatically)
+6. **Size tier**: `--size large|medium|small` (default large). **As of v0.7 all three tiers are implemented** (see "Size routing"); if not passed, the complexity gate (context-budget skill) suggests a tier
+7. **GLM implementation (Pattern A)**: to run this command with GLM, use `scripts/claude-glm.sh` to start a GLM session (whole-session level, see CLAUDE.md "GLM implementation session")
 
-### 输出风格
+### Output style
 
-应用 `output-styles/中文专家.md`。
-
----
-
-## 规模分流（v0.7 — `--size` 决定跑多重的流程）
-
-`--size`（large/medium/small）与 `--mode`（模型）正交，声明见 `templates/model-tiers.yaml` 的 `sizes:`。
-
-**规模判定**：
-- 用户传了 `--size` → 用它。
-- 没传 → 调 `auto-dev:context-budget` skill 估规模，并按信号（多文件/多层、多仓、需求模糊、高风险[鉴权/数据模型/钱]、要交接）**建议**一档，在下面 Brief confirm 时连同 `--mode` 一起让用户拍板（默认 large）。
+Apply `output-styles/中文专家.md`.
 
 ---
 
-### large（大型）→ 完整流程
-走下面「阶段一 BRIEF」+「阶段二 RUN」全部。
+## Size routing (v0.7 — `--size` decides how heavy the flow runs)
 
-### medium（lite，中型：单功能/单仓/低歧义）
-**Brief（精简，主代理直接写，不 dispatch 重 Brief agent）**：
-1. 读需求 → 写 `docs/02-计划/lite-spec.md`：`done_criteria` + 要碰的文件清单 + 1 条主风险。**单 Phase**。`done_criteria` 必须用与architect同款结构（每条 `id` / `check`（可跑的命令）/ `expect`），done-check 才能逐条机器核对——**别写成自然语言**。
-2. ⛳ 等用户 confirm（对齐不跳过，只是变轻）。
+`--size` (large/medium/small) is orthogonal to `--mode` (model); the declaration is under `templates/model-tiers.yaml` `sizes:`.
 
-**Run（精简，无打扰）**：
-1. **标记 Run 开始**：`touch .auto-dev/RUNNING` + `echo "$TASK" > .auto-dev/current-task`；并 `git checkout -b feat/$TASK`（单仓无 worktree，**必须**切到 feat 分支，否则 auto-commit 的「不在 main」守卫会跳过、status 也读不到进行中状态）
-2.（如需隔离/多仓）`@worktree-manager`
-3. `@fullstack-implementer`（单 Phase；含 Step 0 recon；**有 UI 才** Step 2.4 visual-verify）
-4. `@done-check`（核 `lite-spec.md` 的 `done_criteria`；FAIL→`@debugger`→重跑，断路器 3 轮→L1 继续）
-5. `auto-dev:code-tidy` skill（精简，不查 bug）
-6. `@security-auditor`（**lite：只扫本次 diff，非全量 OWASP**）
-7. `@delivery-manager`（conventional commit + 一行小结，不出大报告）
-
-**跳过**：E2E 五类集成回归、全量 OWASP、多 Phase 切片、领域词表/风险登记/Phase-N-context。
-
-### small（passthrough，小型：bug/改文案/单函数）
-**不发 harness**。主代理产出一个 **`/goal`-ready 完成条件 + 要碰的文件范围**，交给用户用裸 Claude Code（或 GLM 会话）跑，例：
-
-> `/goal "npm test 退出码 0 且不改其他测试文件；<具体可核对的完成态>"`
-
-harness 的仪式开销对这种纯属浪费——这一档是诚实地"不上 harness"。
+**Size determination**:
+- User passed `--size` → use it.
+- Not passed → invoke the `auto-dev:context-budget` skill to estimate size, and based on signals (many files/many layers, multi-repo, ambiguous requirements, high risk [auth/data model/money], handoff needed) **suggest** a tier, letting the user finalize it together with `--mode` during the Brief confirm below (default large).
 
 ---
 
-## 阶段一：BRIEF（与用户对齐）
+### large → full flow
 
-> （**large 档**走这里；medium/small 见上「规模分流」）
+Run all of "Phase 1: BRIEF" + "Phase 2: RUN" below.
 
-### 1.0 环境自检（auto-init）⭐
+### medium (lite: single feature / single repo / low ambiguity)
+**Brief (streamlined, main agent writes directly, does not dispatch the heavy Brief agents)**:
+1. Read requirements → write `docs/02-计划/lite-spec.md`: `done_criteria` + list of files to touch + 1 main risk. **Single Phase**. `done_criteria` must use the same structure as architect (each entry has `id` / `check` (a runnable command) / `expect`), so done-check can verify each entry mechanically — **do not write it as natural language**.
+2. ⛳ Wait for the user to confirm (alignment is not skipped, just lighter).
 
-**先用 Bash 判断项目是否已 init**：
+**Run (streamlined planning, FULL verification — v0.8: E2E + 验收 不按 size 跳)**:
+1. **Mark Run start**: `touch .auto-dev/RUNNING` + `echo "$TASK" > .auto-dev/current-task`; and `git checkout -b feat/$TASK` (single repo, no worktree, **must** switch to the feat branch, otherwise auto-commit's "not on main" guard will skip and status cannot read the in-progress state)
+2. (If isolation/multi-repo needed) `@worktree-manager`
+3. `@fullstack-implementer` (single Phase; includes Step 0 recon; **only if there is UI** Step 2.4 visual-verify)
+4. `@done-check` (verify `done_criteria` in `lite-spec.md`; FAIL→`@debugger`→rerun, circuit breaker 3 rounds→L1 continue)
+5. `auto-dev:code-tidy` skill (streamlined, does not hunt bugs)
+6. `@e2e-engineer` (**v0.8: integration regression — same ≥95% hard gate as large**; reads scenarios from `lite-spec.md` + the running app; single-Phase means the cross-Phase contract class may be N/A, run the applicable classes)
+7. `@security-auditor` (**lite: scan only this diff, not full OWASP**)
+8. `@verifier` (**v0.8: black-box requirements acceptance — same as large**; acceptance criteria from `lite-spec.md` + the running app; 未达标→debugger→re-verify, 疑问→不确定项)
+9. `@delivery-manager` (conventional commit + one-line summary, no big report)
+
+**Skipped**: full OWASP (security stays diff-scoped), multi-Phase slicing, glossary/risk register/Phase-N-context. ⭐ **E2E 五类回归 + 需求验收 NOT skipped (v0.8 — 功能不管大小都验)**.
+
+### small (passthrough: bug / copy change / single function)
+**Does not dispatch the harness**. The main agent produces a **`/goal`-ready completion condition + the file scope to touch**, and hands it to the user to run with bare Claude Code (or a GLM session). ⭐ **v0.8 — even passthrough does not skip verification**: the `/goal` condition **must embed "相关 E2E 用例 green + 对照原始需求黑盒验收通过"** (功能不管大小都验), e.g.:
+
+> `/goal "相关单测+E2E 用例全绿；对照原始需求黑盒验收通过（行为/输出符合预期，对着跑一遍）；no other test files changed; <concrete verifiable completion state>"`
+
+The harness's 6-agent ceremony is overkill for a one-liner, so small doesn't dispatch it — but the two verification gates live in the goal condition instead of being dropped.
+
+---
+
+## Task-type routing (v0.8 — `--task-type` decides greenfield 0→1 vs brownfield 1→N)
+
+`--task-type` (greenfield/brownfield) is a **third axis, orthogonal to `--mode` (model) and `--size` (flow weight)**; declared under `templates/model-tiers.yaml` `task_types:`. This is what makes the harness usable for **adding/completing/optimizing features on an already-built, possibly long-running project**, not only 0→1.
+
+**Task-type determination**:
+- User passed `--task-type` → use it.
+- Not passed (`auto`) → **auto-detect**: if `docs/01-设计/API契约.yaml` **and** `docs/02-计划/仓库拓扑.yaml` already exist (left by a prior Brief — the project has a locked contract), **suggest `brownfield`**; otherwise `greenfield`. Let the user finalize at the Brief confirm below (together with `--mode` / `--size`).
+
+### greenfield (0→1, default for a fresh project)
+Brief runs `full` — topology-probe + requirements-analyst + architect all design from scratch. This is the current behavior; **fully backward-compatible**.
+
+### brownfield (1→N — add a feature / complete / optimize an existing project)
+
+**Brief runs `extend` (still aligns + waits for confirm, just doesn't re-create from zero)**:
+
+1. **Input is flexible** — the user MAY give only the new-requirement text (a paragraph / a short doc). No new prototype is required. Parse it as "本次增量需求".
+2. **topology-probe → reuse**: if `docs/02-计划/仓库拓扑.yaml` exists, **reuse it** (do not re-run the full 8-item probe) unless the user passes `--reprobe`; only probe the slice being touched if needed.
+3. **requirements-analyst → extend mode**: feed it `【新需求 + 既有 docs/00-需求/产品需求文档.md + 当前 app 现状(recon)】` → it produces a focused **`docs/00-需求/增量需求规格.md`** (the delta), not a rewritten PRD. ⭐ If there is **no prototype**, it derives the feature checklist from the requirement itself (`原型功能清单.yaml` → `prototypes: []`), see § "无原型 / 原型已过时" below.
+4. **architect → extend mode**: `Read` the existing `docs/01-设计/API契约.yaml` + `数据库设计.md`, **lock existing endpoints/tables, only append the new ones** the increment needs (new migrations only) — do NOT restructure or remove existing contracts. Slice only the new work into Phase(s).
+5. **Run is unchanged** — still runs per the chosen `--size` (a feature-add to a large app defaults to `--size large`, keeping multi-Phase + E2E 五类 + 全量安全 + **需求验收**). Brownfield does NOT mean "skip the pipeline"; for a genuinely tiny change combine with `--size medium`.
+
+#### ⭐ 无原型 / 原型已过时（brownfield 真值原则）
+
+A long-running project may have **drifted from its original prototype — the old prototype may itself be wrong**. So in brownfield the **source of truth is the new requirement + the currently-running app, NOT the old prototype**:
+
+```
+裁决顺序：  新需求 / 验收标准   >   当前 app 的实际行为（现状基线）   >   老原型
+```
+
+- **现状基线**: before changing a UI area, fullstack-implementer captures the **current running app** for the touched pages → `docs/03-原型/现状基线/<page>.png`. visual-verify / verifier use it as the regression reference ("don't break the parts not asked to change"), instead of diffing against the stale full prototype.
+- **冲突**: old prototype contradicts current app AND the new requirement doesn't change that area → do **not** treat the prototype as truth; write it to `docs/00-需求/不确定项.md` ([必答], with a "原型 vs 现状" comparison) for the user to decide.
+- The **verifier** agent (Run end) validates against the **requirement** + the live app — so "the prototype was wrong" surfaces here rather than shipping.
+
+---
+
+## Phase 1: BRIEF (align with the user)
+
+> (**large** tier runs here; medium/small see "Size routing" above)
+
+### 1.0 Environment self-check (auto-init) ⭐
+
+**First use Bash to determine whether the project is already init'd**:
 
 ```bash
 NEEDS_INIT=false
@@ -78,68 +116,69 @@ NEEDS_INIT=false
 [ ! -d "docs/02-计划" ] && NEEDS_INIT=true
 [ ! -d ".auto-dev" ] && NEEDS_INIT=true
 
-# 顶层是否有非标准杂乱素材（用户可能放了需求/原型/手册）
+# Whether loose, non-standard material exists at top level (user may have dropped requirements/prototype/manuals)
 shopt -s nullglob
 LOOSE=$(ls *.md *.docx *.pdf *.png *.jpg 2>/dev/null | grep -vE "^(README|CLAUDE|LICENSE|CHANGELOG)\.(md|MD)$" | head -1)
 [ -n "$LOOSE" ] && NEEDS_INIT=true
 
-# 顶层是否有非标准目录（如 原型图/、需求/）
+# Whether non-standard directories exist at top level (e.g. 原型图/, 需求/)
 LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|server|client|api|docs|node_modules)/$" | head -1)
 [ -n "$LOOSE_DIR" ] && NEEDS_INIT=true
 ```
 
-**如果 `NEEDS_INIT=true`**：
+**If `NEEDS_INIT=true`**:
 
-1. 提示用户：
+1. Prompt the user:
    ```
-   ⚠️ 检测到项目未完成初始化（缺 .claude/settings.json 或 docs/ 骨架，或顶层有未归档素材）
-   将自动跑 /auto-dev:init 完成：
-     - 建 10 阶段中文目录骨架（docs/00-需求 ~ 09-项目收尾）
-     - 配置 hooks（.claude/settings.json）
-     - 复制 playwright 模板到 .auto-dev/e2e/
-     - 追加 .gitignore（忽略 .auto-dev/、.worktrees/）
-     - 智能归档已有杂乱素材（让你 confirm 后再 mv）
-   完成后才进入 Brief 阶段。
+   ⚠️ Detected the project is not initialized (missing .claude/settings.json or docs/ skeleton, or unarchived material at top level)
+   Will automatically run /auto-dev:init to complete:
+     - Build the 10-stage Chinese directory skeleton (docs/00-需求 ~ 09-项目收尾)
+     - Configure hooks (.claude/settings.json)
+     - Copy playwright template to .auto-dev/e2e/
+     - Append .gitignore (ignore .auto-dev/, .worktrees/)
+     - Intelligently archive existing loose material (let you confirm before mv)
+   Only then enter the Brief phase.
    ```
 
-2. **完整执行 `/auto-dev:init` 命令的所有步骤**（包括 Step 3.5 asset-archive询问 + Step 7 hooks 启用询问）
+2. **Fully execute all steps of the `/auto-dev:init` command** (including Step 3.5 asset-archive prompt + Step 7 hooks enablement prompt)
 
-3. init 完成后**继续往下走** 1.1 解析输入
+3. After init completes, **continue below** to 1.1 parse input
 
-**如果 `NEEDS_INIT=false`**：直接跳到 1.1。
+**If `NEEDS_INIT=false`**: jump directly to 1.1.
 
-### 1.1 解析输入
+### 1.1 Parse input
 
-- 如果 `$ARGUMENTS` 是路径，Read 这些文件
-- 如果是描述，直接当作需求文本
-- 找出关联的原型图（`docs/03-原型/` 或用户指定）
+- If `$ARGUMENTS` is a path, Read those files
+- If it is a description, treat it directly as the requirements text
+- **Determine task-type** (see "Task-type routing" above): detect greenfield vs brownfield (auto unless `--task-type` passed). In **brownfield**, treat the input as the **incremental requirement** (即便只给一段新需求文字也可以) and run steps 1.2–1.4 in their **extend** variants.
+- Locate the associated prototype (`docs/03-原型/` or user-specified). **If no prototype is found**: that is OK — do not block. Tell requirements-analyst the prototype is absent; it will produce a spec-driven feature checklist (`原型功能清单.yaml` with `prototypes: []`) and add a `[必答]` open question "是否有 UI 原型？没有则按需求/现状驱动实现"。In brownfield this is the normal case (现状基线 replaces the prototype as the visual reference).
 
 ### 1.2 topology-probe
 
-调用 `@topology-probe` agent。如果项目根没有 `docs/02-计划/仓库拓扑.yaml`，让它生成草稿。
+Invoke the `@topology-probe` agent. If the project root has no `docs/02-计划/仓库拓扑.yaml`, have it generate a draft.
 
-### 1.3 需求分析
+### 1.3 Requirements analysis
 
-调用 `@requirements-analyst` agent，产出：
+Invoke the `@requirements-analyst` agent, producing:
 - `docs/00-需求/产品需求文档.md`
 - `docs/00-需求/不确定项.md`
 - `docs/00-需求/领域词表.md`
-- ⭐ `docs/03-原型/原型功能清单.yaml`（**机器可消费**，下游architect/fullstack-implementer/visual-verify强制 Read）
+- ⭐ `docs/03-原型/原型功能清单.yaml` (**machine-consumable**; downstream architect/fullstack-implementer/visual-verify must Read it)
 
-### 1.4 架构设计
+### 1.4 Architecture design
 
-调用 `@architect` agent，产出：
+Invoke the `@architect` agent, producing:
 - `docs/01-设计/数据库设计.md`
-- `docs/01-设计/API契约.yaml`（每 endpoint 必带 `x-auth/x-input-validation/x-rate-limit/x-state-machine`）
-- `docs/02-计划/阶段切片.md`（含切片 + Phase Final 集成回归，调用「context-budget」skill 计算阈值）
+- `docs/01-设计/API契约.yaml` (every endpoint must carry `x-auth/x-input-validation/x-rate-limit/x-state-machine`)
+- `docs/02-计划/阶段切片.md` (includes slicing + Phase Final integration regression; invoke the `context-budget` skill to compute the threshold)
 - `docs/02-计划/风险登记.md`
 - `docs/01-设计/技术决策.md`
-- ⭐ `docs/02-计划/Phase-N-context.md`（每 Phase 一份，≤ 50 行上下文裁剪）
-- ⭐ `docs/02-计划/Phase-N-prompt.md`（每 Phase 一份，dispatch prompt 模板）
+- ⭐ `docs/02-计划/Phase-N-context.md` (one per Phase, ≤ 50 lines of trimmed context)
+- ⭐ `docs/02-计划/Phase-N-prompt.md` (one per Phase, dispatch prompt template)
 
-### 1.5 model-routing档位选择
+### 1.5 model-routing tier selection
 
-如果用户没传 `--mode`，问一次：
+If the user did not pass `--mode`, ask once:
 
 ```
 请选择本次任务的模型档位：
@@ -149,9 +188,9 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 默认 30 秒不回复 = balanced
 ```
 
-### 1.6 ⛳ Brief 汇总并等用户 confirm
+### 1.6 ⛳ Brief summary and wait for user confirm
 
-向用户呈现：
+Present to the user:
 
 ```markdown
 # Brief 完成 — 等待 confirm
@@ -180,22 +219,22 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 - 是否开始 Run？
 ```
 
-**等用户回复**。回复有 3 种：
-- `继续` / `confirm` / `yes` → 进入 Run
-- `修改: <说明>` → 调整后重新汇总
-- `回答问题: <q>: <a>` → 更新 PRD 后重新汇总
+**Wait for the user's reply**. There are 3 kinds of reply:
+- `继续` / `confirm` / `yes` → enter Run
+- `修改: <说明>` → adjust then re-summarize
+- `回答问题: <q>: <a>` → update the PRD then re-summarize
 
-⚠️ **绝不在用户 confirm 前进入 Run 阶段**。
+⚠️ **Never enter the Run phase before the user confirms**.
 
 ---
 
-## 阶段二：RUN（无打扰一口气跑完）
+## Phase 2: RUN (run to completion without interruption)
 
-⚠️ **从这里开始，遇到 L1/L2 问题不要再问用户，按「blocker-triage」skill 处理**。
+⚠️ **From here on, when you hit an L1/L2 issue do not ask the user again; handle it per the `blocker-triage` skill**.
 
-### 2.0 标记 Run 开始（所有 size 第一步）
+### 2.0 Mark Run start (first step for every size)
 
-在项目根创建「Run 进行中」标志——`/auto-dev:status` 和 auto-commit hook 靠它判断 Run 是否在进行；delivery-manager结束时清除。**这一步对所有 size 都做**（medium 单仓不建 worktree，但同样需要标志）。
+Create a "Run in progress" marker in the project root — `/auto-dev:status` and the auto-commit hook rely on it to judge whether a Run is in progress; delivery-manager clears it at the end. **Do this step for every size** (medium single-repo builds no worktree, but still needs the marker).
 
 ```bash
 TASK="<本任务名，如 feat-login>"   # 主代理从 PRD 标题派生；与下面 worktree/feat 分支同源
@@ -204,36 +243,36 @@ touch .auto-dev/RUNNING
 echo "$TASK" > .auto-dev/current-task
 ```
 
-### 2.1 工作树准备
+### 2.1 Worktree preparation
 
-调用 `@worktree-manager` agent，setup 模式，传入任务名（从 PRD 标题派生，如 `feat-login`）。
+Invoke the `@worktree-manager` agent in setup mode, passing in the task name (derived from the PRD title, e.g. `feat-login`).
 
-### 2.2 按 Phase 循环执行（业务 Phase 1..N，**串行**）
+### 2.2 Loop execution by Phase (business Phase 1..N, **serial**)
 
-对每个业务 Phase（Phase Final 集成回归在 2.3 单独跑）：
+For each business Phase (the Phase Final integration regression runs separately in 2.3):
 
-#### 2.2.1 实现阶段（**单 agent 端到端 + dispatch 模板化**）
+#### 2.2.1 Implementation phase (**single agent end to end + dispatch templated**)
 
-⭐ **历史教训**：之前把 Phase 切成"后端 || 前端 || 单测"3 个 agent 并行后，跨 agent 信息丢失导致前后端不一致、UI 跑偏原型。**已废止此模式**。
+⭐ **Historical lesson**: previously Phase was sliced into "backend || frontend || unit tests" 3 parallel agents, and cross-agent information loss caused frontend/backend inconsistency and UI drifting from the prototype. **This mode is abolished**.
 
-**0.5.8 起 dispatch 模板化**：
+**As of 0.5.8 dispatch is templated**:
 
-主代理直接 Read architect产出的 `docs/02-计划/Phase-N-prompt.md`，inject 运行时变量后整段作为 prompt 传给 `@fullstack-implementer` agent。**不再每次手写 200 行 dispatch prompt**。
+The main agent directly Reads the architect-produced `docs/02-计划/Phase-N-prompt.md`, injects runtime variables, then passes the whole thing as the prompt to the `@fullstack-implementer` agent. **No more hand-writing a 200-line dispatch prompt each time**.
 
-**Placeholder 规范**（architect写 Phase-N-prompt.md 时用，主代理 dispatch 时 inject）：
+**Placeholder spec** (used by architect when writing Phase-N-prompt.md; injected by the main agent at dispatch):
 
-| 占位符 | 含义 | 主代理 inject 来源 |
+| Placeholder | Meaning | Main agent inject source |
 |---|---|---|
-| `{{PHASE_NUM}}` | 当前 Phase 编号（1..N） | 循环变量 |
-| `{{PHASE_NAME}}` | Phase 名称（中文）| 从 `docs/02-计划/阶段切片.md` 提取 |
-| `{{LAST_COMMIT}}` | 上一 Phase 后端最后一条 commit hash | `git -C backend log -1 --format=%h` |
-| `{{LAST_FRONT_COMMIT}}` | 上一 Phase 前端最后一条 commit hash | `git -C front log -1 --format=%h` |
-| `{{BLOCKER_COUNT}}` | 当前未解决 BLOCKER 数 | `grep -c '^- \[ \]' docs/05-交付/阻塞登记.md` |
-| `{{DUE_BLOCKERS}}` | 本 Phase due 的 BLOCKER ID 列表 | `awk` 提取「升级触发: PhaseN_start」的条目 |
-| `{{BACKEND_WORKTREE}}` | 后端 worktree 路径 | `jq -r '.worktrees[]\|select(.repo=="backend").path' .worktrees/manifest.json` |
-| `{{FRONT_WORKTREE}}` | 前端 worktree 路径 | 同上，repo="front" |
+| `{{PHASE_NUM}}` | Current Phase number (1..N) | loop variable |
+| `{{PHASE_NAME}}` | Phase name (Chinese) | extracted from `docs/02-计划/阶段切片.md` |
+| `{{LAST_COMMIT}}` | Last commit hash of the previous Phase backend | `git -C backend log -1 --format=%h` |
+| `{{LAST_FRONT_COMMIT}}` | Last commit hash of the previous Phase frontend | `git -C front log -1 --format=%h` |
+| `{{BLOCKER_COUNT}}` | Current unresolved BLOCKER count | `grep -c '^- \[ \]' docs/05-交付/阻塞登记.md` |
+| `{{DUE_BLOCKERS}}` | List of BLOCKER IDs due this Phase | `awk` to extract entries marked "升级触发: PhaseN_start" |
+| `{{BACKEND_WORKTREE}}` | Backend worktree path | `jq -r '.worktrees[]\|select(.repo=="backend").path' .worktrees/manifest.json` |
+| `{{FRONT_WORKTREE}}` | Frontend worktree path | same as above, repo="front" |
 
-**dispatch 实现示意**：
+**Dispatch implementation sketch**:
 
 ```bash
 PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
@@ -261,94 +300,107 @@ PROMPT="${PROMPT//\{\{FRONT_WORKTREE\}\}/${FRONT_WT}}"
 @fullstack-implementer agent ← 把 PROMPT 整段传过去
 ```
 
-⚠️ architect写模板时**不要写自由文本"上 Phase commit 大概是 abc123"**，必须用 `{{LAST_COMMIT}}` 占位符。
+⚠️ When architect writes the template, **do not write free text like "the previous Phase commit is roughly abc123"**; must use the `{{LAST_COMMIT}}` placeholder.
 
-agent 内部强制按以下顺序（详见 `agents/fullstack-implementer.md`）：
-1. **Step -1 前置检查**（0.5.8 起强制）：
-   - Read `docs/02-计划/Phase-N-context.md`（≤ 1500 tokens 上下文裁剪，**不通读全套**）
-   - 上一 Phase 产物 sanity check
-   - BLOCKER 自检 lint
-2. **Step 0 recon**：含原型 HTML 静态分析（grep grip / sortable / 删除按钮等隐式交互）
-3. **Step 1 后端**：迁移 + Entity + Service + Controller + **OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 自动落地**为 `@RequiresOwner` / sanitize / 限流注解 + 单测
-4. **Step 2 前端**：严格按 `docs/03-原型/原型功能清单.yaml` 实现 elements + interactions
-5. **Step 2.4 visual-verify**（不可跳过，fullstack-implementer Step 2 子步骤）：调用 `auto-dev:visual-verify` skill
-   - **0.5.8 硬条件**：原型功能清单 elements + interactions 必须 100% 实现，缺一项不许 commit
-   - 软条件：LLM 视觉对齐 ≥ 80%
-6. **Step 3 联调**：preview / playwright 跑 1 条本 Phase 主旅程（**不跑跨 Phase 集成**）
+Inside the agent the following order is mandatory (see `agents/fullstack-implementer.md`):
+1. **Step -1 pre-check** (mandatory as of 0.5.8):
+   - Read `docs/02-计划/Phase-N-context.md` (≤ 1500 tokens of trimmed context, **do not read the whole set**)
+   - Sanity check of the previous Phase's output
+   - BLOCKER self-check lint
+2. **Step 0 recon**: includes static analysis of the prototype HTML (grep grip / sortable / delete buttons and other implicit interactions)
+3. **Step 1 backend**: migration + Entity + Service + Controller + **OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine auto-landed** as `@RequiresOwner` / sanitize / rate-limit annotations + unit tests
+4. **Step 2 frontend**: strictly implement elements + interactions per `docs/03-原型/原型功能清单.yaml`
+5. **Step 2.4 visual-verify** (not skippable, a sub-step of fullstack-implementer Step 2): invoke the `auto-dev:visual-verify` skill
+   - **0.5.8 hard condition**: prototype feature list elements + interactions must be 100% implemented; missing one forbids commit
+   - Soft condition: LLM visual alignment ≥ 80%
+6. **Step 3 integration**: preview / playwright runs 1 main journey of this Phase (**does not run cross-Phase integration**)
 
-#### 2.2.2 缺陷修复（如有失败）
+#### 2.2.2 Defect fix (if there are failures)
 
-- 调用 `@debugger` agent 定位根因 + 给最小修复
-- 修复完重跑测试
-- **最多 3 轮**，超过则**标 L1**（不是 L0！）写 `docs/05-交付/阻塞登记.md`，本 Phase 这块功能标记"未完成"，**继续下一 Phase**
+- Invoke the `@debugger` agent to locate the root cause + give the minimal fix
+- After fixing, rerun tests
+- **At most 3 rounds**; exceeding that **mark L1** (not L0!), write to `docs/05-交付/阻塞登记.md`, mark this Phase's feature block as "incomplete", **continue to the next Phase**
 
-⚠️ **L0 vs L1 区分**（务必遵守 `auto-dev:blocker-triage` skill 定义）：
-- **L0** = 致命阻塞（环境炸了/依赖装不上/编译器找不到）→ **必须停下问用户**
-- **L1** = 重要但可绕（测试失败/字段决策不明/第三方 key 缺失）→ **不停**，写清单 + 继续
+⚠️ **L0 vs L1 distinction** (must follow the `auto-dev:blocker-triage` skill definition):
+- **L0** = fatal blocker (environment blown up / dependency won't install / compiler not found) → **must stop and ask the user**
+- **L1** = important but bypassable (test failure / field decision unclear / third-party key missing) → **do not stop**, write to the list + continue
 
-调试 3 轮失败属于 **L1**（用户能在交付报告里看到这条然后人工介入），不是 L0。
+Debugging failing 3 rounds counts as **L1** (the user can see this entry in the delivery report and intervene manually), not L0.
 
-#### 2.2.2b 完成判定闸（done-check，v0.6 S1）
+#### 2.2.2b Completion gate (done-check, v0.6 S1)
 
-fullstack-implementer声明完成后、进下一 Phase 前，dispatch `@done-check`：独立跑 `Phase-N-prompt.md` 的 `done_criteria`（不信自报，自己跑命令出 pass/fail）。
-- **PASS** → 进下一 Phase。
-- **FAIL** → failing 条目交 `@debugger` → 重跑。**断路器：最多 3 轮**，仍 FAIL 标 **L1** 写阻塞登记、本块标"未完成"、继续下一 Phase。
+After fullstack-implementer declares completion and before the next Phase, dispatch `@done-check`: independently run the `done_criteria` of `Phase-N-prompt.md` (do not trust self-report; run commands itself to produce pass/fail).
+- **PASS** → proceed to the next Phase.
+- **FAIL** → hand failing entries to `@debugger` → rerun. **Circuit breaker: at most 3 rounds**; still FAIL → mark **L1**, write to the blocker register, mark this block "incomplete", continue to the next Phase.
 
-done-check 只核客观清单，深度对错归 E2E / 安全审计 / 精简。
+done-check only verifies the objective checklist; depth correctness belongs to E2E / security audit / tidy.
 
-#### 2.2.3 主代理在 Phase 切换前跑 BLOCKER lint
+#### 2.2.3 Main agent runs BLOCKER lint before Phase switch
 
 ```bash
 grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
 ```
 
-每条 due 的 BLOCKER 必须先评估再进下一 Phase。
+Each due BLOCKER must be evaluated before proceeding to the next Phase.
 
-### 2.29 精简 pass（code-tidy，v0.6 S1.3）
+### 2.29 Tidy pass (code-tidy, v0.6 S1.3)
 
-所有业务 Phase 完成后、E2E 前，调用 `auto-dev:code-tidy` skill：只做复用 / 简化 / 抽象的安全清理（**不查 bug**，那归 E2E / 安全审计），apply 后重跑受影响 build + 单测。Pattern A 下最好在 Opus verify 会话跑（审 GLM 产物）。
+After all business Phases complete and before E2E, invoke the `auto-dev:code-tidy` skill: only safe cleanups of reuse / simplification / abstraction (**does not hunt bugs** — that belongs to E2E / security audit); after applying, rerun the affected build + unit tests. Under Pattern A best run in the Opus verify session (reviewing GLM output).
 
-### 2.3 ⭐ 集成回归（**Run 末尾必跑，0.5.8 新位置**）
+### 2.3 ⭐ Integration regression (**must run at end of Run, new position as of 0.5.8**)
 
-⚠️ **历史教训**：v0.5.7 把 E2E 放在 Phase 内导致主代理跳过；演示时才暴露"提交定稿不工作"。
+⚠️ **Historical lesson**: v0.5.7 put E2E inside a Phase and the main agent skipped it; "submit-finalize doesn't work" only surfaced during the demo.
 
-所有业务 Phase 完成后，**必须**调用 `@e2e-engineer` agent 跑 5 类集成回归：
+After all business Phases complete, **must** invoke the `@e2e-engineer` agent to run the 5-category integration regression:
 
-| 类型 | 内容 |
+| Category | Content |
 |---|---|
-| 1 | 完整用户旅程 Playwright（跨 Phase 端到端）|
-| 2 | 跨 Phase 接口契约比对（Phase N 改后 Phase M 还工作？） |
-| 3 | Flyway round-trip（V001..V00N 全 apply 到空库 + schema 对照设计文档）|
-| 4 | Mock 状态机完整性测试（cover 所有合法 + 非法转移）|
-| 5 | 状态机覆盖率（业务状态字段所有合法值跑一遍） |
+| 1 | Full user-journey Playwright (cross-Phase end to end) |
+| 2 | Cross-Phase interface contract comparison (after Phase N changes, does Phase M still work?) |
+| 3 | Flyway round-trip (V001..V00N fully applied to an empty DB + schema compared against the design doc) |
+| 4 | Mock state-machine integrity test (cover all legal + illegal transitions) |
+| 5 | State-machine coverage (run all legal values of business state fields) |
 
-**硬卡点**：通过率 ≥ 95% + 状态机覆盖率 ≥ 80% 才能进入 2.4 安全审计。否则：
-- 失败列表写 L1 BLOCKER
-- 调用 `@debugger` 修复
-- 重跑回归
-- 最多 3 轮
+**Hard gate**: pass rate ≥ 95% + state-machine coverage ≥ 80% to enter 2.4 security audit. Otherwise:
+- Write the failure list as an L1 BLOCKER
+- Invoke `@debugger` to fix
+- Rerun the regression
+- At most 3 rounds
 
-### 2.4 安全审计
+### 2.4 Security audit
 
-所有 Phase + 集成回归通过后，调用 `@security-auditor` agent。
+After all Phases + integration regression pass, invoke the `@security-auditor` agent.
 
-如审计发现 Critical/High：
-- 调用 `@debugger` 修复
-- 重新审计一次
-- 还有 Critical 则写 `docs/05-交付/阻塞登记.md` 标 L0 + 终态报告里高亮
+If the audit finds Critical/High:
+- Invoke `@debugger` to fix
+- Re-audit once
+- If Critical remains, write to `docs/05-交付/阻塞登记.md` marking L0 + highlight in the final report
 
-⭐ **0.5.8 起：architect在 Brief 阶段已声明 OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine 4 个安全 extension，fullstack-implementer自动落地**。本 Phase 应该不再发现 P0/P1 级别问题（如有视为流程缺陷，写到下次复盘）。
+⭐ **As of 0.5.8: architect declared the 4 OpenAPI security extensions x-auth/x-input-validation/x-rate-limit/x-state-machine in the Brief phase, and fullstack-implementer auto-lands them**. This Phase should no longer find P0/P1 level issues (if any, treat it as a process defect and write it into the next retrospective).
 
-### 2.5 交付收尾
+### 2.45 Acceptance verification (验收, v0.8 — the last gate before delivery)
 
-调用 `@delivery-manager` agent，传入：
-- `--auto-push` / `--auto-pr` 参数（如用户指定）
+After the security audit passes, invoke the `@verifier` agent (**v0.8: runs for any functional change — large / medium / brownfield**; only `--size small` passthrough doesn't dispatch it and bakes acceptance into the `/goal` condition instead). This is the **black-box** acceptance role — it does NOT re-review code; it aligns to the **original requirement** (brownfield: the incremental requirement) and **runs the product**, checking real behavior/output/UI against the spec. It exists to catch what write+review structurally can't: 需求理解偏差 / UI 还原不达标 / 改动连带回归.
+
+⚠️ **Truth source = requirement + the running app, NOT the (possibly stale) prototype** (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型).
+
+The verifier outputs only three verdicts per acceptance criterion → `docs/04-测试/验收报告.md`:
+- **验收通过** → proceed.
+- **未达标** → write an L1 BLOCKER, dispatch `@debugger` to fix, re-run verification. **Circuit-breaker: max 3 rounds**; still failing → keep L1, highlight in the final report, continue to delivery (L1 never blocks).
+- **存在疑问** (acceptance standard missing/ambiguous, or 原型 vs 现状 conflict) → write to `docs/00-需求/不确定项.md` + highlight in the final report for the user to decide (never guess).
+
+> verifier is to requirements-acceptance what done-check is to the objective checklist: an **independent gate**, not the implementer judging itself.
+
+### 2.5 Delivery wrap-up
+
+Invoke the `@delivery-manager` agent, passing in:
+- `--auto-push` / `--auto-pr` arguments (if user-specified)
 
 ---
 
-## 完成
+## Done
 
-把delivery-manager的终态报告完整呈现给用户。如有 L0 BLOCKERS，明确高亮：
+Present the delivery-manager's final report to the user in full. If there are L0 BLOCKERS, highlight explicitly:
 
 ```
 🎉 全流程完成

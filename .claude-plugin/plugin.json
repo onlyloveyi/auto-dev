@@ -1,6 +1,6 @@
 {
   "name": "auto-dev",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "全自动开发 harness — 需求文档+原型图 → 可交付代码的一站式流水线（10 阶段中文目录 + 单 agent fullstack-implementer + visual-verify）",
   "author": {
     "name": "Wayson"
@@ -16,7 +16,8 @@
     "./agents/debugger.md",
     "./agents/security-auditor.md",
     "./agents/delivery-manager.md",
-    "./agents/done-check.md"
+    "./agents/done-check.md",
+    "./agents/verifier.md"
   ],
   "skills": ["./skills/"],
   "commands": ["./commands/"]

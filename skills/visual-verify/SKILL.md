@@ -291,7 +291,11 @@ Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
 
 ## Step 6 (shared): Verdict + decision (dual threshold from 0.5.8 onward)
 
-**Threshold 1 (hard): prototype checklist elements + interactions must be 100% implemented**
+> ⭐ **v0.8 — when there is NO prototype (`docs/03-原型/原型功能清单.yaml` has `prototypes: []`)**: Threshold 1 below does NOT apply (nothing to diff against). Verify against the **requirement-derived** checklist (`source: requirement`) instead, still take a full-page screenshot + check console/network, and (brownfield) compare against the **现状基线** `docs/03-原型/现状基线/<page>.png` to ensure untouched areas didn't regress. Do not block the commit on a non-existent prototype.
+>
+> ⭐ **v0.8 — brownfield (增量任务)**: the old prototype may be stale. Truth order = `新需求 > 当前 app 现状(现状基线) > 老原型`. Diff the new requirement's intended changes against the result, and diff everything else against 现状基线 (no regression). A 原型-vs-现状 conflict not covered by the requirement → `docs/00-需求/不确定项.md` ([必答]), not a fail.
+
+**Threshold 1 (hard, only when the prototype checklist is non-empty): prototype checklist elements + interactions must be 100% implemented**
 
 ```
 elements implementation rate = number of implemented elements / total elements in prototype checklist
@@ -315,7 +319,7 @@ Only checked after threshold 1 passes:
 - **You must look at console + network**, not just the image (a white-screen page also looks fine in a screenshot)
 - **Be honest**: 80% is 80%, do not claim 90% just to pass
 - **After a successful login you must export `.auto-dev/state/auth.json`** (Preview path exports via preview_eval, Playwright path exports via ctx.storageState) — the e2e-engineer will reuse it later
-- **When the prototype image is missing**: write to docs/05-交付/阻塞登记.md L2, skip the diff but still take a screenshot as evidence
+- **When the prototype image is missing**: write to docs/05-交付/阻塞登记.md L2, skip the prototype diff but still take a full-page screenshot as evidence + check console/network. **Brownfield**: capture/use `docs/03-原型/现状基线/<page>.png` as the regression reference instead of the prototype.
 - **If reading the login captcha fails 3 times**: mark L1, request human help
 
 ## Failure handling
