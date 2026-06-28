@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.8.0**
+> 当前版本：**0.9.0**
 
 ## 核心理念
 
@@ -13,8 +13,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 ```
 
 - **Brief**：topology-probe、需求理解、技术方案、阶段切片、模型档位选择 — 一次性对齐
-- **Run**：按 Phase 串行 dispatch fullstack-implementer agent，遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
-- **终态**：delivery-manager汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
+- **Run**：按**波次并行**（wave）dispatch fullstack-implementer——同波互不重叠的 Phase 各自 worktree 并发、波间按依赖序合并；遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
+- **终态**：先过**验收闭环**（主agent 判 e2e≥95% · 0 Critical · 0 未达标，没问题才收尾，不行就循环修/升级）→ delivery-manager 汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
 ## 9 个入口命令
 
@@ -30,7 +30,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 | `/auto-dev:retro` | 真实项目跑完做复盘：收集 docs/ 产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8，只读不改 harness）|
 
-## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier）
+## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环）
 
 ```
 主对话（用户在 Claude Code 里）
@@ -41,11 +41,11 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
   │    ├─ architect       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
   │    └─ ⛳ 等用户 confirm
   │
-  └─ Run 阶段（按 Phase 串行）
+  └─ Run 阶段（按波次并行 wave）
        │
-       ├─ worktree-manager   sonnet/low      ← 建 git worktree
+       ├─ worktree-manager   sonnet/low      ← 建 git worktree（wave-setup：每 Phase×repo 一棵，波内并行隔离）
        │
-       ├─ fullstack-implementer ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端
+       ├─ fullstack-implementer ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端（波内多 Phase 并发，各自 worktree）
        │       │   （Step -1 前置检查 + Step 0 recon + Step 2.4 visual-verify）
        │       │
        │       └─ debugger opus/max  ← 测试/构建/视觉失败时回流
@@ -56,9 +56,9 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
        │
        ├─ security-auditor   opus/max        ← OWASP Top 10 全代码扫
        │
-       ├─ verifier ⭐      opus/max        ← 黑盒需求验收：对着需求把产品跑起来核验（未达标/疑问/通过），不审代码
+       ├─ verifier ⭐      opus/max        ← 黑盒需求验收（产品经理/用户视角）：对着需求把产品跑起来核验（未达标/疑问/通过），不审代码
        │
-       └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR
+       └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR（仅在验收闭环通过后才收尾）
 ```
 
 ### 历史教训：为什么合并到「fullstack-implementer」单 agent
@@ -147,6 +147,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 > **L0 中途停下的副作用**：L0 中断 Run → delivery-manager不跑 → `.auto-dev/RUNNING` 标志残留 → `/auto-dev:status` 误报"进行中"、auto-commit 仍把后续日常编辑当本任务提交。处理完 L0 后跑一次 `/auto-dev:cleanup` 清掉标志。（刻意不加 Stop-hook 自动清——避免误清正在进行中的 Run。）
 
+> **验收闭环例外（v0.9）**：收尾验收（§2.45）不同于过程内 L1 的「记录后继续」——它由主agent 闭环判定：未达标就**自主循环修（不打扰用户）**，修不动（3 轮）才**升级交用户**，**绝不静默把未达标当「完成」交付**。这是 Run 唯一「过不了就不收尾」的硬门。
+
 ## model-routing + Effort 分级
 
 3 档预设见 `templates/model-tiers.yaml`。每个 agent 的 `effort` 字段（low/medium/high/xhigh/max）会**覆盖**主对话的 session effort。
@@ -173,6 +175,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 ## 任务类型：greenfield (0→1) vs brownfield (1→N)（v0.8）
 
 harness 不只做复杂项目的从零搭建；**给已建好/已运行的项目加功能、补完、优化**是一等场景。`--task-type` 是第三根正交轴：
+
+> 📖 **实战一页**：怎么用一份 Word（描述+截图）跑通 brownfield（命令/确认/拆模块/并行/验收逐条），见 [docs/brownfield-怎么跑.md](docs/brownfield-怎么跑.md)。
 
 | 类型 | 何时 | Brief 怎么跑 | Run |
 |---|---|---|---|
@@ -259,6 +263,8 @@ ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent 
 | 移除 `effort: max` 一刀切 | 浪费成本 + 实际上简单任务不需要 max | 按 agent 任务复杂度分配 max/xhigh/high/medium/low |
 | 加 `verifier` 黑盒验收（v0.8）| 一写一审拦不住"功能做偏"——需求理解偏差/UI 还原/连带回归，代码 review 全看不出 | Run 末尾独立黑盒验收：对着需求跑产品，输出未达标/疑问/通过，不审代码、禁改代码 |
 | 加 brownfield 任务类型轴（v0.8）| harness 只擅长 0→1；给已建好的大项目加功能要被迫套全套从头设计 | 自动探测 + extend Brief（复用拓扑/锁契约只加 delta）+ 真值取"新需求+当前 app"而非可能过时的老原型 |
+| Run 按波次并行（wave，v0.9）| 串行写死在规格里（"Phases 1..N in series"），architect 算好的并行 DAG 被 Run 丢弃 → 独立功能被迫一个个串、墙钟翻倍、几小时不出声（v0.8 实跑复盘）| architect 产机器可读 `waves:`；worktree-manager `wave-setup` 每 Phase×repo 独立 worktree；Run 波内并发 + 依赖序无冲突合并（冲突=矩阵漏标→L1）+ 进度回传 |
+| 验收升级为主agent闭环（v0.9）| v0.8 验收"未达标→保留 L1→继续交付"，把功能做偏的东西静默发车 | 收尾三镜（e2e/安全/verifier 产品经理视角）由主agent 闭环判定：未达标自主循环修到过；真卡住才升级交用户，不静默交付 |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

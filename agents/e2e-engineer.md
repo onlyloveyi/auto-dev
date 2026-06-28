@@ -26,7 +26,7 @@ effort: max
 
 - PRD (key user scenarios, cross-Phase). **`--size medium` (lite, v0.8)**: there is no full PRD — read scenarios from `docs/02-计划/lite-spec.md` + the running app; since medium is single-Phase, **Type 2 (cross-Phase contract) is N/A — run the applicable classes (journey / Flyway / mock / state-machine)** and keep the same ≥95% / ≥80% gate on what applies.
 - Prototype images + 原型功能清单.yaml (may be `prototypes: []` when there is no prototype)
-- Code from all worktrees (implemented Phases 1..N)
+- Code from the integration branch `feat/<task>` (wave mode: all Phases already merged there) / the worktrees (single mode) — implemented Phases 1..N
 - `docs/02-计划/仓库拓扑.yaml` (startup commands)
 - `.auto-dev/state/auth.json` (login state, written by fullstack-implementer Step 3 during integration check)
 - `<frontend>/mock/MOCK_CONTRACT.md` (where `<frontend>` is inferred from the frontend repo path in `docs/02-计划/仓库拓扑.yaml`) (mock contract document, if any)

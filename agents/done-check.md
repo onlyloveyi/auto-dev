@@ -38,5 +38,5 @@ failing: [<ids>]        # empty when PASS
 ```
 
 ## How the orchestrator uses this
-- **PASS** → advance to the next Phase.
-- **FAIL** → dispatch `@debugger` on the `failing` ids, then re-run done-check. **Circuit-breaker: max 3 rounds** → write an **L1** entry to `docs/05-交付/阻塞登记.md`, mark this Phase's failing parts "未完成", and **continue to the next Phase** (never block on L1).
+- **PASS** → the Phase is done (serial: advance to the next Phase; wave: **mergeable** into the integration branch, see auto-dev.md §2.2.4).
+- **FAIL** → dispatch `@debugger` on the `failing` ids, then re-run done-check. **Circuit-breaker: max 3 rounds** → write an **L1** entry to `docs/05-交付/阻塞登记.md`, mark this Phase's failing parts "未完成", and **continue** (serial: next Phase; wave: do **not** merge this Phase, proceed with the rest) — never block on L1.

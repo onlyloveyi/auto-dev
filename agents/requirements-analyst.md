@@ -37,7 +37,10 @@ If no prototype exists (common in brownfield, or when the user gives requirement
 
 ## Workflow
 
-1. **Read all inputs in full**. Read Markdown/JSON directly; Read PDF directly (use the `pages` parameter, built-in to Claude Code); Read images directly (multimodal recognition); for HTML prototypes use Read + Grep.
+1. **Read all inputs in full — normalize whatever format the requirement arrives in.** Read Markdown/JSON/plain-text directly; Read PDF directly (`pages` param, built-in multimodal); Read images directly (multimodal recognition); for HTML prototypes use Read + Grep.
+   - ⭐ **Office docs that carry screenshots (.docx / .xlsx / .pptx) — extract, do NOT Read the binary raw** (you'll get garbage and give up). The requirement often arrives as a Word/Excel/PowerPoint file whose real content is screenshots + 文字标注 (defects/new-features marked on current-app shots). **Goal**: get every screenshot AND its surrounding caption to you, readable, with their **order / association preserved**.
+   - **Mechanism is your choice — do NOT hardcode a fixed pipeline.** One fact covers all three formats: OOXML files are ZIP containers, so `unzip` the file and the embedded images sit under `word/media/` (docx) / `xl/media/` (xlsx) / `ppt/media/` (pptx) → Read those images multimodally + pull body text from the document/sheet/slide XML; or use whatever office-extraction tool you have. Pick the lightest path that keeps each image tied to its note. (Converting the file to PDF first and Reading the pages is also fine — it preserves layout best.)
+   - If a screenshot's annotation can't be reliably tied back to its image, write it into 不确定项 rather than guessing.
 2. **Invoke the `prototype-parse` skill** to convert images/Figma into component-level specs.
 3. **⭐ Static analysis of prototype HTML (mandatory)**: for every HTML prototype, grep out all interaction evidence:
    ```bash

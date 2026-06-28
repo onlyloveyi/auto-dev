@@ -26,14 +26,20 @@ Read the following files and extract key data:
 - `docs/05-交付/阻塞登记.md` / `docs/05-交付/实施决策.md`
 - `.auto-dev/artifacts/unit/*` / `.auto-dev/artifacts/e2e/SUMMARY.md`
 - `docs/06-质量与安全/安全审计.md`
-- Each worktree's `git log feat/<task>..HEAD --oneline`
+- Per repo: `git log <base>..feat/<task> --oneline` on the integration branch (wave: the §2.2.4 merges already landed there; single: the worktree is on feat/<task>)
 
 ### 2. Git wrap-up
 
-For each worktree:
+Read `mode` from `.worktrees/manifest.json`:
+- **wave mode** — the deliverable is the **integration branch `feat/<task>`** in each independent repo (the §2.2.4 wave merges already landed every Phase there; the per-Phase `feat/<task>-P*` branches are intermediate). Operate on the repo, on `feat/<task>`.
+- **single mode** — operate on each repo's worktree (already on `feat/<task>`).
+
+For each independent repo (wave) / each worktree (single):
 
 ```bash
-cd <worktree.path>
+TARGET=<repo path (wave) | worktree.path (single)>
+cd "$TARGET"
+git checkout feat/<task> 2>/dev/null || true   # wave: ensure on the integration branch
 
 # 确保所有改动已 commit
 if [ -n "$(git status --porcelain)" ]; then

@@ -45,12 +45,12 @@ This is advisory: if you intended GLM but see "Not a GLM session", abort and re-
 **The complete flow for Phase 2: RUN is always sourced from `commands/auto-dev.md` "Phase 2: RUN" as the single source** (to avoid maintaining two divergent copies — historically the Step numbering and done-check wording in run.md vs auto-dev.md drifted apart multiple times). Only the skeleton is listed below; for each step's dispatch bash / circuit-breaker / gate details, see the corresponding section of that file:
 
 0. **Mark Run start** — `mkdir -p .auto-dev && touch .auto-dev/RUNNING && echo "$TASK" > .auto-dev/current-task`（`/auto-dev:status` and the auto-commit hook rely on it to tell that a Run is in progress; delivery-manager clears it at the end). **medium single-repo** additionally runs `git checkout -b feat/$TASK`（without a worktree, the auto-commit "not on main" guard would skip if it doesn't switch to feat).
-1. **Worktree preparation** — `@worktree-manager` setup (for multi-repo; derive the task name from the PRD title).
-2. **Business Phases 1..N in series** — each Phase: dispatch `@fullstack-implementer`（8-placeholder injection + the in-agent Step -1/0/1/2/2.4/3/4 order, see auto-dev.md 2.1）→ on failure `@debugger`（up to 3 rounds → L1）→ `@done-check` completion gate（must PASS to advance to the next Phase; FAIL → debug → re-run, 3 rounds → L1）→ BLOCKER lint before switching Phase.
+1. **Worktree preparation (wave-aware)** — read `阶段切片.md` `waves:`; multi-Phase ⇒ wave mode (`@worktree-manager wave-setup` per wave, off the integration tip); single/linear ⇒ width-1 waves (serial). See auto-dev.md §2.1.
+2. **Execute by waves (parallel within a wave) ⭐ v0.9** — for each wave: `@worktree-manager wave-setup` → dispatch the wave's Phases **concurrently in one message** as `@fullstack-implementer`（8-placeholder injection, per-Phase worktree; in-agent Step -1/0/1/2/2.4/3/4 order）→ per-Phase `@debugger`（≤3 rounds → L1）+ `@done-check`（in-worktree self-test, PASS ⇒ mergeable）→ merge PASSed Phases into `feat/<task>` in dependency order（conflict = matrix wrong → L1）+ deferred shared `mvn install` → BLOCKER lint before the next wave. Width-1 wave = serial. See auto-dev.md §2.2.
 2.9 **Tidy pass** — `auto-dev:code-tidy`（only cleanup, no bug hunting; under Pattern A this runs in the Opus verify session to audit GLM output）.
 3. **Integration regression** — `@e2e-engineer` runs the 5 classes（complete user journeys / cross-Phase contract comparison / Flyway round-trip / mock state-machine integrity / state-machine coverage）. **Hard gate**: pass rate ≥ 95% + state-machine coverage ≥ 80% to advance to 4.
 4. **Security audit** — `@security-auditor`; if Critical/High found → `@debugger` fixes → re-review; any remaining Critical → L0 BLOCKER + highlight in the final report.
-4.5 **Acceptance verification（验收, v0.8）** — `@verifier`（**any functional change — large / medium / brownfield**; only `--size small` passthrough bakes it into the `/goal` condition instead）. Black-box: aligns to the requirement (brownfield: `docs/00-需求/增量需求规格.md`; medium-lite: `docs/02-计划/lite-spec.md`), **runs the product**, verdicts 未达标 / 存在疑问 / 验收通过 → `docs/04-测试/验收报告.md`. 未达标 → L1 + `@debugger` → re-verify（3 rounds → keep L1, continue, never block）; 存在疑问 → `docs/00-需求/不确定项.md` + highlight. ⚠️ Truth source = requirement + running app, **not** the (possibly stale) prototype.
+4.5 **Acceptance gate — main-agent closed loop（验收闭环, v0.9）⭐** — the **terminal gate**; the main agent is the judge, not each sub-agent. Synthesize three lenses: `@e2e-engineer`(测试用例/流程 ≥95%) + `@security-auditor`(0 Critical) + `@verifier`(需求·产品经理/用户视角黑盒，0 未达标，对着需求跑产品；truth = requirement + running app, **not** the stale prototype). **All pass → deliver; any 未达标 → `@debugger`/`@fullstack-implementer` fix → re-verify only that lens → re-judge, loop autonomously (不打扰用户); still stuck after 3 rounds → escalate to the user, 不静默交付；存在疑问 → `不确定项.md` 交用户拍板.** 没问题才能结束，不行就得继续。See auto-dev.md §2.45.
 5. **Delivery wrap-up** — `@delivery-manager`（pass in `--auto-push` / `--auto-pr` if the user specified them; clear `.auto-dev/RUNNING`）.
 
 ## Blocker strategy
@@ -63,9 +63,10 @@ This is advisory: if you intended GLM but see "Not a GLM session", abort and re-
 
 ## Completion
 
-Present delivery-manager's final report. If there are L0 BLOCKERS, highlight them clearly:
+Done only when the §2.45 acceptance loop passed (e2e ≥95% · 0 Critical · 0 未达标) → present delivery-manager's final report:
 
 ```
-🎉 全流程完成
-⚠️  有 N 个 L0 BLOCKERS 需要你介入，详见 docs/05-交付/交付报告.md
+🎉 全流程完成 — 验收通过（e2e ≥95% · 0 Critical · 0 未达标）
 ```
+
+If acceptance escalated (stuck after 3 rounds / 存在疑问), do **NOT** report success — surface 未达标 + 疑问 to the user (未交付). Highlight any L0 BLOCKERS too.

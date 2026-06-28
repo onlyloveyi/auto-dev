@@ -148,7 +148,7 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 
 ### 1.1 Parse input
 
-- If `$ARGUMENTS` is a path, Read those files
+- If `$ARGUMENTS` is a path, Read those files. **If the path is an Office doc (.docx/.xlsx/.pptx) or PDF that may hold screenshots + 文字标注, you do NOT pre-convert it — `@requirements-analyst` normalizes it (extracts text + embedded images with order/association preserved; mechanism left to that agent, not a hardcoded pipeline — see its Workflow Step 1).**
 - If it is a description, treat it directly as the requirements text
 - **Determine task-type** (see "Task-type routing" above): detect greenfield vs brownfield (auto unless `--task-type` passed). In **brownfield**, treat the input as the **incremental requirement** (即便只给一段新需求文字也可以) and run steps 1.2–1.4 in their **extend** variants.
 - Locate the associated prototype (`docs/03-原型/` or user-specified). **If no prototype is found**: that is OK — do not block. Tell requirements-analyst the prototype is absent; it will produce a spec-driven feature checklist (`原型功能清单.yaml` with `prototypes: []`) and add a `[必答]` open question "是否有 UI 原型？没有则按需求/现状驱动实现"。In brownfield this is the normal case (现状基线 replaces the prototype as the visual reference).
@@ -243,17 +243,28 @@ touch .auto-dev/RUNNING
 echo "$TASK" > .auto-dev/current-task
 ```
 
-### 2.1 Worktree preparation
+### 2.1 Worktree preparation (wave-aware)
 
-Invoke the `@worktree-manager` agent in setup mode, passing in the task name (derived from the PRD title, e.g. `feat-login`).
+Read the `waves:` block at the end of `docs/02-计划/阶段切片.md` (architect §3.2) — it is the execution plan. Derive `TASK` from the PRD title (e.g. `feat-login`, same name as §2.0).
 
-### 2.2 Loop execution by Phase (business Phase 1..N, **serial**)
+- **Multi-Phase plan** (some wave has ≥2 Phases) → **wave mode**: do **not** pre-create worktrees here; Run calls `@worktree-manager wave-setup` at the start of *each* wave (§2.2.0), because each wave branches off the integration tip the previous wave produced. The integration branch `feat/<task>` is created by the first wave-setup.
+- **Single-Phase / fully-linear plan** (every wave has 1 Phase) → still flows through the §2.2 wave loop as width-1 waves (serial); per-Phase worktrees still isolate each Phase. (Legacy single `setup` mode remains available for `--size medium`.)
 
-For each business Phase (the Phase Final integration regression runs separately in 2.3):
+### 2.2 Execute by waves (parallel within a wave, dependency-ordered merge) ⭐ v0.9
 
-#### 2.2.1 Implementation phase (**single agent end to end + dispatch templated**)
+⚠️ **Lesson (v0.8 retro)**: Run used to loop Phases **serially** (`for … await agent()`) even though the architect's matrix proved most were independent — a 6-Phase brownfield batch then took ~2h wall-clock with hours of silence and a "one subagent grinding to the end" feel. Run now executes the architect's `waves:` plan: **independent Phases in a wave run concurrently in isolated worktrees**, then merge into the integration branch in dependency order before the next wave.
 
-⭐ **Historical lesson**: previously Phase was sliced into "backend || frontend || unit tests" 3 parallel agents, and cross-agent information loss caused frontend/backend inconsistency and UI drifting from the prototype. **This mode is abolished**.
+Iterate the `waves:` list. For each wave (skip the final `[PFinal]` wave — that is the §2.3 integration regression):
+
+#### 2.2.0 Wave setup
+Dispatch `@worktree-manager` in **wave-setup** mode with this wave's Phase IDs → one worktree per (Phase × repo) off the current integration tip; updates `.worktrees/manifest.json`.
+Emit a progress line to the user (P1): `▶ Wave k/W 开始：并发 [P2, P3, P6]（n 个 worktree，off feat/<task>）`.
+
+#### 2.2.1 Dispatch the wave's Phases **concurrently** (single agent per Phase, end-to-end)
+
+⭐ **Two orthogonal rules — do not confuse them**:
+- **Within one Phase**: a *single* `@fullstack-implementer` does backend + frontend + unit tests end-to-end. The old "backend ‖ frontend ‖ unit-test = 3 parallel agents" split is **abolished** (cross-agent info loss → frontend/backend mismatch, UI drift). One feature, one agent.
+- **Across the wave's Phases**: dispatch **all** of them **in a single message** so they run **in parallel** — they are *different* features, file-disjoint by construction (architect §3.2), so they cannot collide. A width-1 wave = one dispatch = serial (the correct fallback). **Never** serialize a width-N wave.
 
 **As of 0.5.8 dispatch is templated**:
 
@@ -277,9 +288,10 @@ The main agent directly Reads the architect-produced `docs/02-计划/Phase-N-pro
 ```bash
 PROMPT=$(cat docs/02-计划/Phase-${N}-prompt.md)
 
-# worktree 路径来自worktree-manager agent 产出的 manifest（repo 键是 backend / front）
-BACKEND_WT=$(jq -r '.worktrees[]|select(.repo=="backend").path' .worktrees/manifest.json 2>/dev/null)
-FRONT_WT=$(jq -r '.worktrees[]|select(.repo=="front").path' .worktrees/manifest.json 2>/dev/null)
+# worktree 路径来自 worktree-manager 产出的 manifest。
+# wave 模式：按 *本 Phase* 选 (phase×repo) worktree；single 模式回退到 repo 级（无 phase 键）。
+BACKEND_WT=$(jq -r --arg ph "P${N}" '.worktrees[]|select((.phase==$ph or .phase==null) and .repo=="backend").path' .worktrees/manifest.json 2>/dev/null | head -1)
+FRONT_WT=$(jq -r --arg ph "P${N}" '.worktrees[]|select((.phase==$ph or .phase==null) and .repo=="front").path' .worktrees/manifest.json 2>/dev/null | head -1)
 
 # PHASE_NAME / DUE_BLOCKERS 从源文件真正提取；提取不到用可见占位（? / 无），绝不静默空注入
 PHASE_NAME=$(grep -E "^#+[[:space:]]*Phase[[:space:]]*${N}([[:space:]:]|$)" docs/02-计划/阶段切片.md 2>/dev/null | head -1 | sed -E "s/^#+[[:space:]]*Phase[[:space:]]*[0-9]+[[:space:]:]*//")
@@ -327,21 +339,36 @@ Inside the agent the following order is mandatory (see `agents/fullstack-impleme
 
 Debugging failing 3 rounds counts as **L1** (the user can see this entry in the delivery report and intervene manually), not L0.
 
-#### 2.2.2b Completion gate (done-check, v0.6 S1)
+#### 2.2.2b Completion gate (done-check, v0.6 S1 — runs per Phase)
 
-After fullstack-implementer declares completion and before the next Phase, dispatch `@done-check`: independently run the `done_criteria` of `Phase-N-prompt.md` (do not trust self-report; run commands itself to produce pass/fail).
-- **PASS** → proceed to the next Phase.
-- **FAIL** → hand failing entries to `@debugger` → rerun. **Circuit breaker: at most 3 rounds**; still FAIL → mark **L1**, write to the blocker register, mark this block "incomplete", continue to the next Phase.
+As each Phase's fullstack-implementer returns, dispatch `@done-check` for **that Phase** (do not trust self-report; run its `done_criteria` commands to produce pass/fail). It runs **inside that Phase's worktree** and uses the in-worktree self-test (`mvn -o test` / `pnpm build` / `vue-tsc`) — **not** `mvn install`, which is deferred to the wave merge (§2.2.4).
+- **PASS** → the Phase is **mergeable** (§2.2.4). Emit P1 progress: `  ✓ P3 done-check PASS · 2 files · feat-<task>-P3 abc123`.
+- **FAIL** → hand failing entries to `@debugger` → rerun. **Circuit breaker: 3 rounds**; still FAIL → mark **L1**, write to the blocker register, mark this block "incomplete", **do not merge this Phase** (its branch stays for manual handling), continue.
 
-done-check only verifies the objective checklist; depth correctness belongs to E2E / security audit / tidy.
+done-check only verifies the objective checklist; depth correctness belongs to E2E / security audit / tidy / verifier.
 
-#### 2.2.3 Main agent runs BLOCKER lint before Phase switch
+#### 2.2.4 Merge the wave into the integration branch (dependency order)
+
+Once the wave's Phases have each passed done-check, merge each **PASSed** Phase (in the owner/dependency order from the §3.1 matrix) into `feat/<task>`, per repo it touched:
+
+```bash
+git -C <repo> checkout feat/<task>
+git -C <repo> merge --no-ff "feat/<task>-P${N}" -m "merge(P${N}): <phase name>"
+```
+
+- **Conflict** → same-wave Phases were supposed to be file-disjoint, so a conflict means the architect's matrix missed an overlap: `git merge --abort`, write an **L1 BLOCKER** ("matrix overlap missed: P{a}/P{b} on <file>"), keep the Phase branch for manual handling, continue. (Free validation of the matrix.)
+- A Phase still **FAIL** after 3 debug rounds → do **not** merge it; mark its feature "incomplete" in 阻塞登记.md.
+- **Deferred shared build**: after the wave's merges, on the integration branch run the shared backend build once — `mvn -q clean install -pl <module> -am` — and restart the app if a later wave / the regression needs it. This is the `install` the per-Phase agents deliberately skipped (avoids parallel `~/.m2` corruption).
+
+Emit P1 progress: `◀ Wave k 合并完成：p/q Phases → feat/<task>（install ✅）`.
+
+#### 2.2.5 BLOCKER lint before the next wave
 
 ```bash
 grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
 ```
 
-Each due BLOCKER must be evaluated before proceeding to the next Phase.
+Each due BLOCKER must be evaluated before starting the next wave.
 
 ### 2.29 Tidy pass (code-tidy, v0.6 S1.3)
 
@@ -351,7 +378,7 @@ After all business Phases complete and before E2E, invoke the `auto-dev:code-tid
 
 ⚠️ **Historical lesson**: v0.5.7 put E2E inside a Phase and the main agent skipped it; "submit-finalize doesn't work" only surfaced during the demo.
 
-After all business Phases complete, **must** invoke the `@e2e-engineer` agent to run the 5-category integration regression:
+After all waves are merged into the integration branch `feat/<task>`, **must** invoke the `@e2e-engineer` agent (running against that integration branch) to run the 5-category integration regression:
 
 | Category | Content |
 |---|---|
@@ -378,18 +405,29 @@ If the audit finds Critical/High:
 
 ⭐ **As of 0.5.8: architect declared the 4 OpenAPI security extensions x-auth/x-input-validation/x-rate-limit/x-state-machine in the Brief phase, and fullstack-implementer auto-lands them**. This Phase should no longer find P0/P1 level issues (if any, treat it as a process defect and write it into the next retrospective).
 
-### 2.45 Acceptance verification (验收, v0.8 — the last gate before delivery)
+### 2.45 Acceptance gate — main-agent-judged closed loop (验收闭环, v0.9) ⭐
 
-After the security audit passes, invoke the `@verifier` agent (**v0.8: runs for any functional change — large / medium / brownfield**; only `--size small` passthrough doesn't dispatch it and bakes acceptance into the `/goal` condition instead). This is the **black-box** acceptance role — it does NOT re-review code; it aligns to the **original requirement** (brownfield: the incremental requirement) and **runs the product**, checking real behavior/output/UI against the spec. It exists to catch what write+review structurally can't: 需求理解偏差 / UI 还原不达标 / 改动连带回归.
+This is the **terminal gate**: the main agent does not declare the task done until acceptance passes. It closes the loop across the three acceptance lenses that already exist — **the main agent is the judge**, the sub-agents only produce evidence:
 
-⚠️ **Truth source = requirement + the running app, NOT the (possibly stale) prototype** (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型).
+| Lens (你说的"验收") | Agent | Pass bar |
+|---|---|---|
+| 测试用例 / 流程验收 | `@e2e-engineer` (§2.3) | pass rate ≥ 95% + state-machine coverage ≥ 80% |
+| 安全 | `@security-auditor` (§2.4) | no remaining Critical |
+| 需求验收 · 产品经理/用户视角（黑盒）| `@verifier` | 0 未达标（对着需求把产品跑起来，核验真实行为/UI/输出）|
 
-The verifier outputs only three verdicts per acceptance criterion → `docs/04-测试/验收报告.md`:
-- **验收通过** → proceed.
-- **未达标** → write an L1 BLOCKER, dispatch `@debugger` to fix, re-run verification. **Circuit-breaker: max 3 rounds**; still failing → keep L1, highlight in the final report, continue to delivery (L1 never blocks).
-- **存在疑问** (acceptance standard missing/ambiguous, or 原型 vs 现状 conflict) → write to `docs/00-需求/不确定项.md` + highlight in the final report for the user to decide (never guess).
+⚠️ verifier truth source = requirement + running app, NOT the (possibly stale) prototype (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型). It does NOT re-review code; it catches what write+review structurally can't (需求理解偏差 / UI 还原 / 连带回归). Verdicts per criterion → `docs/04-测试/验收报告.md`. (`--size small` passthrough doesn't dispatch these — it bakes the same bars into the `/goal` condition instead.)
 
-> verifier is to requirements-acceptance what done-check is to the objective checklist: an **independent gate**, not the implementer judging itself.
+#### The loop (the main agent runs this — it is what "做好测试和验收，没问题才能结束，不行就得继续" means)
+
+1. Collect the three lenses' verdicts.
+2. **All pass** (e2e ≥95% · 0 Critical · 0 未达标) → proceed to delivery (§2.5).
+3. **Any fail** → for *each* failing item dispatch `@debugger` / `@fullstack-implementer` to fix (on the integration branch) → **re-run only the failed lens** → re-judge. This loops **autonomously — it does NOT ask the user** (consistent with "Run never disturbs the user mid-flow").
+4. **存在疑问** (acceptance standard missing/ambiguous, or 原型 vs 现状 conflict) → not a code bug: write to `docs/00-需求/不确定项.md` ([必答]) and surface it — a genuine question only the user can answer.
+5. **Circuit-breaker — escalate, do NOT silently ship**: if an item is still 未达标 after **3 fix→re-verify rounds**, it is genuinely stuck → **stop and surface it to the user** (what's 未达标 + 复现 + what was tried), and do **not** auto-declare success.
+
+> ⭐ **Why this is a hard gate, unlike per-Phase L1s**: during Phase execution an L1 logs-and-continues (don't stall the whole run for one field decision). The *terminal* acceptance is different — the product is judged against the requirement as a whole; the main agent must reach 0 未达标 (by looping) or escalate. **It never ships a known 未达标 labelled "完成".** (This replaces v0.8's "keep L1, continue to delivery".)
+>
+> verifier / e2e / security are to acceptance what done-check is to the per-Phase checklist: independent **evidence producers**. The **main agent** is the judge that closes the loop.
 
 ### 2.5 Delivery wrap-up
 
@@ -400,9 +438,18 @@ Invoke the `@delivery-manager` agent, passing in:
 
 ## Done
 
-Present the delivery-manager's final report to the user in full. If there are L0 BLOCKERS, highlight explicitly:
+The task is "done" only when the §2.45 acceptance loop **passed** (e2e ≥95% · 0 Critical · 0 未达标). Then present the delivery-manager's final report in full:
 
 ```
-🎉 全流程完成
-⚠️  有 N 个 L0 BLOCKERS 需要你介入，详见 docs/05-交付/交付报告.md
+🎉 全流程完成 — 验收通过（e2e ≥95% · 0 Critical · 0 未达标）
 ```
+
+If acceptance **escalated** (an item stuck after 3 rounds, or 存在疑问), do **NOT** report success — surface what needs the user instead:
+
+```
+⛔ 验收未通过 / 待你拍板 — 未交付
+   未达标(卡住): <列表>  ｜  存在疑问: <列表>
+   详见 docs/04-测试/验收报告.md + docs/00-需求/不确定项.md
+```
+
+If there are L0 BLOCKERS, also highlight them explicitly (详见 docs/05-交付/交付报告.md).

@@ -185,7 +185,7 @@ For each Phase produce:
 - Includes features: <feature ID list>
 - Repos involved: <repo name list>
 - Estimated tokens: <number>
-- Depends on: <preceding Phase>
+- Depends on: <Phase ID list; `[]` if none — this is a DAG, a Phase may depend on more than one>
 - Parallel tasks (parallelizable within the same Phase):
   - Backend: <specific tasks>
   - Frontend: <specific tasks>
@@ -208,6 +208,32 @@ At the end of `docs/02-计划/阶段切片.md` output:
 - Dependencies must be **acyclic** (a cycle → re-slice).
 - The same file being written by multiple Phases = overlap, **must be explicitly annotated in the "overlap" column + an owner designated** (owner writes; other Phases only read or modify it afterwards).
 - If the overlap cannot be eliminated, write it to `docs/02-计划/风险登记.md` marked 🟡.
+
+### 3.2 ⭐ Machine-readable execution waves (v0.9 — Run parallelizes by this)
+
+⚠️ **Lesson (v0.8 real-project retro)**: even with a perfect dependency matrix, the Run phase ran every Phase **serially** (`for … await agent()`), because nothing told it which Phases were safe to run at once — a 6-Phase brownfield batch then took ~2h wall-clock with hours of silence, when its own matrix proved 5 of them were independent. The matrix already knows what is parallelizable; **emit it in a form Run executes directly** instead of leaving Run to re-derive (or ignore) it.
+
+**Derive the waves from the matrix's DAG (topological leveling):**
+- Wave 1 = every Phase whose `Depends on` is empty.
+- Wave k = every Phase whose dependencies are all satisfied by waves `< k`.
+- `Phase Final` (integration regression) is always the last wave, alone.
+
+**Hard rule — same-wave Phases MUST be file-disjoint**: two Phases may share a wave only if their "Owns (writes) files" sets do not intersect. Every overlap in the §3.1 matrix is therefore encoded as a **dependency edge** (owner's Phase → the dependent Phase), which automatically pushes them into different waves. If you cannot make a wave's Phases disjoint, you have not finished slicing — add the edge and re-level.
+
+At the very end of `docs/02-计划/阶段切片.md`, append a fenced block (Run reads this verbatim — keep the key `waves`; Phase ID = `P<n>` from each `## Phase N` heading, integration regression = `PFinal`):
+
+```yaml
+# 执行波次 — Run 按此并行调度（由上面的依赖/归属矩阵拓扑分层推导；波内零文件重叠 → 可并发）
+waves:
+  - [P1, P2, P3, P4, P6]   # 无依赖 + 互不重叠 → 同波并发
+  - [P5]                    # 依赖 P1、P4（共享 main.py / AuditFileController）
+  - [PFinal]                # 集成回归，依赖全部
+integration_branch: feat/<task>   # 各 Phase 分支合并回此集成分支
+```
+
+- **Linear fallback**: if every Phase depends on the previous one, each wave has exactly one Phase = serial (correct — no false parallelism).
+- **Single Phase**: emit `waves: [[P1],[PFinal]]` — Run runs it serially with no worktree fan-out.
+- **brownfield extend**: place the new Phase(s) into the existing DAG and emit waves for **just the new work** (don't re-level the whole historical project).
 
 ### 3.5 ⭐ Each Phase outputs trimmed context + dispatch prompt (mandatory)
 
@@ -330,7 +356,7 @@ When the main agent dispatches, it only injects runtime variables (previous Phas
 |---|---|---|
 | `docs/01-设计/数据库设计.md` | ✅ | DDL uses the real dialect |
 | `docs/01-设计/API契约.yaml` | ✅ | **Every endpoint must carry x-auth/x-input-validation/x-rate-limit/x-state-machine** |
-| `docs/02-计划/阶段切片.md` | ✅ | Includes a Phase Final (integration regression) |
+| `docs/02-计划/阶段切片.md` | ✅ | Includes the dependency/ownership matrix + machine-readable `waves:` block + a Phase Final (integration regression) |
 | `docs/02-计划/Phase-N-context.md` ⭐ | ✅ (one per Phase) | ≤ 50 lines of trimmed context |
 | `docs/02-计划/Phase-N-prompt.md` ⭐ | ✅ (one per Phase) | dispatch prompt template |
 | `docs/02-计划/风险登记.md` | ✅ | |
@@ -343,6 +369,7 @@ When the main agent dispatches, it only injects runtime variables (previous Phas
 - The OpenAPI must be a valid 3.0 document (validate with `npx @redocly/cli lint docs/01-设计/API契约.yaml`)
 - Slicing granularity: prefer slicing into more segments over a single segment exceeding the threshold
 - **The end of phase slicing must include a "dependency / file ownership matrix" (v0.6 S1.2)**: dependencies are acyclic + multiple Phases writing the same file must explicitly designate an owner
+- **From that matrix derive the machine-readable `waves:` block (v0.9)** that Run parallelizes by — same-wave Phases must be file-disjoint (every overlap becomes a dependency edge → a later wave)
 - **The `api_required` of every prototype component must appear in the OpenAPI** — a miss is auto-added + an ADR is written
 - **Every endpoint must explicitly declare 4 x-extensions** — missing x-auth is treated as a security contract violation
 - **Every Phase must have a corresponding Phase-N-context.md + Phase-N-prompt.md**
@@ -353,6 +380,7 @@ When the main agent dispatches, it only injects runtime variables (previous Phas
 ```
 ✅ Technical plan complete
 - Number of Phases: N (including Phase Final integration regression)
+- Execution waves: K (Run runs each wave's Phases in parallel; see 阶段切片.md `waves:`)
 - API endpoints: M (all carry x-auth/x-input-validation/x-rate-limit/x-state-machine)
 - Prototype contract cross-check: 100% coverage (all K components have API backing)
 - Phase context + prompt: N × 2 copies (2N in total)
