@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.9.0**
+> 当前版本：**0.9.1**
 
 ## 核心理念
 
@@ -16,14 +16,15 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **Run**：按**波次并行**（wave）dispatch fullstack-implementer——同波互不重叠的 Phase 各自 worktree 并发、波间按依赖序合并；遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：先过**验收闭环**（主agent 判 e2e≥95% · 0 Critical · 0 未达标，没问题才收尾，不行就循环修/升级）→ delivery-manager 汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 9 个入口命令
+## 10 个入口命令
 
 | 命令 | 用途 |
 |---|---|
 | `/auto-dev:init` | 项目初始化（建中文目录骨架 + 自动归档已有素材 + 配模板/hooks + 探测 repo） |
 | `/auto-dev:auto-dev <需求或文档路径>` | 端到端跑完 Brief→Run→交付 |
 | `/auto-dev:brief <需求或文档路径>` | 只跑 Brief，产出对齐文档；末尾自动生成精简项目级 CLAUDE.md |
-| `/auto-dev:run` | 已 Brief 完，单独执行 Run |
+| `/auto-dev:run` | 已 Brief 完，单独执行 Run（加 `--until impl` 实现完即停，配 accept 做 Pattern A 切分）|
+| `/auto-dev:accept` | Run 收尾段独立入口（Opus 会话：tidy+集成回归+安全+验收闭环+交付）；配 `/auto-dev:run --until impl` 实现 glm-run 的"实现 GLM / 收尾 Opus"切分（v0.9）|
 | `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
 | `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
 | `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
@@ -151,13 +152,16 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 ## model-routing + Effort 分级
 
-3 档预设见 `templates/model-tiers.yaml`。每个 agent 的 `effort` 字段（low/medium/high/xhigh/max）会**覆盖**主对话的 session effort。
+4 档预设见 `templates/model-tiers.yaml`。模型档管"子 agent 怎么分模型/思考档"，与**主会话 ultracode 正交**（ultracode 管主会话推理、不下传子 agent，见下「ultracode 用法」）。`balanced`/opus-run 用各 agent frontmatter 的 `effort` 默认；其余档由 model-routing skill 覆盖。
 
-| 模式 | 特点 | 估算成本 |
+| 档（key） | 特点 | 估算成本 |
 |---|---|---|
-| `quality` | 全 Opus + max effort | 100% 基线 |
-| `balanced` ⭐默认 | 决策/实现 Opus，扫描/收尾 Sonnet，effort 按复杂度分配（E2E max + 拓扑 medium）| ~45-50% |
-| `economy` | 全 Sonnet，effort 适当下调 | ~15% |
+| `quality` | 全 Opus + 全 max | ~100% 基线 |
+| `opus-run`（=`balanced`）⭐默认 | 决策/实现/验收 Opus，扫描/收尾 Sonnet；effort 按段桶分 | ~45-50% |
+| `glm-run`（=`glm`，Pattern A 跨会话）| Brief Opus / 实现 GLM / 收尾 Opus / 交付 Sonnet；实现走 GLM 额度 | 实现段走额度 |
+| `economy` | 全 Sonnet，决策点 high 其余下调 | ~15% |
+
+**段桶 + 4 钉死**（opus-run/glm-run）：Brief对齐=max · Run实现=xhigh · 收尾三镜=max · 交付=medium；**4 钉死**压过段桶 —— `topology=medium · worktree=low · done-check=medium · debugger=max`（防机械活空转 max、防 debugger 被实现段降到 xhigh）。
 
 **为什么不用 Haiku**：用户偏好（除 Opus 全用 Sonnet，避免实现质量崩盘）。
 
@@ -220,22 +224,28 @@ harness 不只做复杂项目的从零搭建；**给已建好/已运行的项目
 export ZHIPU_API_KEY=<你的智谱 coding-plan key>
 <插件目录>/scripts/claude-glm.sh <项目目录>      # 进入项目目录 + 指向智谱端点 + 打印下一步提示
 
-# ── 第3步：Run（GLM 会话内）──
-/effort max          # 透传成 GLM reasoning_effort
-/auto-dev:run        # 读 docs/ 交接，实现全程 GLM-5.2[1m]；会先做 GLM 会话哨兵检查
+# ── 第3步：Run 实现段（GLM 会话内）──
+/effort max                    # 透传成 GLM reasoning_effort
+/auto-dev:run --until impl     # 实现全程 GLM-5.2[1m]、波次并行；合并进集成分支后停在切点（先做 GLM 哨兵检查）
 
-# ── 第4步：review（可选，回桌面 Opus 会话）──
-/auto-dev:code-tidy  或  /code-review --effort high   # Opus 审 GLM 产物
+# ── 第4步：收尾验收（回桌面 Opus 会话，建议开 ultracode）──
+/auto-dev:accept               # Opus 跑 tidy+集成回归+安全+验收闭环+交付（verifier 产品经理视角；GLM 视觉弱故回 Opus）
 git diff  →  （满意后）git push
 ```
 
-**成本逻辑**：Brief+review 用 Opus（高杠杆、占比小，~25-35% 基线），Run 主体用 GLM（占 token 大头，走你的 coding-plan 额度）——既不浪费 GLM 额度，又用 Opus 守住规划/验收质量。交接全靠同一仓库目录的 `docs/` + git，无需手工搬运。
+**成本逻辑**：Brief + 收尾验收(accept) 用 Opus（高杠杆、占比小，~25-35% 基线），Run 实现主体用 GLM（占 token 大头，走你的 coding-plan 额度）——既不浪费 GLM 额度，又用 Opus 守住规划/验收质量。交接全靠同一仓库目录的 `docs/` + git，无需手工搬运。
 
 ## ultracode 用法（v0.6 S0.4）
 
-ultracode = session 级最高档深思（Opus 4.7/4.8），**不能写进 agent frontmatter**，只能开在主会话。
-- ✅ 跑 `/auto-dev:brief` 时在**主会话**开 ultracode——Brief 的对齐/切片是最高杠杆推理。
-- ❌ 别给子代理开：它们已在 max/xhigh 的每-agent 天花板，且 frontmatter 塞不进 ultracode。
+ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主会话（orchestrator），不下传子代理**——它管"主会话怎么想"，不是"派谁干活"（派活是 §2.2 dispatch 逻辑）。子代理的用力由各自 frontmatter `effort` 定，主会话 ultracode 覆盖不到它们，所以两者**正交、不冲突、不双花**（给子代理开 ultracode 技术上也做不到，frontmatter 塞不进）。
+
+**增益集中在两段主会话高杠杆推理**：
+- ✅ **Brief 段**（对齐/切片/confirm）——最高杠杆，切错全盘崩。
+- ✅ **收尾验收闭环段**（§2.45，主 agent 当裁判：综合 e2e/安全/verifier 三镜证据 → 判 pass/fail → 派修 → 只重跑失败镜 → 熔断升级）。
+- ⚪ **Run 实现中段**（§2.2 波次执行期间）主会话主要在等子代理返回 + 机械合并 + done-check 闸 + 进度回传，高杠杆判断密度低（判合并冲突=矩阵漏标、done-check FAIL 派单、BLOCKER 评估仍要主会话判，但少）——这段开 ultracode 是**溢价**；好在主会话 token 占比远小于实现段，浪费上限有限。"全程开图省心" 或 "只 Brief+收尾两段开抠成本" 都行。
+- ❌ 别给子代理开（已在 max/xhigh 天花板，frontmatter 塞不进）。
+
+⚠️ **只在 Opus 会话生效**：`glm-run` 的 GLM 实现会话指向智谱端点，**根本开不了 Opus ultracode**——"全程 ultracode" 在 GLM 实现段是落空的，只有两头的 Opus 会话（Brief + 收尾验收）里才真生效。这与「`--mode glm` 只记录不切端点」是同类陷阱。
 
 ## Git 自动化策略
 

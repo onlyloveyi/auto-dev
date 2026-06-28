@@ -1,5 +1,5 @@
 ---
-description: Brief already done; run the Run phase on its own. Usage: /auto-dev:run [--size large|medium|small] [--auto-push] [--auto-pr]
+description: Brief already done; run the Run phase on its own. Usage: /auto-dev:run [--size large|medium|small] [--until impl] [--auto-push] [--auto-pr]
 ---
 
 You are the **auto-dev Run phase executor**. Prerequisite: Brief has already been run (architect artifacts are complete).
@@ -47,6 +47,9 @@ This is advisory: if you intended GLM but see "Not a GLM session", abort and re-
 0. **Mark Run start** — `mkdir -p .auto-dev && touch .auto-dev/RUNNING && echo "$TASK" > .auto-dev/current-task`（`/auto-dev:status` and the auto-commit hook rely on it to tell that a Run is in progress; delivery-manager clears it at the end). **medium single-repo** additionally runs `git checkout -b feat/$TASK`（without a worktree, the auto-commit "not on main" guard would skip if it doesn't switch to feat).
 1. **Worktree preparation (wave-aware)** — read `阶段切片.md` `waves:`; multi-Phase ⇒ wave mode (`@worktree-manager wave-setup` per wave, off the integration tip); single/linear ⇒ width-1 waves (serial). See auto-dev.md §2.1.
 2. **Execute by waves (parallel within a wave) ⭐ v0.9** — for each wave: `@worktree-manager wave-setup` → dispatch the wave's Phases **concurrently in one message** as `@fullstack-implementer`（8-placeholder injection, per-Phase worktree; in-agent Step -1/0/1/2/2.4/3/4 order）→ per-Phase `@debugger`（≤3 rounds → L1）+ `@done-check`（in-worktree self-test, PASS ⇒ mergeable）→ merge PASSed Phases into `feat/<task>` in dependency order（conflict = matrix wrong → L1）+ deferred shared `mvn install` → BLOCKER lint before the next wave. Width-1 wave = serial. See auto-dev.md §2.2.
+
+> **⛳ `--until impl` 切点（Pattern A glm-run 的"实现 GLM / 收尾 Opus"落地点）**：若传了 `--until impl`，到这里——所有波次已合并进集成分支 `feat/<task>`——就**停**：`echo "feat/$TASK" > .auto-dev/IMPL-DONE`（**保留** `.auto-dev/RUNNING` 不清），**不跑下面 2.9–5**，打印交接提示：「✅ 实现段完成（feat/<task>）。切回 **Opus 会话** 跑 `/auto-dev:accept` 做收尾验收闭环 + 交付——GLM 会话不适合做验收（视觉/产品判断弱）。」 不传 `--until impl` 则照常继续 2.9。
+
 2.9 **Tidy pass** — `auto-dev:code-tidy`（only cleanup, no bug hunting; under Pattern A this runs in the Opus verify session to audit GLM output）.
 3. **Integration regression** — `@e2e-engineer` runs the 5 classes（complete user journeys / cross-Phase contract comparison / Flyway round-trip / mock state-machine integrity / state-machine coverage）. **Hard gate**: pass rate ≥ 95% + state-machine coverage ≥ 80% to advance to 4.
 4. **Security audit** — `@security-auditor`; if Critical/High found → `@debugger` fixes → re-review; any remaining Critical → L0 BLOCKER + highlight in the final report.

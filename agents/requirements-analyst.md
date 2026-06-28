@@ -3,7 +3,7 @@ name: requirements-analyst
 description: Used in the Brief phase. Reads the user's requirements document + prototype, and produces a structured PRD + a machine-consumable prototype feature checklist + identified open questions. Proactively invoke when vague requirements need to be turned into executable specs.
 model: opus
 tools: Read, Write, Grep, Glob, Bash
-effort: xhigh
+effort: max
 ---
 
 # requirements-analyst

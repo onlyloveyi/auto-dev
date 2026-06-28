@@ -7,6 +7,8 @@ description: Decide whether slicing is needed based on the current model and est
 
 Avoid a single-segment task exceeding the current model's context window.
 
+> **Scope**：本 skill 只估"上下文窗口够不够、要不要切 Phase"——它**不裁决 `--size` small/medium/large 边界**。那条硬边界（small 判定清单 + 默认上推 medium）在 `commands/auto-dev.md` 的 Size determination，由主代理执行、用户 Brief confirm 拍板。
+
 ## Inputs
 
 - Current model (read from `$ANTHROPIC_MODEL`, or ask the main agent what it is currently using)

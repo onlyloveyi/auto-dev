@@ -134,7 +134,7 @@ EOF
 Whether delivery succeeded or partially failed, the Run phase ends here — clear the flag bits so `/auto-dev:status` no longer shows "in progress" and so auto-commit stops treating subsequent routine edits as commits of this task:
 
 ```bash
-rm -f .auto-dev/RUNNING .auto-dev/current-task
+rm -f .auto-dev/RUNNING .auto-dev/current-task .auto-dev/IMPL-DONE
 ```
 
 ### 6. Clean up worktrees (optional)

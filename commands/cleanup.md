@@ -18,6 +18,7 @@ You are the **auto-dev cleaner**. Task: remove the harness's temporary artifacts
 - `.worktrees/` (worktree workspace, including the manifest)
 - `.auto-dev/RUNNING` flag
 - `.auto-dev/current-task`
+- `.auto-dev/IMPL-DONE` flag (Pattern A `--until impl` 切点标志)
 - `.auto-dev/pids.txt`
 - `.auto-dev/logs/`
 
@@ -96,7 +97,7 @@ if [ -f .auto-dev/pids.txt ]; then
 fi
 
 # Temporary flags
-rm -f .auto-dev/RUNNING .auto-dev/current-task
+rm -f .auto-dev/RUNNING .auto-dev/current-task .auto-dev/IMPL-DONE
 
 # Logs
 rm -rf .auto-dev/logs

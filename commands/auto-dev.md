@@ -30,9 +30,19 @@ Apply `output-styles/中文专家.md`.
 
 `--size` (large/medium/small) is orthogonal to `--mode` (model); the declaration is under `templates/model-tiers.yaml` `sizes:`.
 
-**Size determination**:
+**Size determination** (⚠️ harness 提议、用户在 Brief confirm 拍板 —— **绝不让用户裸判 size**；用户往往不知道自己的需求算大算小)：
 - User passed `--size` → use it.
-- Not passed → invoke the `auto-dev:context-budget` skill to estimate size, and based on signals (many files/many layers, multi-repo, ambiguous requirements, high risk [auth/data model/money], handoff needed) **suggest** a tier, letting the user finalize it together with `--mode` during the Brief confirm below (default large).
+- Not passed → invoke the `auto-dev:context-budget` skill to estimate, then **apply the hard boundary below** (不要只凭感觉), **suggest** a tier for the user to confirm, and **有疑问一律上推（就高不就低）**。
+
+  **`small`（passthrough — 踢出 harness、只剩一句 `/goal` 兜底）只在以下条件全部成立时才建议** —— 任一不满足 → 上推 `medium`：
+  - 单文件改动（或极少数同模块文件），**且**
+  - 无跨仓（单 repo），**且**
+  - 无新表 / 新迁移 / 新 API 端点，**且**
+  - 不碰鉴权 / 钱 / 数据模型 / 状态机 等高风险面，**且**
+  - 需求无歧义（一眼能判完成条件）。
+
+  **`medium` vs `large`**：多 Phase / 多仓 / 需求有歧义 / 高风险面 → `large`；否则 `medium`（lite Brief，但 **E2E + 需求验收照跑**）。
+  > 为什么默认上推：判成 `small` 就把 done-check 机器逐条验 / verifier 闭环 / 波次全丢了，只剩裸 Claude Code 自觉——**降级漏验的代价远大于多跑一点**。边界模糊时宁可 `medium`。
 
 ---
 
@@ -369,6 +379,10 @@ grep -B 1 -A 5 "升级触发" docs/05-交付/阻塞登记.md
 ```
 
 Each due BLOCKER must be evaluated before starting the next wave.
+
+#### 2.2.6 ⛳ Pattern A 切点（`--until impl`）
+
+This is the seam for glm-run's「实现 GLM / 收尾 Opus」. If Run was invoked with `--until impl` (mainly for Pattern A glm-run), **stop here — after all waves merged into `feat/<task>`**: `echo "feat/$TASK" > .auto-dev/IMPL-DONE`, keep `.auto-dev/RUNNING`, **skip §2.29–§2.5**, and tell the user to switch to an **Opus session** and run `/auto-dev:accept` — which runs §2.29–§2.5 (tidy + e2e + security + 验收闭环 + delivery) on the integration branch. Without `--until impl`, continue to §2.29 in the same session. （收尾要回 Opus 是因为 verifier/e2e/security 最吃判断+多模态，GLM 弱——见「GLM 实现会话」。）
 
 ### 2.29 Tidy pass (code-tidy, v0.6 S1.3)
 

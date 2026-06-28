@@ -26,6 +26,7 @@ If not initialized, prompt the user and exit.
 # Run phase flags
 [ -f .auto-dev/RUNNING ] && echo "🟢 Run 进行中" || echo "⏸  Run 未进行"
 [ -f .auto-dev/current-task ] && echo "  当前任务: $(cat .auto-dev/current-task)"
+[ -f .auto-dev/IMPL-DONE ] && echo "  ⛳ 实现段已完成、待收尾验收 → 切 Opus 会话跑 /auto-dev:accept"
 ```
 
 ### 3. Worktree status
@@ -123,6 +124,7 @@ Produce a clear status card as the final output:
 ## 建议下一步
 - 如果 Brief 未做：/auto-dev:brief <需求>
 - 如果 Brief 完成未 Run：/auto-dev:run
+- 如果 ⛳ 实现段完成待验收（有 .auto-dev/IMPL-DONE）：切回 Opus 会话跑 /auto-dev:accept
 - 如果 L0 阻塞 > 0：先处理 docs/05-交付/阻塞登记.md 里的 L0 项
 - 如果都 OK 但要清理：/auto-dev:cleanup
 ```

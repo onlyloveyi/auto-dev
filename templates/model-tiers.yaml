@@ -6,6 +6,11 @@
 #   - Sonnet 只支持 low/medium/high；Opus 支持全部 5 档；Haiku 支持 low/medium/high
 #
 # 11 个 agent（0.5 合并 后端/前端/单测→fullstack-implementer；v0.6 加 done-check；v0.8 加 verifier）
+#
+# 对外档名 ↔ key（v0.9）：quality | opus-run(=balanced，默认) | glm-run(=glm，Pattern A 跨会话) | economy
+#   段桶默认 effort：Brief对齐=max · Run实现=xhigh · 收尾三镜=max · 交付=medium
+#   4 钉死（压过段桶，只在 opus-run/glm-run 生效）：topology=medium · worktree=low · done-check=medium · debugger=max
+#   主会话 ultracode 与本表正交（管主会话推理，不下传子 agent；只在 Opus 会话生效）——见 CLAUDE.md「ultracode 用法」。
 
 modes:
   quality:
@@ -15,8 +20,8 @@ modes:
     effort:
       "*": max
 
-  balanced:
-    description: 推荐模式 — 决策/实现 Opus，扫描/收尾 Sonnet；effort 按任务复杂度分级
+  balanced:    # 对外名 opus-run（默认）
+    description: opus-run（默认）— 决策/实现/验收 Opus，扫描/收尾 Sonnet；effort 按"段桶 + 4 钉死"分级
     routing:
       requirements-analyst: opus
       architect: opus
@@ -29,18 +34,22 @@ modes:
       worktree-manager: sonnet
       delivery-manager: sonnet
       done-check: sonnet      # v0.6 S1：完成判定闸
-    effort:
-      architect: max         # 一次定型，错了全盘崩
-      debugger: max     # 跨栈根因定位
-      security-auditor: max     # 漏一个就是事故
-      verifier: max          # v0.8：需求验收，判错=功能做偏漏到交付
-      e2e-engineer: max      # 0.5.9 升档：5 类集成回归 + 硬卡点 95%，漏报后果严重
-      requirements-analyst: xhigh   # 不确定项识别要深 + 原型功能清单产出
-      fullstack-implementer: xhigh     # Phase 内端到端决策
-      topology-probe: medium    # 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架），漏报代价大
+    effort:    # 段桶默认：Brief对齐=max · Run实现=xhigh · 收尾三镜=max · 交付=medium；📌=钉死(压过段桶)
+      # ── Brief 对齐段（max）──
+      requirements-analyst: max   # v0.9 xhigh→max：多模态读 Word + 不确定项识别，高杠杆（Brief 段统一 max）
+      architect: max              # 一次定型，错了全盘崩
+      topology-probe: medium      # 📌钉死：8 项真值勘验是机械活，不随 Brief 段抬到 max（省）
+      # ── Run 实现段（xhigh）──
+      fullstack-implementer: xhigh  # Phase 内端到端决策
+      debugger: max               # 📌钉死：跨栈根因定位，不随实现段降到 xhigh（保质）
+      worktree-manager: low       # 📌钉死：纯 git 操作
+      done-check: medium          # 📌钉死：每 Phase×波次高频闸，便宜，不随实现段抬
+      # ── 收尾·验收三镜段（max）──
+      e2e-engineer: max           # 5 类集成回归 + 硬卡点 95%，漏报后果严重
+      security-auditor: max       # 漏一个就是事故
+      verifier: max               # 需求验收，判错=功能做偏漏到交付
+      # ── 交付段（medium）──
       delivery-manager: medium    # 收尾汇总
-      worktree-manager: low     # git 操作
-      done-check: medium  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
   economy:
     description: 全 Sonnet（决策点保留 high，其他 medium），约 15% 成本（安全审计降级会增加漏报）
@@ -59,15 +68,23 @@ modes:
       worktree-manager: low
       done-check: low  # v0.6 S1：完成判定闸（每 Phase 一次，便宜）
 
-  # ── v0.6 S0.3：glm 档（Pattern A：Opus 规划 / GLM 实现）──────────────
-  # 注意：GLM 由 scripts/claude-glm.sh 在 endpoint 层强制（opus/sonnet→glm-5.2[1m]、haiku→glm-4.7，+ 1M compact window），
-  # 所以这是"整会话级"而非"按 agent 路由"——下面 routing 仅供记录/成本估算。
-  # effort 会透传成 GLM reasoning_effort（进会话后 /effort max 开满）。
+  # ── glm（对外名 glm-run）：Pattern A 跨会话，不是单会话 per-agent 路由（v0.9 写清）──────────────
+  # 一个 Claude Code session 只能一个 provider，所以 glm-run 实际是三段跨会话工作流，不是一个能在单会话里混路由的 mode：
+  #   Brief 对齐    → Opus 会话（= opus-run 的 Brief 段：req-analyst/architect=opus·max，topology=sonnet·medium）
+  #   Run 实现      → GLM 会话（scripts/claude-glm.sh；opus/sonnet 全被 launcher 压成 glm-5.2[1m]，haiku→glm-4.7，per-agent model 失效）
+  #   Run 收尾+交付 → Opus 会话（= opus-run 的 收尾段 e2e/security/verifier=opus·max + delivery=sonnet·medium）
+  # 下面 routing/effort 只描述"实现段在 GLM 会话里"的情形；真正切端点靠 launcher，不靠这个 mode（effort 透传 reasoning_effort）。
+  # ⚠️ ultracode 只在两头的 Opus 会话生效，GLM 实现会话开不了。
+  # ⚠️ 顺滑跑：/auto-dev:run --until impl（实现完即停）→ 切回 Opus 会话 /auto-dev:accept（跑收尾验收闭环）。
   glm:
-    description: 全程 GLM-5.2[1m]，经 launcher 启动；整会话级，非按 agent
+    description: glm-run — Pattern A 跨会话（Brief Opus / 实现 GLM / 收尾 Opus / 交付 Sonnet）；实现段走 GLM 额度
     routing:
-      "*": glm
-    effort:
+      "*": glm                  # 仅"实现段"在 GLM 会话为真；Brief/收尾段在 Opus 会话按 opus-run 路由
+    effort:                     # 实现段 4 钉死同 opus-run，其余 max
+      fullstack-implementer: max
+      debugger: max             # 📌
+      worktree-manager: low     # 📌
+      done-check: medium        # 📌
       "*": max
 
 # 实际模型 ID 映射 —— v0.6 起 agent frontmatter 用 token（model: opus/sonnet），这里是唯一真源；换 Claude 版本只改这里
@@ -78,7 +95,7 @@ model_ids:
   glm: glm-5.2[1m]         # v0.6 S0.3：智谱 GLM 1M（实测有效，需配 CLAUDE_CODE_AUTO_COMPACT_WINDOW；见 launcher）；haiku 档→glm-4.7
 
 # 默认模式（用户在 Brief 阶段会被询问；不回复则用此默认）
-default_mode: balanced
+default_mode: balanced    # = opus-run（对外名）
 
 # ── 规模轴 sizes（v0.6 S0.2 引入；正交于上面的"模型档 modes"）──────────────
 # modes 决定"用多贵的模型"；sizes 决定"跑多重的流程"（跑哪些 agent、开哪些门）。
