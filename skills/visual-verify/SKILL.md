@@ -291,7 +291,7 @@ Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
 
 ## Step 6 (shared): Verdict + decision (dual threshold from 0.5.8 onward)
 
-> ⭐ **v0.8 — when there is NO prototype (`docs/03-原型/原型功能清单.yaml` has `prototypes: []`)**: Threshold 1 below does NOT apply (nothing to diff against). Verify against the **requirement-derived** checklist (`source: requirement`) instead, still take a full-page screenshot + check console/network, and (brownfield) compare against the **现状基线** `docs/03-原型/现状基线/<page>.png` to ensure untouched areas didn't regress. Do not block the commit on a non-existent prototype.
+> ⭐ **v0.8 — when there is NO prototype (`docs/03-原型/原型功能清单.yaml` has `prototypes: []`)**: Threshold 1 below does NOT apply (nothing to diff against). Verify against the **requirement-derived** checklist (`source: requirement`) instead, still take a full-page screenshot + check console/network, and (brownfield) compare against the **现状基线** `docs/03-原型/现状基线/<page>.png` to ensure untouched areas didn't regress, **and run Threshold 3 (设计质量) below — 无原型 ≠ 可以丑**. Do not block the commit on a non-existent prototype.
 >
 > ⭐ **v0.8 — brownfield (增量任务)**: the old prototype may be stale. Truth order = `新需求 > 当前 app 现状(现状基线) > 老原型`. Diff the new requirement's intended changes against the result, and diff everything else against 现状基线 (no regression). A 原型-vs-现状 conflict not covered by the requirement → `docs/00-需求/不确定项.md` ([必答]), not a fail.
 
@@ -312,6 +312,15 @@ Only checked after threshold 1 passes:
 - < 60%: seriously inconsistent, go back to PRD
 
 **From 0.5.8 onward: a missing prototype-checklist element is a ❌ not-passed hard condition**; no longer papering over it with the 80% threshold.
+
+**Threshold 3 (soft, ⭐ v0.9.2 — applies ONLY when `prototypes: []`, i.e. model-improvised "自己发挥" UI): 设计质量**
+
+无原型时没有原型可比，但**不等于可以丑**。对截图逐项核：
+- **通用设计 checklist**：间距/留白一致（统一标尺，不是东一块西一块）· 视觉层级清晰（主次/字阶/权重）· 文字-背景对比度够（可读 + 可达性）· 元素对齐（网格/基线）· **空态/错误态/loading 态都有像样 UI**（不是裸"暂无数据"）· 响应式不破版。
+- **⭐ brownfield 风格一致性（硬性）**：色/字/圆角/间距/组件用法与**既有系统一致**——对照 `RECON.md` 设计系统 + `docs/03-原型/现状基线/` 同类样板页；**冒出新主色 / 换了组件库 / 间距圆角跟全站不一样 = 不通过**。这就是"与已有系统风格保持一致 + UIUX 友好"的那道闸。
+- **判定**：明显不达标 → 回 fullstack-implementer 调 → 重截，达标才放行（软闸：不像"清单缺项"那样硬卡 commit，但必须**诚实记录分数 + 问题清单**，不许蒙混）。
+- **装了 `ui-ux-pro-max` skill** → 跑它的 review/check 出更细评分与改进项（greenfield 选风格 / brownfield 查一致性都行）；没装则用上面的内置 checklist。
+- ⚠️ **多模态判定建议 Opus**：打分要看截图，GLM 视觉弱——`glm-run` 实现段可先记录，**留待收尾 Opus（`/auto-dev:accept` 的 verifier）复核设计质量**。
 
 ## Constraints
 

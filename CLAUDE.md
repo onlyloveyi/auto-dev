@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.9.1**
+> 当前版本：**0.9.2**
 
 ## 核心理念
 
@@ -76,13 +76,13 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
-| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n），输出 RECON.md，**强制** |
-| **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制** |
+| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致）|
+| **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制**；v0.9.2 无原型分支加**设计质量软闸**（丑/不友好/brownfield 风格不一致 → 调）|
 | **asset-archive** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
 | **prototype-parse** | requirements-analyst | 把 PNG/Figma 转成组件级规格 |
 | **context-budget** | architect | 估算总 token，决定 Phase 切片粒度 |
 | **blocker-triage** | fullstack-implementer / debugger | L0/L1/L2 分级处理 |
-| **model-routing** | 主对话 Brief 阶段 | 三档预设 quality/balanced/economy |
+| **model-routing** | 主对话 Brief 阶段 | 四档预设 quality/opus-run/glm-run/economy（段桶 + 4 钉死）|
 | **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
 | **multi-repo-worktree** | 用户手工调用 | 多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
 
@@ -275,6 +275,8 @@ ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主
 | 加 brownfield 任务类型轴（v0.8）| harness 只擅长 0→1；给已建好的大项目加功能要被迫套全套从头设计 | 自动探测 + extend Brief（复用拓扑/锁契约只加 delta）+ 真值取"新需求+当前 app"而非可能过时的老原型 |
 | Run 按波次并行（wave，v0.9）| 串行写死在规格里（"Phases 1..N in series"），architect 算好的并行 DAG 被 Run 丢弃 → 独立功能被迫一个个串、墙钟翻倍、几小时不出声（v0.8 实跑复盘）| architect 产机器可读 `waves:`；worktree-manager `wave-setup` 每 Phase×repo 独立 worktree；Run 波内并发 + 依赖序无冲突合并（冲突=矩阵漏标→L1）+ 进度回传 |
 | 验收升级为主agent闭环（v0.9）| v0.8 验收"未达标→保留 L1→继续交付"，把功能做偏的东西静默发车 | 收尾三镜（e2e/安全/verifier 产品经理视角）由主agent 闭环判定：未达标自主循环修到过；真卡住才升级交用户，不静默交付 |
+| 需求就绪闸（vague→切片前澄清，v0.9.2）| 模糊需求只有"假设+单轮 confirm"，architect 在猜上切片→做出精致但跑偏的东西，verifier 还对着猜测验收 | requirements-analyst(opus/max) 判就绪度 + 把关键模糊点做成选项式；NEEDS-CLARIFY 时主 agent 在切片**前**用 AskUserQuestion 主动澄清→折回 spec（含验收标准）→才切片 |
+| UI 设计质量 + brownfield 风格一致（v0.9.2）| 无原型"自己发挥"的页没设计指导也没美学闸→丑；brownfield 新页跟既有系统风格不一致 | recon 捕既有设计系统；fullstack Step2 定风格基准（brownfield 沿用既有+现状基线 / greenfield 连贯设计）；visual-verify 无原型加设计质量软闸 + verifier 加设计维度；可选 ui-ux-pro-max/frontend-design 增强（装了就用） |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

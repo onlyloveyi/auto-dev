@@ -114,6 +114,29 @@ Path alias: /@/ → src/  or  @/ → src/
 Styles: less / scss / tailwind / unocss / css-in-js
 ```
 
+**⭐ 设计系统捕获（brownfield 改进/新增 UI 必须与既有系统一致的来源；greenfield 无既有系统则跳过）**:
+
+```bash
+# 主题色 / CSS 变量 / design token
+grep -rhoE "\-\-[a-z-]*(primary|color|bg|text|border|radius|space|gap)[a-z-]*:[^;]+" --include="*.css" --include="*.scss" --include="*.less" --include="*.vue" . 2>/dev/null | sort -u | head -20
+grep -rhoE "(primaryColor|colorPrimary|themeColor)[^,}]{0,40}" --include="*.ts" --include="*.js" --include="*.vue" . 2>/dev/null | head -10
+# 字体 / 圆角
+grep -rhoE "font-family:[^;]+|border-radius:[^;]+" --include="*.css" --include="*.scss" --include="*.less" . 2>/dev/null | sort -u | head -10
+# 既有组件包裹/类名约定（如裸 a-modal 挂 wrapClassName、统一卡片/页面容器类）
+grep -rhoE "wrapClassName=\"[^\"]+\"|class=\"[^\"]*(card|panel|page-|app-|container)[^\"]*\"" --include="*.vue" . 2>/dev/null | sort -u | head -15
+```
+
+Output to RECON:
+```
+设计系统（brownfield 必须沿用，别另起一套）：
+- 主色 / 关键 token：如 var(--pda-primary) #4080FF
+- 字体 / 圆角 / 间距标尺：<font-family> / <radius> / <spacing>
+- 组件库主题定制：AntD/Element 改了哪些变量
+- 包裹/类名约定：如 裸 a-modal 挂 wrapClassName="pda-modal"；卡片统一 .xxx-card
+- 样板页（抄风格的现有同类页面）：<路径>
+⚠️ brownfield 新增/改进 UI：色/字/间距/圆角/组件用法一律对齐上面 + 现状基线同类页；**不要引入新风格或新组件库**。
+```
+
 ### 5. API client and interceptors
 
 ```bash
@@ -256,7 +279,7 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## 3. 权限
 [...]
 
-## 4. 前端
+## 4. 前端（含设计系统）
 [...]
 
 ## 5. API 客户端
@@ -285,6 +308,7 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## Constraints
 
 - **Must execute all 8 dimensions**; missing any one does not count as a qualified RECON
+- **brownfield 必须捕获设计系统**（主色/字体/圆角/间距/组件用法/样板页，在维度 4 内）——它是"新增/改进 UI 与既有系统风格保持一致"的基准；greenfield 无既有系统则留待实现时定一套连贯的（见 `fullstack-implementer` Step 2）
 - **"Cannot tell" is not an acceptable answer**; if you cannot tell, grep the existing code of the same type and look again
 - **No assumptions**: the project may use non-mainstream solutions (in-house ORM / in-house router); write whatever the recon finds
 - **Be honest**: if you cannot find it, write "unidentified"; do not fabricate

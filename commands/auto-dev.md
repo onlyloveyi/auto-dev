@@ -175,6 +175,19 @@ Invoke the `@requirements-analyst` agent, producing:
 - `docs/00-需求/领域词表.md`
 - ⭐ `docs/03-原型/原型功能清单.yaml` (**machine-consumable**; downstream architect/fullstack-implementer/visual-verify must Read it)
 
+### 1.3.5 ⭐ 需求就绪闸（vague → 切片前先澄清，v0.9.2）
+
+Read the `## 需求就绪度` verdict at the top of `docs/00-需求/不确定项.md`:
+
+- **READY** → 直接进 §1.4（需求够清楚、关键项有安全默认，留到 §1.6 confirm 一起拍即可）。
+- **NEEDS-CLARIFY** → **在 architect 切片之前，先就关键 `[必答]` 项主动澄清**（否则 architect 在猜测上切架构，Run 做出精致但跑偏的东西，verifier 末尾还对着"猜出来的解释"验收，抓不到方向错）：
+  1. 用 **`AskUserQuestion`** 把 requirements-analyst 已写成"问题+具体选项+默认"的关键 `[必答]` 项问用户（一次最多 4 题，多则分批；每题带推荐默认）。这是 Brief 的**主动澄清轮**，不是被动等用户在摘要里抓错假设。
+  2. 把回答**折回** `产品需求文档.md` / `增量需求规格.md`（含补全的**验收标准**），并更新/清除 `不确定项.md` 对应项。
+  3. 用户答"按你默认"或仍不定的 → 记 `[可推迟]` + 默认假设，继续（**不无限追问**）。
+  4. 澄清后再进 §1.4 —— **architect 在已定事实上切片，不在猜测上切**。
+
+> 只在 NEEDS-CLARIFY 触发；清楚的需求不打扰、走 §1.6 单 confirm。与 `--size`（跑多重流程）**正交**——就绪闸只管"开跑前把需求问清楚"。用户往往不知道自己需求算不算清楚，所以由 requirements-analyst(opus/max) 判、主 agent 主动问，**不甩给用户裸判**。
+
 ### 1.4 Architecture design
 
 Invoke the `@architect` agent, producing:
@@ -224,7 +237,7 @@ Present to the user:
 <选定的档位>
 
 ## 待确认
-- docs/00-需求/不确定项.md 里有 K 条 [必答] 问题，请回答 OR 接受我的默认假设
+- 需求就绪度：READY / NEEDS-CLARIFY（NEEDS-CLARIFY 的关键项已在 §1.3.5 主动澄清并折回 spec）；`docs/00-需求/不确定项.md` 余 K 条 [必答]，请回答 OR 接受默认假设
 - ⭐ **Phase 依赖/文件归属矩阵**：依赖无环？有无多个 Phase 写同一文件却没标 owner？（切不好后面分支会打架）
 - 是否开始 Run？
 ```

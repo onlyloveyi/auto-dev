@@ -202,6 +202,13 @@ Per docs/01-设计/API契约.yaml, add under `src/api/<module>/`:
 - Route lazy-loading style per RECON.md (`() => import('/@/views/...')` or `() => import('@/views/...')`)
 - Page file path: aligned with the component field in the menu SQL (**mind the prefix**)
 
+**2.0 设计系统 / 风格基准（⭐ v0.9.2 — 动手前先定，尤其"无原型让你自己发挥"时）**
+
+- **有原型**：原型即风格基准，**保真优先**（≥80% + 清单 100%）。设计技能只在原型约束内打磨，不偏离原型。
+- **brownfield（改 / 加已有系统的页面）**：⚠️ **必须与既有系统风格保持一致**——以 `RECON.md` 的设计系统（主色/字体/圆角/间距/组件用法）+ `docs/03-原型/现状基线/` 同类页为基准，色/字/组件/布局一律对齐，**绝不引入新风格或新组件库**；同时 **UI/UX 用户友好**（清晰层级、合理留白、状态反馈、空/错/loading 态、可点区域明确、表单校验提示友好）。
+- **greenfield 无原型**：定一套**连贯**的设计系统（一个主色 + 中性灰阶 + 一致的字阶/间距/圆角 + 该产品类型常见布局），记进 `docs/05-交付/实施决策.md`，**全 Phase 沿用**，别每页各自即兴（即兴=丑）。
+- **可选增强（装了就用、没装就回落到上面的内置规则）**：`ui-ux-pro-max` skill 选风格/配色/字体搭配 + UX 准则（greenfield 无原型最值；brownfield 用它 review 一致性）；`frontend-design` skill 出 production-grade、避免"通用 AI 审美"的实现。
+
 **2.3 Components + state (⭐ implement strictly per the prototype checklist yaml)**
 
 Read `docs/03-原型/原型功能清单.yaml`, find the pages involved in this Phase, and **implement item by item**:
@@ -245,6 +252,7 @@ Invoke the `auto-dev:visual-verify` skill:
 **⭐ No prototype at all (`原型功能清单.yaml` has `prototypes: []`) — v0.8**:
 - The hard "100% prototype-checklist" gate does NOT apply (there is nothing to diff against). Do NOT block the commit on it.
 - Instead: implement to the **requirement-derived** checklist (`source: requirement`), still take a full-page screenshot as evidence, and still check console/network are clean. Record decisions in `docs/05-交付/实施决策.md`.
+- ⭐ **设计质量软闸（v0.9.2）——无原型 ≠ 可以丑**：截图后过一遍设计 checklist（间距一致 / 层级清晰 / 对比度 / 对齐 / 空+错+loading 态 / 响应式）；**brownfield 额外硬核对"与既有系统风格一致"**（色/字/组件/布局对齐 §2.0 的 RECON 设计系统 + 现状基线同类页）。不达标 → 自己调 → 重截，达标才 commit。详见 `visual-verify` 无原型分支（装了 `ui-ux-pro-max` 则跑其 review 出更细评分；多模态判定弱的 GLM 会话可记录后留待收尾 Opus 复核）。
 
 **⭐ Brownfield (增量任务) — the prototype may be stale; use the running app as the baseline (v0.8)**:
 - ⚠️ The truth source is **新需求 > 当前 app 现状 > 老原型**. Do NOT blindly match an old prototype that the running app has already diverged from.

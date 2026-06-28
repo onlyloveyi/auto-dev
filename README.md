@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + visual-verify + 安全审计 + PR
 >
-> 当前版本：**0.9.1** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.9.2** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -137,6 +137,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.9.2** | **需求就绪闸（模糊需求先澄清）+ UI 设计质量/风格一致**：①**需求就绪闸**——requirements-analyst(opus/max) 判"需求就绪度"+ 把关键 `[必答]` 模糊点做成"问题+选项+默认"；`NEEDS-CLARIFY` 时主 agent 在 architect 切片**之前**用 `AskUserQuestion` 主动澄清→折回 spec（含验收标准）→才切片（不在猜测上切架构）。②**UI 设计质量**——无原型"自己发挥"的页不再没人管：fullstack Step2 先定风格基准、visual-verify 无原型分支加**设计质量软闸**（间距/层级/对比/空错loading 态）、verifier 加设计维度。③**brownfield 风格一致（强调）**——recon 捕获既有设计系统（色/字/圆角/间距/组件用法），新增/改进 UI 必须与既有系统 + 现状基线一致、UIUX 友好，不引入新风格/新组件库。④**可选增强**——`ui-ux-pro-max`/`frontend-design` 作 optional external（装了就用、没装回落内置 checklist；doctor 不误报）。 |
 | **0.9.1** | **四档模型路由 + ultracode 真相 + size 边界 + Pattern A 切分**：①**模型档四档化 + 段桶 + 4 钉死**——quality / opus-run(=balanced 默认) / glm-run(=glm，Pattern A 跨会话) / economy；effort 按段桶分（Brief=max·实现=xhigh·收尾=max·交付=medium）+ 4 钉死压过段桶（topology=medium·worktree=low·done-check=medium·debugger=max）；req-analyst 升 max（同步改 frontmatter）。②**写清 ultracode 真相**——只作用主会话、不下传子 agent（与 frontmatter effort 正交不双花）、只在 Opus 会话生效（GLM 实现会话开不了），增益集中在 Brief + 收尾验收两段。③**Pattern A 切分**——`/auto-dev:run --until impl`（实现完即停）+ 新命令 **`/auto-dev:accept`**（Opus 会话单跑 tidy+集成回归+安全+验收闭环+交付）落地「实现 GLM / 收尾 Opus」；`IMPL-DONE` 标志全生命周期接好；命令 9→**10**。④**size 边界硬清单**——small 五条判定清单（任一不满足→上推 medium）+ 默认就高不就低，绝不让用户裸判 size。 |
 | **0.9.0** | **Run 波次并行 + 主agent 验收闭环**：①**Run 波次并行**——architect 产机器可读 `waves:`（依赖 DAG 拓扑分层），worktree-manager 加 `wave-setup`（每 Phase×repo 独立 worktree），Run 波内并发多个 fullstack-implementer + 依赖序合并（替换写死的串行循环）+ 进度回传，独立功能不再被迫一个个串。②**收尾验收升级为主agent 闭环**——e2e≥95% · 0 Critical · verifier 0 未达标 由主agent 闭环判定：未达标自主循环修、卡满 3 轮才升级交用户，**绝不静默把未达标当"完成"交付**（取代 v0.8「保留 L1 继续交付」）；verifier 补产品经理/用户视角人格。③新增 `docs/brownfield-怎么跑.md` brownfield 实战一页。 |
 | **0.8.0** | **黑盒验收 + 增量轴 + GLM 一键路 + 无原型修补**：①新增 **`verifier`（验收）agent** —— 一写一审拦不住"功能做偏"，加第三角色黑盒验收：对着需求把产品跑起来核验，输出未达标/疑问/通过，只读不改代码（插在 security-auditor 后、delivery-manager 前；large/brownfield 跑，medium-lite 跳）。agent 9→**11**（含 v0.6 done-check）。②新增**任务类型轴 `--task-type greenfield\|brownfield`**（正交于 mode/size）—— 给已建好的项目加功能/补完/优化：自动探测（有 `API契约.yaml`→brownfield）+ extend Brief（复用拓扑、requirements-analyst 产"增量需求规格"、architect 锁存量契约只加 delta）+ Run 全流程不变。③**brownfield 真值原则**：项目可能已偏离老原型——真值取"新需求 + 当前运行的 app"（现状基线），冲突写不确定项交用户，绝不默认信原型。④**无原型路径修补**：requirements-analyst 产 `prototypes: []` + 需求派生清单，visual-verify 跳过"原型 100%"硬门——requirements-only 成为一等流程。⑤**GLM 固化一条路（Pattern A）**：`claude-glm.sh` 收项目目录参数 + 打印下一步提示；`run` 加 GLM 会话哨兵检查；CLAUDE.md/README 写 step-by-step 实战路；澄清 `--mode glm` 只记录不切端点。⑥**功能不管大小都验**：E2E 集成回归 + verifier 需求验收移出 `medium` 的 skip（medium 也跑，只省 Brief 重量 + 全量 OWASP）、写进 `small` 的 `/goal` 完成条件。⑦新增 **`/auto-dev:retro`** 命令：真实项目跑完收集产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（命令 8→9）。 |

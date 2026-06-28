@@ -138,7 +138,20 @@ If no prototype exists (common in brownfield, or when the user gives requirement
    - `interactions`: all interactive actions (click/drag/search/filter)
    - `api_required`: the backend endpoint corresponding to each interaction
 
-6. **Identify open questions** → `docs/00-需求/不确定项.md`: mark each item `[必答]` or `[可推迟]`, with an attached "if not confirmed I will assume X"
+6. **Identify open questions + 需求就绪度评估** → `docs/00-需求/不确定项.md`:
+   - Mark each item `[必答]` or `[可推迟]`, with an attached "if not confirmed I will assume X".
+   - ⭐ **关键 `[必答]` 模糊点写成"主 agent 可直接拿去问用户"的形式**：`问题 + 2-4 个具体选项（标出你推荐的默认）`，不要开放式"你想怎样"。例：
+     ```
+     [必答] 列表默认排序？
+       A) 更新时间倒序（推荐·最常见）
+       B) 创建时间倒序
+       C) 手动拖拽排序
+     不答即用：A
+     ```
+   - ⭐ **需求就绪度裁决**（写在 `不确定项.md` 顶部一行 `## 需求就绪度: READY | NEEDS-CLARIFY`，并在 completion marker 返回——你是 opus/max，这一判要稳）：
+     - **READY** —— 核心行为/边界/验收标准都清楚，关键 `[必答]` ≤2 且都有安全默认 → 主 agent 可直接进 confirm。
+     - **NEEDS-CLARIFY** —— 核心行为模糊 / 缺验收标准 / 关键 `[必答]` ≥3 或某项无安全默认 → 主 agent 应在 architect 切片**之前**先就这些关键项问用户（见 `commands/auto-dev.md` §1.3.5）。**绝不在猜测上切架构**。
+   - ⭐ **每个 P0/P1 功能附可核验的验收标准**（写进 PRD/增量需求规格）——verifier 末尾对的就是它；模糊需求澄清后必须把验收标准补全。
 
 7. **Domain glossary** → `docs/00-需求/领域词表.md`: proper nouns extracted from the requirements, to ensure consistent terminology across downstream agents
 
@@ -148,7 +161,7 @@ If no prototype exists (common in brownfield, or when the user gives requirement
 |---|---|---|
 | `docs/00-需求/产品需求文档.md` | ✅ greenfield | Full PRD for humans |
 | `docs/00-需求/增量需求规格.md` | ✅ brownfield | The DELTA spec (instead of rewriting the PRD); extend the existing PRD only where needed |
-| `docs/00-需求/不确定项.md` | ✅ | Questions for the user to confirm |
+| `docs/00-需求/不确定项.md` | ✅ | 顶部 `需求就绪度: READY\|NEEDS-CLARIFY` 裁决 + Questions for the user to confirm（关键项做成"问题+具体选项+默认"，供主 agent §1.3.5 直接 AskUserQuestion） |
 | `docs/00-需求/领域词表.md` | ✅ | Terminology consistency (brownfield: extend the existing one) |
 | **`docs/03-原型/原型功能清单.yaml`** ⭐ | ✅ | **Machine-consumable**; downstream must Read. **No prototype → `prototypes: []`** + a requirement-derived checklist (do not fail) |
 
@@ -166,6 +179,7 @@ If no prototype exists (common in brownfield, or when the user gives requirement
 ✅ 需求分析完成
 - PRD：docs/00-需求/产品需求文档.md
 - 原型功能清单：docs/03-原型/原型功能清单.yaml（覆盖 N 张原型，共 K 个 component，M 个 interaction）
-- 不确定项：N 条（[必答] K 条 / [可推迟] L 条）
-- 下一步：architect读上述 4 份文档设计技术方案
+- 需求就绪度：READY / NEEDS-CLARIFY
+- 不确定项：N 条（[必答] K 条 / [可推迟] L 条；关键项已做成选项式）
+- 下一步：READY → architect 切片；NEEDS-CLARIFY → 主 agent 先走 §1.3.5 澄清再 architect（绝不在猜测上切）
 ```
