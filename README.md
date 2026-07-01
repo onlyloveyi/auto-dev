@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + visual-verify + 安全审计 + PR
 >
-> 当前版本：**0.9.2** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.9.3** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -137,6 +137,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.9.3** | **验收验真实行为、消灭"假绿"（真实项目复盘落规格）**：交付后用户实用中发现 3 条"验收报告判通过、实际未达标"（消息没落库/抽取退化/过滤开关没传正文路径），根因是验了**结构/接线/空库**没验**真实数据×真实目标环境的行为**。①**verifier 验真实行为**——持久化类**回真库查行**（msg_count>0）、抽取/LLM 类**喂真实输入断言产出**；新增判定 **"无法验证（环境受限/仅结构）"** 与"未达标"一样挡交付，绝不把"跑不出错"当通过；加**看门狗+增量落盘**（浏览器卡死自救降级到 API 级、验一条即落盘）。②**e2e Type3 打真库克隆**——brownfield 迁移回放到**真实目标库的克隆**而非空库（`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op、掩盖 schema 分叉）；报告区分"真实行为 vs 仅结构"。③**recon 维度 9**——brownfield 对真库探已存在目标表的**列定义分叉**（过窄 varchar/NOT NULL 无默认/类型不符）。④**topology-probe** 标 `env_gating`（开关/网关本环境空→该功能不可测）+ `migration_watermark`（各环境迁移水位差）。⑤**done-check file-scope 基线**改 **Phase off-vertex**（非 `develop`，修波次串行误报）。⑥**worktree 顶层绝对路径**（修相对路径嵌套进仓内）。⑦有登录即在 **Brief 把可登录测试账号作为 `[必答]`**。 |
 | **0.9.2** | **需求就绪闸（模糊需求先澄清）+ UI 设计质量/风格一致**：①**需求就绪闸**——requirements-analyst(opus/max) 判"需求就绪度"+ 把关键 `[必答]` 模糊点做成"问题+选项+默认"；`NEEDS-CLARIFY` 时主 agent 在 architect 切片**之前**用 `AskUserQuestion` 主动澄清→折回 spec（含验收标准）→才切片（不在猜测上切架构）。②**UI 设计质量**——无原型"自己发挥"的页不再没人管：fullstack Step2 先定风格基准、visual-verify 无原型分支加**设计质量软闸**（间距/层级/对比/空错loading 态）、verifier 加设计维度。③**brownfield 风格一致（强调）**——recon 捕获既有设计系统（色/字/圆角/间距/组件用法），新增/改进 UI 必须与既有系统 + 现状基线一致、UIUX 友好，不引入新风格/新组件库。④**可选增强**——`ui-ux-pro-max`/`frontend-design` 作 optional external（装了就用、没装回落内置 checklist；doctor 不误报）。 |
 | **0.9.1** | **四档模型路由 + ultracode 真相 + size 边界 + Pattern A 切分**：①**模型档四档化 + 段桶 + 4 钉死**——quality / opus-run(=balanced 默认) / glm-run(=glm，Pattern A 跨会话) / economy；effort 按段桶分（Brief=max·实现=xhigh·收尾=max·交付=medium）+ 4 钉死压过段桶（topology=medium·worktree=low·done-check=medium·debugger=max）；req-analyst 升 max（同步改 frontmatter）。②**写清 ultracode 真相**——只作用主会话、不下传子 agent（与 frontmatter effort 正交不双花）、只在 Opus 会话生效（GLM 实现会话开不了），增益集中在 Brief + 收尾验收两段。③**Pattern A 切分**——`/auto-dev:run --until impl`（实现完即停）+ 新命令 **`/auto-dev:accept`**（Opus 会话单跑 tidy+集成回归+安全+验收闭环+交付）落地「实现 GLM / 收尾 Opus」；`IMPL-DONE` 标志全生命周期接好；命令 9→**10**。④**size 边界硬清单**——small 五条判定清单（任一不满足→上推 medium）+ 默认就高不就低，绝不让用户裸判 size。 |
 | **0.9.0** | **Run 波次并行 + 主agent 验收闭环**：①**Run 波次并行**——architect 产机器可读 `waves:`（依赖 DAG 拓扑分层），worktree-manager 加 `wave-setup`（每 Phase×repo 独立 worktree），Run 波内并发多个 fullstack-implementer + 依赖序合并（替换写死的串行循环）+ 进度回传，独立功能不再被迫一个个串。②**收尾验收升级为主agent 闭环**——e2e≥95% · 0 Critical · verifier 0 未达标 由主agent 闭环判定：未达标自主循环修、卡满 3 轮才升级交用户，**绝不静默把未达标当"完成"交付**（取代 v0.8「保留 L1 继续交付」）；verifier 补产品经理/用户视角人格。③新增 `docs/brownfield-怎么跑.md` brownfield 实战一页。 |

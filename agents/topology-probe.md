@@ -155,6 +155,52 @@ grep -rE "permitAll|excludePath|whiteList|anonAccess" --include="*.java" 2>/dev/
 
 Output `auth.framework: spring-security | shiro | jwt | jeecg-shiro` etc.
 
+#### 4.9 ⭐ Feature-gating external switches / gateways (this-env testability)
+
+⚠️ **Historical lesson (v0.9.3 retro, PLAN-14/16)**: a "政采评审过滤" feature only fires when `INTERNAL_FILE_GATEWAY` is set; in dev/uat that env var was **empty**, so the code path **never ran** — done-check/e2e/verifier all "passed" because the untestable path was silently treated as fine, and the real defect only surfaced in a properly-configured env. **A feature whose path depends on an external switch/gateway/key that is empty in this env is NOT verifiable here — say so, don't default to green.**
+
+```bash
+# External switches/gateways/keys that gate whole feature paths (env vars + config)
+grep -rEoh "[A-Z0-9_]*(GATEWAY|ENDPOINT|_URL|_KEY|_TOKEN|_SECRET|ENABLED|FEATURE_[A-Z0-9_]*)" \
+  --include="*.yml" --include="*.properties" --include="*.env*" --include="*.py" --include="*.java" . 2>/dev/null | sort -u | head -40
+# For each candidate, read its ACTUAL value in the active profile / .env — is it empty / placeholder?
+grep -rE "INTERNAL_FILE_GATEWAY|<candidate>" <active config / .env> 2>/dev/null
+```
+
+For each gate found, decide: is its value **present & non-placeholder** in the currently-active env? If **empty / unset / `changeme` / `''`** → the feature path it guards is **untestable in this env**. Output a `env_gating:` list (consumed by `@verifier`, which must then emit "因环境缺 X 未能验证 Y" instead of PASS):
+
+```yaml
+env_gating:
+  - switch: INTERNAL_FILE_GATEWAY
+    value_in_active_env: ""            # empty here
+    gates_feature: 政采评审正文外部抓取路径 (PLAN-14/16)
+    testable_here: false
+    note: 需在配了网关的环境（如 wayson_local）才能验该功能真实产出
+```
+
+#### 4.10 ⭐ Cross-env migration watermark gap (pre-warn stale envs)
+
+⚠️ **Historical lesson (v0.9.3 retro, 💢)**: the dev DB was several migrations behind (missing `share_visibility` etc.), so switching to dev for debugging made an API 500 — an environment-data problem, not a code bug, but it burned time. If the probe surfaces "各环境迁移水位差异" up front, it's a known caveat instead of a surprise.
+
+For each reachable datasource env (active profile + any `alternatives`), read its applied high-water mark and compare to the migration files on disk:
+
+```bash
+# migration files on disk — the "should-be" high-water mark
+find . -name "V*__*.sql" 2>/dev/null | sed -E 's/.*\/(V[0-9._]+)__.*/\1/' | sort -V | tail -1
+# applied high-water mark in each reachable DB (flyway/liquibase history table)
+psql -h <host> -p <port> -U <u> -d <db> -Atc "SELECT max(version) FROM flyway_schema_history;" 2>/dev/null
+```
+
+If a reachable env's applied version < the on-disk latest (or envs disagree) → flag `migration_watermark` (an L1-worthy caveat: that env may 500 on new columns until migrated):
+
+```yaml
+migration_watermark:
+  on_disk_latest: V2.37
+  envs:
+    - { name: dev, applied: V2.30, gap: true, note: "落后 7 个迁移，缺 share_visibility 等——切 dev 调试前先 migrate" }
+    - { name: uat, applied: V2.37, gap: false }
+```
+
 ### 5. Check OpenAPI contracts
 
 ```bash
@@ -235,6 +281,21 @@ frontend_mock:
     - "mock/_util.ts:63: export const baseUrl = '/jeecgboot/mock';"
     - ".env.development: VITE_GLOB_API_URL=/bidding-agent"
 
+# ⭐ 4.9 Feature-gating switches empty in THIS env → those feature paths are untestable here (verifier consumes this)
+env_gating:
+  - switch: INTERNAL_FILE_GATEWAY
+    value_in_active_env: ""
+    gates_feature: 政采评审正文外部抓取路径 (PLAN-14/16)
+    testable_here: false
+    note: 需在配了网关的环境才能验真实产出
+
+# ⭐ 4.10 Cross-env migration watermark (stale env pre-warning)
+migration_watermark:
+  on_disk_latest: V2.37
+  envs:
+    - { name: dev, applied: V2.30, gap: true, note: "落后 7 个迁移，切 dev 调试前先 migrate" }
+    - { name: uat, applied: V2.37, gap: false }
+
 contracts:
   openapi: <path of found contract, otherwise leave empty ./docs/01-设计/API契约.yaml for the architect to generate>
 
@@ -264,6 +325,8 @@ workflow:
 - Login encryption: AES_CBC (mock cannot directly compare ciphertext)
 - Port conflict: another project is running on 8080 (PID 17429) ⚠️
 - Frontend mock: BASEURL_MISMATCH ⚠️ already written to blocker log
+- Env gating: INTERNAL_FILE_GATEWAY empty → 政采评审抓取路径 本环境不可测 ⚠️（verifier 据此不判通过）
+- Migration watermark: dev 落后 7 个迁移 ⚠️（切 dev 调试前先 migrate）
 - Output: docs/02-计划/仓库拓扑.yaml
 ```
 
@@ -277,3 +340,5 @@ The following conditions are auto-appended to the L1 section of `docs/05-交付/
 | `port_runtime.*.project_match = false` | TOPO-PORT-CONFLICT | The configured port is occupied by another process; startup will fail or requests will route to the wrong service |
 | `login.mock_compatibility = NEEDS_USERNAME_ONLY` | TOPO-LOGIN-ENCRYPTED | Login password is encrypted but the mock has no special handling; the login chain will fail |
 | `datasource.divergence = upstream_default_overridden` | TOPO-DS-DIVERGENCE | The project's actual data source differs from the upstream README default; downstream cannot write SQL according to the README |
+| `env_gating[].testable_here = false` | TOPO-ENV-UNTESTABLE | A feature path depends on a switch/gateway that is empty in this env → verifier must report "因环境缺 X 未能验证 Y", not PASS (v0.9.3 #3) |
+| `migration_watermark.envs[].gap = true` | TOPO-MIGRATION-GAP | A reachable env is behind the on-disk migration high-water mark → it may 500 on new columns until migrated (v0.9.3 💢) |

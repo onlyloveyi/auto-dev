@@ -96,13 +96,29 @@ Write `contract-regression.spec.ts`: take the set of endpoints used by Phase N-1
 
 #### Type 3: Flyway round-trip
 
+⚠️ **Historical lesson (v0.9.3 retro, KB-05)**: replaying migrations onto an **empty** DB gives a false green in brownfield. New migrations often use `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`; against an empty DB they all "succeed", so the report says schema ✅ — but the **real** target DB already has an older, divergent version of those tables (e.g. `role varchar(8)` too narrow, `user_id NOT NULL` with no default), where the same `IF NOT EXISTS` migration is a **no-op** and the app's INSERT silently fails. The empty-DB run cannot see divergence it never created.
+
+**greenfield / brand-new tables** → empty DB is fine:
 ```bash
-# 启空 PG（testcontainers 或本地 docker-compose）
-# apply V001..V00N
+# apply V001..V00N onto a fresh empty DB
 mvn flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5433/test_db_$(date +%s)
-psql ... -c "\dt" > /tmp/actual_schema.txt
-# 与 docs/01-设计/数据库设计.md 期望对照
+psql ... -c "\dt" > /tmp/actual_schema.txt   # compare against docs/01-设计/数据库设计.md
 ```
+
+**⭐ brownfield (writes to any pre-existing table)** → replay onto a **schema-only CLONE of the real target DB**, not an empty one:
+```bash
+# 1. schema-only dump of the REAL target datasource (host/port/db from docs/02-计划/仓库拓扑.yaml datasource:)
+PGPASSWORD=<pw> pg_dump -h <real_host> -p <real_port> -U <user> -s -n <schema> <db> > /tmp/target_schema.sql
+# 2. load the real schema into a throwaway DB (now it has the OLD, possibly divergent tables)
+createdb rt_clone_$(date +%s) && psql -d rt_clone_... -f /tmp/target_schema.sql
+# 3. run THIS increment's new migrations on top of the clone — the same path prod will take
+mvn flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5433/rt_clone_...
+# 4. assert the touched columns are actually usable by the new entity (widths/nullability/types)
+psql -d rt_clone_... -Atc "SELECT column_name,data_type,character_maximum_length,is_nullable
+  FROM information_schema.columns WHERE table_name IN ('<touched tables>');"
+```
+- **Fail Type 3** if, after replay, any column the new code writes is still too narrow / NOT-NULL-without-default / wrong type (i.e. the migration did NOT actually reconcile the divergence the recon dimension-9 flagged). "Migrate exited 0" is **not** sufficient — verify the resulting columns.
+- If the real target DB is unreachable from this env → do **not** substitute an empty DB and pass; mark it **仅结构核验（未对真库克隆）** in the report + an L1 "brownfield Flyway round-trip needs a target-DB clone" (ties to topology-probe cross-env watermark).
 
 #### Type 4: Mock state-machine completeness test
 
@@ -153,13 +169,16 @@ mv test-results/* ../artifacts/e2e/
 - 登录态：✅ storageState 复用 / 🔄 本次重建
 
 ## 按测试类型
-| 类型 | 用例数 | 通过 | 失败 |
-|---|---|---|---|
-| 1 完整用户旅程 | ... | ... | ... |
-| 2 跨 Phase 契约 | ... | ... | ... |
-| 3 Flyway round-trip | ... | ... | ... |
-| 4 Mock 状态机 | ... | ... | ... |
-| 5 状态机覆盖率 | ... | ... | ... |
+> ⭐ **验证深度**必须如实标注（v0.9.3，防"过度自信假绿"）：**真实行为** = 用真实数据/真实目标环境跑通并核对了产出；**仅结构** = 只验了"接口 200 / 元素在 / 函数接线 / 空库迁移过"，没喂真实输入或没打到真库。**仅结构**不得表述成"通过/达标"，要显式写"仅结构核验"。
+> Type 3 基线也要写明：**真库克隆** / **空库**（brownfield 空库=仅结构，见上 Type 3）。
+
+| 类型 | 用例数 | 通过 | 失败 | 验证深度 |
+|---|---|---|---|---|
+| 1 完整用户旅程 | ... | ... | ... | 真实行为 / 仅结构 |
+| 2 跨 Phase 契约 | ... | ... | ... | 真实行为 / 仅结构 |
+| 3 Flyway round-trip | ... | ... | ... | 真库克隆 / 空库(=仅结构) |
+| 4 Mock 状态机 | ... | ... | ... | 真实行为 / 仅结构 |
+| 5 状态机覆盖率 | ... | ... | ... | 真实行为 / 仅结构 |
 
 ## 状态机覆盖率
 - 合法转移：X/Y（覆盖率 Z%）

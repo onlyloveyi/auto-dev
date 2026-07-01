@@ -152,6 +152,13 @@ If no prototype exists (common in brownfield, or when the user gives requirement
      - **READY** —— 核心行为/边界/验收标准都清楚，关键 `[必答]` ≤2 且都有安全默认 → 主 agent 可直接进 confirm。
      - **NEEDS-CLARIFY** —— 核心行为模糊 / 缺验收标准 / 关键 `[必答]` ≥3 或某项无安全默认 → 主 agent 应在 architect 切片**之前**先就这些关键项问用户（见 `commands/auto-dev.md` §1.3.5）。**绝不在猜测上切架构**。
    - ⭐ **每个 P0/P1 功能附可核验的验收标准**（写进 PRD/增量需求规格）——verifier 末尾对的就是它；模糊需求澄清后必须把验收标准补全。
+   - ⭐ **活体验收前置：可登录测试账号（v0.9.3）**——只要项目有登录（`仓库拓扑.yaml` `login.framework` ≠ none / 无登录），末尾的 `@e2e-engineer` 活体回归 + `@verifier` 黑盒验收就**必须能登录**才能跑真实行为。别等到验收闸口才发现"UAT admin 密码不是默认 123456 登不进"卡住（v0.9.3 复盘 P4-E2E-LOGIN-CREDS）。**在 Brief 就把它作为 `[必答]` 问用户**：
+     ```
+     [必答] 活体验收用的可登录测试账号（环境 + 用户名 + 密码/或验证码规则）？
+       - 需要一个能进到本次功能页面的账号；密码若非默认（非 123456）务必给出
+       - 不给则：verifier/e2e 登录不了 → 相关项只能判「无法验证」，不计通过
+     ```
+     这条列进就绪度评估：**有登录但没给可登录账号 → 至少一条关键 `[必答]` 未满足**（除非用户已在 `.auto-dev/state/auth.json` 备好登录态）。
 
 7. **Domain glossary** → `docs/00-需求/领域词表.md`: proper nouns extracted from the requirements, to ensure consistent terminology across downstream agents
 

@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.9.2**
+> 当前版本：**0.9.3**
 
 ## 核心理念
 
@@ -31,33 +31,33 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 | `/auto-dev:retro` | 真实项目跑完做复盘：收集 docs/ 产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8，只读不改 harness）|
 
-## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环）
+## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"）
 
 ```
 主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
-  │    ├─ topology-probe     sonnet/medium   ← 扫 repo 结构 + 8 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架）
-  │    ├─ requirements-analyst   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml
+  │    ├─ topology-probe     sonnet/medium   ← 扫 repo 结构 + 8+2 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架 + 环境可测性 env_gating/各环境迁移水位差 v0.9.3）
+  │    ├─ requirements-analyst   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml（有登录→[必答]可登录测试账号 v0.9.3）
   │    ├─ architect       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
   │    └─ ⛳ 等用户 confirm
   │
   └─ Run 阶段（按波次并行 wave）
        │
-       ├─ worktree-manager   sonnet/low      ← 建 git worktree（wave-setup：每 Phase×repo 一棵，波内并行隔离）
+       ├─ worktree-manager   sonnet/low      ← 建 git worktree（wave-setup：每 Phase×repo 一棵，波内并行隔离；顶层绝对路径 .worktrees/<task>/ v0.9.3）
        │
        ├─ fullstack-implementer ⭐  opus/xhigh      ← 一个 Phase 一次端到端写后端+单测+前端（波内多 Phase 并发，各自 worktree）
-       │       │   （Step -1 前置检查 + Step 0 recon + Step 2.4 visual-verify）
+       │       │   （Step -1 前置检查 + Step 0 recon〔brownfield 加维度 9 目标表 schema 分叉〕 + Step 2.4 visual-verify）
        │       │
        │       └─ debugger opus/max  ← 测试/构建/视觉失败时回流
        │
-       ├─ done-check    sonnet/medium   ← 每 Phase 完成判定闸（独立跑 done_criteria，FAIL 回流调试）
+       ├─ done-check    sonnet/medium   ← 每 Phase 完成判定闸（独立跑 done_criteria，FAIL 回流调试；file-scope 基线=Phase off-vertex 非 develop v0.9.3）
        │
-       ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%）
+       ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%；Type3 brownfield 打真库克隆非空库 v0.9.3）
        │
        ├─ security-auditor   opus/max        ← OWASP Top 10 全代码扫
        │
-       ├─ verifier ⭐      opus/max        ← 黑盒需求验收（产品经理/用户视角）：对着需求把产品跑起来核验（未达标/疑问/通过），不审代码
+       ├─ verifier ⭐      opus/max        ← 黑盒需求验收（产品经理/用户视角）：对着需求跑真实行为核验（持久化回真库查/抽取喂真实输入断言；未达标/疑问/通过/无法验证 v0.9.3），不审代码
        │
        └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR（仅在验收闭环通过后才收尾）
 ```
@@ -76,7 +76,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
-| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致）|
+| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致；**v0.9.3：brownfield 加维度 9——对真库探已存在目标表的列定义分叉，过窄 varchar/NOT NULL 无默认/类型不符提前抓，`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op 不算建对**）|
 | **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制**；v0.9.2 无原型分支加**设计质量软闸**（丑/不友好/brownfield 风格不一致 → 调）|
 | **asset-archive** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
 | **prototype-parse** | requirements-analyst | 把 PNG/Figma 转成组件级规格 |
@@ -277,6 +277,12 @@ ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主
 | 验收升级为主agent闭环（v0.9）| v0.8 验收"未达标→保留 L1→继续交付"，把功能做偏的东西静默发车 | 收尾三镜（e2e/安全/verifier 产品经理视角）由主agent 闭环判定：未达标自主循环修到过；真卡住才升级交用户，不静默交付 |
 | 需求就绪闸（vague→切片前澄清，v0.9.2）| 模糊需求只有"假设+单轮 confirm"，architect 在猜上切片→做出精致但跑偏的东西，verifier 还对着猜测验收 | requirements-analyst(opus/max) 判就绪度 + 把关键模糊点做成选项式；NEEDS-CLARIFY 时主 agent 在切片**前**用 AskUserQuestion 主动澄清→折回 spec（含验收标准）→才切片 |
 | UI 设计质量 + brownfield 风格一致（v0.9.2）| 无原型"自己发挥"的页没设计指导也没美学闸→丑；brownfield 新页跟既有系统风格不一致 | recon 捕既有设计系统；fullstack Step2 定风格基准（brownfield 沿用既有+现状基线 / greenfield 连贯设计）；visual-verify 无原型加设计质量软闸 + verifier 加设计维度；可选 ui-ux-pro-max/frontend-design 增强（装了就用） |
+| **验收验真实行为、消灭"假绿"（v0.9.3）** ⭐ | 交付后用户实用中发现 3 条"验收报告判通过、实际未达标"：消息一条没落库/抽取退化成截前 6000 字/过滤开关没传到正文路径——都因验了**结构/接线/空库**没验**真实数据×真实目标环境的行为** | verifier 按需求类型验真实行为：**持久化类回真库查行**（msg_count>0）、**抽取/LLM 类喂真实输入断言产出内容**；e2e Type3 brownfield **打真实目标库的克隆**（空库 `CREATE TABLE IF NOT EXISTS` 会跳过存量旧表掩盖分叉）；recon brownfield 维度 9 **探目标表 schema 分叉**；报告一律区分"真实行为通过 vs 仅结构核验" |
+| **环境可测性显式标注（v0.9.3）** | 关键功能依赖的外部开关/网关在 dev/uat 为空→该路径根本不跑，done-check/e2e/verifier 却把"没跑出错"当通过；dev 库落后多个迁移切过去就 500 | topology-probe 标 `env_gating`（开关空→该功能本环境不可测）+ `migration_watermark`（各环境迁移水位差预警）；verifier 命中即判**"无法验证（因环境缺 X 未验证 Y）"**，与"未达标"一样**挡交付**、绝不默认通过 |
+| **verifier 看门狗 + 增量落盘（v0.9.3）** | verifier 浏览器自动化卡死 47 分钟（transcript 零增长空转）被主 agent 杀掉、验收全丢改人工 | 浏览器单步/整体超时即**自救降级到 API 级核验**；**验一条即时落盘**验收报告（`>>` 追加），卡死也留住已验的 N 条 |
+| **done-check 波次 file-scope 基线（v0.9.3）** | done-check 用 `git diff develop` 判 file-scope，波次串行下 develop 还没上一波新建的文件→误报越界 | 基线改**该 Phase 的 off-vertex**（merge-base 集成分支×Phase 分支，从 manifest 取），绝不 develop/main；architect 模板同步禁写 `git diff develop` |
+| **worktree 顶层绝对路径（v0.9.3）** | wave-setup 用相对路径 `git -C <repo> worktree add ".worktrees/..."`→落进 repo 内嵌套 `backend/.worktrees/`，污染父仓文件扫描 | 一律**绝对顶层路径** `${ROOT}/.worktrees/<task>/<repo>[-<phase>]`，用 `git -C` 不 `cd`，manifest 记绝对路径 |
+| **活体验收凭据 Brief 前置（v0.9.3）** | 有登录的 brownfield，UAT admin 密码非默认→verifier/e2e 登录不了，卡到验收闸口才要凭据 | 有登录即在 Brief 把**可登录测试账号**作为 `[必答]` 问用户，纳入就绪度评估；没备好 auth.json 又没账号→相关项只能判"无法验证" |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

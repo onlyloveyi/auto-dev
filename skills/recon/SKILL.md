@@ -18,9 +18,9 @@ description: Before touching the keyboard to write code, scan the worktree to fi
 - worktree path (either frontend or backend)
 - Current Phase description (to know which modules will be written this time)
 
-## 8 recon dimensions (cannot be skipped)
+## 8 (+1 brownfield) recon dimensions (cannot be skipped)
 
-> Items 1-7 are the baseline project-convention scan; item 8 is the static analysis of implicit interactions in the prototype HTML involved in this Phase (mandatory since 0.5.8).
+> Items 1-7 are the baseline project-convention scan; item 8 is the static analysis of implicit interactions in the prototype HTML involved in this Phase (mandatory since 0.5.8); item 9 is the brownfield target-table schema-divergence probe against the **real** datasource (mandatory in brownfield since v0.9.3 — it's what catches "new entity vs pre-existing divergent table" before the write silently fails).
 
 ### 1. Database and migration
 
@@ -259,6 +259,49 @@ Must implement:
 - Ignoring the interaction evidence grepped from the HTML **(claiming "I think it's unimportant" is not a reason)
 - Using "the prototype is just a reference" as an excuse (what the prototype HTML specifies is the contract)
 
+### 9. ⭐ Brownfield target-table schema divergence (mandatory in brownfield; skip in greenfield)
+
+⚠️ **Historical lesson (v0.9.2 real-project retro, KB-05)**: a new entity persisted messages into an **existing** table `bid_kb_chat_message`, but the live table's `role varchar(8)` could not hold `"assistant"` (9 chars) and `bid_kb_chat_session.user_id NOT NULL` was never written by the new code → every `INSERT` failed, the exception was swallowed, and only `msg_count=0` betrayed it. The migration used `CREATE TABLE IF NOT EXISTS`, which **silently skips the pre-existing old table** and so masked the divergence. **A greenfield/empty-DB assumption is the enemy in brownfield: the old table's real column definitions ≠ your new entity's needs.**
+
+For every table this Phase's new/changed entities will **write to** that may already exist, probe the **real, currently-running datasource** (from `docs/02-计划/仓库拓扑.yaml` `datasource:` — the active profile's host/port/db/schema/driver) and compare the live column definitions against what the new entity requires. Do **not** trust the migration file — `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` are no-ops against an existing divergent table.
+
+```bash
+# Read datasource from 仓库拓扑.yaml (active profile). Pick the client by datasource.type.
+# postgres example (mysql: information_schema.columns via `mysql -h.. -e`; adjust to the real dialect):
+PGPASSWORD=<pw> psql -h <host> -p <port> -U <user> -d <db> -Atc "
+  SELECT table_name, column_name, data_type, character_maximum_length, is_nullable, column_default
+  FROM information_schema.columns
+  WHERE table_schema='<schema>' AND table_name IN ('<touched_table_1>','<touched_table_2>')
+  ORDER BY table_name, ordinal_position;"
+```
+
+For each touched table found to **already exist**, check the divergence classes that silently break `INSERT`/`UPDATE`:
+
+| Divergence | Example (KB-05) | Symptom |
+|---|---|---|
+| **varchar too narrow** for a value the new code writes | `role varchar(8)` vs writes `"assistant"` (9) | INSERT truncation/error |
+| **NOT NULL column** the new entity never populates (no default) | `user_id NOT NULL` on a session the new flow creates | INSERT fails |
+| **type mismatch** vs the entity field | `int` col vs entity `bigint`/enum | write/read error |
+| **table absent here but referenced** (may exist only in another env) | table only in prod, empty in dev/uat | works locally, breaks in target |
+
+**Output to RECON as pitfalls** (each becomes a mandatory fix for this Phase's migration):
+
+```markdown
+## 9. Brownfield target-table schema divergence (must reconcile before writing)
+
+Probed datasource: postgresql @ <host>:<port>/<db> schema=<schema> (active profile: <profile>)
+
+- ❌ `bid_kb_chat_message.role varchar(8)` — new code writes "assistant" (9 chars) → **add migration to widen (e.g. varchar(16))**, do NOT rely on `IF NOT EXISTS`
+- ❌ `bid_kb_chat_session.user_id NOT NULL` — new session flow doesn't set it → **either make nullable or populate it**; a bare INSERT will fail
+- ⚠️ `bid_kb_*` tables do NOT exist in the probed (dev) DB but the requirement targets prod → flag: **run Flyway round-trip against a clone of the real target DB** (see e2e-engineer Type 3), the empty dev DB won't expose this
+
+⚠️ If the configured datasource is empty / behind the real target (cross-env migration-watermark gap, see topology-probe) → write a `[必答]`-worthy note: "本环境无法验证目标表真实结构，需对真库克隆核验" and hand it up rather than assuming the table is clean.
+```
+
+**Never allowed in brownfield**:
+- Assuming the migration created the table cleanly because `CREATE TABLE IF NOT EXISTS` "ran fine" — against an existing table it did nothing.
+- Skipping this because "the dev DB looks right" — the dev DB may be empty or several migrations behind the real target (see topology-probe cross-env watermark).
+
 ## Output file
 
 Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate):
@@ -291,6 +334,9 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## 7. 测试
 [...]
 
+## 9. Brownfield 目标表 schema 分叉（brownfield 必填；greenfield 写 N/A）
+[已存在的目标表 vs 新实体的列定义分叉：过窄 varchar / NOT NULL 无默认 / 类型不符 / 本环境缺表——每条给出必须补的迁移动作]
+
 ## ⚠️ 已识别陷阱（必须遵守）
 
 - [ ] 用 PostgreSQL 语法（不用 MySQL ENGINE/tinyint/反引号）
@@ -307,8 +353,9 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 
 ## Constraints
 
-- **Must execute all 8 dimensions**; missing any one does not count as a qualified RECON
+- **Must execute all 8 dimensions** (+ dimension 9 in brownfield); missing any one does not count as a qualified RECON
 - **brownfield 必须捕获设计系统**（主色/字体/圆角/间距/组件用法/样板页，在维度 4 内）——它是"新增/改进 UI 与既有系统风格保持一致"的基准；greenfield 无既有系统则留待实现时定一套连贯的（见 `fullstack-implementer` Step 2）
+- **brownfield 必须跑维度 9**（对真实 datasource 探已存在目标表的列定义分叉）——写代码/迁移前就要发现"旧表列装不下新值 / NOT NULL 没人填"，别等 INSERT 被 catch 吞掉才在交付后暴露；`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op，**不能当作建对了表的证据**
 - **"Cannot tell" is not an acceptable answer**; if you cannot tell, grep the existing code of the same type and look again
 - **No assumptions**: the project may use non-mainstream solutions (in-house ORM / in-house router); write whatever the recon finds
 - **Be honest**: if you cannot find it, write "unidentified"; do not fabricate

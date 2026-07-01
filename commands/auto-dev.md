@@ -238,6 +238,7 @@ Present to the user:
 
 ## 待确认
 - 需求就绪度：READY / NEEDS-CLARIFY（NEEDS-CLARIFY 的关键项已在 §1.3.5 主动澄清并折回 spec）；`docs/00-需求/不确定项.md` 余 K 条 [必答]，请回答 OR 接受默认假设
+- ⭐ **活体验收测试账号（若项目有登录，v0.9.3）**：末尾 e2e/verifier 要真登录才能验真实行为；请给一个能进本次功能页的账号（密码非默认务必写明），否则相关项只能判「无法验证」不计通过（除非已备好 `.auto-dev/state/auth.json`）
 - ⭐ **Phase 依赖/文件归属矩阵**：依赖无环？有无多个 Phase 写同一文件却没标 owner？（切不好后面分支会打架）
 - 是否开始 Run？
 ```
@@ -364,7 +365,7 @@ Debugging failing 3 rounds counts as **L1** (the user can see this entry in the 
 
 #### 2.2.2b Completion gate (done-check, v0.6 S1 — runs per Phase)
 
-As each Phase's fullstack-implementer returns, dispatch `@done-check` for **that Phase** (do not trust self-report; run its `done_criteria` commands to produce pass/fail). It runs **inside that Phase's worktree** and uses the in-worktree self-test (`mvn -o test` / `pnpm build` / `vue-tsc`) — **not** `mvn install`, which is deferred to the wave merge (§2.2.4).
+As each Phase's fullstack-implementer returns, dispatch `@done-check` for **that Phase** (do not trust self-report; run its `done_criteria` commands to produce pass/fail). It runs **inside that Phase's worktree** and uses the in-worktree self-test (`mvn -o test` / `pnpm build` / `vue-tsc`) — **not** `mvn install`, which is deferred to the wave merge (§2.2.4). ⭐ **File-scope baseline (v0.9.3 #5)**: done-check diffs the Phase against its **off-vertex** (merge-base of the integration branch and the Phase branch, both from `.worktrees/manifest.json`), **never `develop`/`main`** — in wave mode a later-wave Phase branches off a tip that already contains earlier waves' files, so a `develop` baseline would flag those as false out-of-scope hits.
 - **PASS** → the Phase is **mergeable** (§2.2.4). Emit P1 progress: `  ✓ P3 done-check PASS · 2 files · feat-<task>-P3 abc123`.
 - **FAIL** → hand failing entries to `@debugger` → rerun. **Circuit breaker: 3 rounds**; still FAIL → mark **L1**, write to the blocker register, mark this block "incomplete", **do not merge this Phase** (its branch stays for manual handling), continue.
 
@@ -438,19 +439,20 @@ This is the **terminal gate**: the main agent does not declare the task done unt
 
 | Lens (你说的"验收") | Agent | Pass bar |
 |---|---|---|
-| 测试用例 / 流程验收 | `@e2e-engineer` (§2.3) | pass rate ≥ 95% + state-machine coverage ≥ 80% |
+| 测试用例 / 流程验收 | `@e2e-engineer` (§2.3) | pass rate ≥ 95% + state-machine coverage ≥ 80%（Type3 brownfield 须打**真库克隆**、报告须标**真实行为 vs 仅结构**）|
 | 安全 | `@security-auditor` (§2.4) | no remaining Critical |
-| 需求验收 · 产品经理/用户视角（黑盒）| `@verifier` | 0 未达标（对着需求把产品跑起来，核验真实行为/UI/输出）|
+| 需求验收 · 产品经理/用户视角（黑盒）| `@verifier` | **0 未达标 且 0 无法验证**（对着需求把产品跑起来，核验**真实行为**：持久化类回真库查行、抽取/LLM 类喂真实输入断言产出——不接受"接口通/元素在"当通过）|
 
-⚠️ verifier truth source = requirement + running app, NOT the (possibly stale) prototype (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型). It does NOT re-review code; it catches what write+review structurally can't (需求理解偏差 / UI 还原 / 连带回归). Verdicts per criterion → `docs/04-测试/验收报告.md`. (`--size small` passthrough doesn't dispatch these — it bakes the same bars into the `/goal` condition instead.)
+⚠️ verifier truth source = requirement + running app, NOT the (possibly stale) prototype (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型). It does NOT re-review code; it catches what write+review structurally can't (需求理解偏差 / UI 还原 / 连带回归). Verdicts per criterion → `docs/04-测试/验收报告.md`. ⭐ **v0.9.3 假绿教训**：结构性通过（接口 200/元素在/空库迁移过）**不算验收通过**；跑不出真实行为的（环境受限/仅结构）判「无法验证」，与「未达标」一样**挡交付**——绝不把"跑不出错"当通过发车。(`--size small` passthrough doesn't dispatch these — it bakes the same bars into the `/goal` condition instead.)
 
 #### The loop (the main agent runs this — it is what "做好测试和验收，没问题才能结束，不行就得继续" means)
 
 1. Collect the three lenses' verdicts.
-2. **All pass** (e2e ≥95% · 0 Critical · 0 未达标) → proceed to delivery (§2.5).
-3. **Any fail** → for *each* failing item dispatch `@debugger` / `@fullstack-implementer` to fix (on the integration branch) → **re-run only the failed lens** → re-judge. This loops **autonomously — it does NOT ask the user** (consistent with "Run never disturbs the user mid-flow").
-4. **存在疑问** (acceptance standard missing/ambiguous, or 原型 vs 现状 conflict) → not a code bug: write to `docs/00-需求/不确定项.md` ([必答]) and surface it — a genuine question only the user can answer.
-5. **Circuit-breaker — escalate, do NOT silently ship**: if an item is still 未达标 after **3 fix→re-verify rounds**, it is genuinely stuck → **stop and surface it to the user** (what's 未达标 + 复现 + what was tried), and do **not** auto-declare success.
+2. **All pass** (e2e ≥95% · 0 Critical · **0 未达标 · 0 无法验证**) → proceed to delivery (§2.5).
+3. **Any fail (未达标)** → for *each* failing item dispatch `@debugger` / `@fullstack-implementer` to fix (on the integration branch) → **re-run only the failed lens** → re-judge. This loops **autonomously — it does NOT ask the user** (consistent with "Run never disturbs the user mid-flow").
+4. **无法验证 (环境受限 / 仅结构核验)** → **not a pass**: if it's verifiable in another env (gateway/creds elsewhere) arrange the补验 / switch env; if truly not testable locally, escalate to the user (缺 X 无法验证 Y) — never treat "跑不出错" as green (this is exactly the v0.9.3 假绿 root cause).
+5. **存在疑问** (acceptance standard missing/ambiguous, or 原型 vs 现状 conflict) → not a code bug: write to `docs/00-需求/不确定项.md` ([必答]) and surface it — a genuine question only the user can answer.
+6. **Circuit-breaker — escalate, do NOT silently ship**: if an item is still 未达标/无法验证 after **3 fix→re-verify rounds**, it is genuinely stuck → **stop and surface it to the user** (what's 未达标/无法验证 + 复现 + what was tried), and do **not** auto-declare success.
 
 > ⭐ **Why this is a hard gate, unlike per-Phase L1s**: during Phase execution an L1 logs-and-continues (don't stall the whole run for one field decision). The *terminal* acceptance is different — the product is judged against the requirement as a whole; the main agent must reach 0 未达标 (by looping) or escalate. **It never ships a known 未达标 labelled "完成".** (This replaces v0.8's "keep L1, continue to delivery".)
 >
@@ -465,17 +467,17 @@ Invoke the `@delivery-manager` agent, passing in:
 
 ## Done
 
-The task is "done" only when the §2.45 acceptance loop **passed** (e2e ≥95% · 0 Critical · 0 未达标). Then present the delivery-manager's final report in full:
+The task is "done" only when the §2.45 acceptance loop **passed** (e2e ≥95% · 0 Critical · **0 未达标 · 0 无法验证**). Then present the delivery-manager's final report in full:
 
 ```
-🎉 全流程完成 — 验收通过（e2e ≥95% · 0 Critical · 0 未达标）
+🎉 全流程完成 — 验收通过（e2e ≥95% · 0 Critical · 0 未达标 · 0 无法验证，均为真实行为核验）
 ```
 
-If acceptance **escalated** (an item stuck after 3 rounds, or 存在疑问), do **NOT** report success — surface what needs the user instead:
+If acceptance **escalated** (an item stuck after 3 rounds, 无法验证 locally, or 存在疑问), do **NOT** report success — surface what needs the user instead:
 
 ```
 ⛔ 验收未通过 / 待你拍板 — 未交付
-   未达标(卡住): <列表>  ｜  存在疑问: <列表>
+   未达标(卡住): <列表>  ｜  无法验证(环境受限): <列表>  ｜  存在疑问: <列表>
    详见 docs/04-测试/验收报告.md + docs/00-需求/不确定项.md
 ```
 

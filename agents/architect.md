@@ -333,10 +333,10 @@ The architect fills in the concrete commands/paths for this Phase; each item mus
 - `id: frontend-build-lint` | check: `cd {{FRONT_WORKTREE}} && pnpm build && pnpm lint` | expect: both exit 0
 - `id: prototype-checklist` | check: all elements/interactions of this Phase's prototype feature checklist are implemented (see `docs/04-测试/视觉对比/<page>.diff.md`) | expect: 0 missing
 - `id: main-journey` | check: `test -f docs/04-测试/视觉对比/<phase>-e2e-flow.png` | expect: file exists
-- `id: file-scope` | check: `git diff --name-only` of both worktrees falls within the file scope declared by this Phase | expect: no out-of-scope files
+- `id: file-scope` | check: within `{{BACKEND_WORKTREE}}` (and `{{FRONT_WORKTREE}}`), the files changed **relative to this Phase's off-vertex** are ⊆ the file scope declared by this Phase. ⭐ Baseline = the **off-vertex** = merge-base of the integration branch and this Phase branch (done-check reads both from `.worktrees/manifest.json` and runs `git -C <wt> diff --name-only $(git -C <wt> merge-base <integration_branch> HEAD)`) — **NEVER `develop`/`main`**, which in wave mode lacks earlier-wave files and yields false out-of-scope hits (v0.9.3 #5) | expect: no out-of-scope files
 - `id: no-open-blockers` | check: `docs/05-交付/阻塞登记.md` has no open L1+ for this Phase | expect: 0
 
-> done-check only verifies the objective checklist above; deep correctness (logic/security) is the job of E2E, security audit, and the tidy pass.
+> done-check only verifies the objective checklist above; deep correctness (logic/security) is the job of E2E, security audit, and the tidy pass. ⚠️ Never write `git diff develop` for `file-scope` — the baseline is the Phase off-vertex (see done-check "File-scope diff baseline").
 ```
 
 When the main agent dispatches, it only injects runtime variables (previous Phase commit hash, current BLOCKER state); the rest of the prompt comes directly from this template.

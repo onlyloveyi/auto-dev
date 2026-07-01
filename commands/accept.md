@@ -31,7 +31,7 @@ done
 1. **§2.29 Tidy pass** — `auto-dev:code-tidy`（精简 pass，不查 bug；Opus 审 GLM 产物最值）→ 重跑受影响 build + 单测。
 2. **§2.3 集成回归** — `@e2e-engineer` 5 类回归。**硬卡点**：通过率 ≥95% + 状态机覆盖 ≥80% 才进 §2.4。
 3. **§2.4 安全审计** — `@security-auditor` OWASP；有 Critical/High → `@debugger` 修 + 复审；残留 Critical → L0 + 高亮。
-4. **§2.45 验收闭环（主agent 当裁判）** — 综合三镜：`@e2e-engineer`(≥95%) + `@security-auditor`(0 Critical) + `@verifier`(产品经理/用户视角黑盒，0 未达标，对着需求跑真实 app；真值=需求+现状，非老原型)。**全过→交付；任一未达标→ `@debugger`/`@fullstack-implementer` 修 → 只重验失败那一镜 → 重判，自主循环不打扰用户；卡满 3 轮→升级交用户，不静默交付；存在疑问→ `不确定项.md` 交用户拍板。** 没问题才能结束，不行就得继续。
+4. **§2.45 验收闭环（主agent 当裁判）** — 综合三镜：`@e2e-engineer`(≥95%，Type3 brownfield 打真库克隆) + `@security-auditor`(0 Critical) + `@verifier`(产品经理/用户视角黑盒，**0 未达标 且 0 无法验证**，对着需求跑真实 app 验**真实行为**：持久化类回真库查行、抽取/LLM 类喂真实输入断言产出；真值=需求+现状，非老原型)。**全过→交付；未达标→ `@debugger`/`@fullstack-implementer` 修 → 只重验失败那一镜 → 重判，自主循环不打扰用户；无法验证(环境受限/仅结构)→ 补验/换环境或升级，不当通过；卡满 3 轮→升级交用户，不静默交付；存在疑问→ `不确定项.md` 交用户拍板。** ⭐ 结构性通过≠验收通过（v0.9.3 假绿教训）。没问题才能结束，不行就得继续。
 5. **§2.5 交付** — `@delivery-manager`（传 `--auto-push` / `--auto-pr`；从集成分支交付）；末尾清理标志：
 
 ```bash
@@ -44,10 +44,10 @@ rm -f .auto-dev/RUNNING .auto-dev/current-task .auto-dev/IMPL-DONE
 
 ## Completion
 
-= `commands/auto-dev.md`「Done」：验收闭环通过（e2e ≥95% · 0 Critical · 0 未达标）才报成功：
+= `commands/auto-dev.md`「Done」：验收闭环通过（e2e ≥95% · 0 Critical · **0 未达标 · 0 无法验证**）才报成功：
 
 ```
 🎉 收尾验收通过 — 已交付（详见 docs/05-交付/交付报告.md）
 ```
 
-卡住（3 轮未达标）/ 存在疑问 → **不报成功**，把未达标 + 疑问交给用户（未交付）。有 L0 BLOCKERS 一并高亮。
+卡住（3 轮未达标）/ 无法验证（环境受限）/ 存在疑问 → **不报成功**，把未达标 + 无法验证 + 疑问交给用户（未交付）。有 L0 BLOCKERS 一并高亮。
