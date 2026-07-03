@@ -302,6 +302,21 @@ Probed datasource: postgresql @ <host>:<port>/<db> schema=<schema> (active profi
 - Assuming the migration created the table cleanly because `CREATE TABLE IF NOT EXISTS` "ran fine" — against an existing table it did nothing.
 - Skipping this because "the dev DB looks right" — the dev DB may be empty or several migrations behind the real target (see topology-probe cross-env watermark).
 
+### 10. ⭐ 字典/下拉组件的数据源归属（v0.9.4；多数据源项目必查，单库项目写 N/A）
+
+⚠️ **历史教训（v0.9.4 复盘 #3）**：子库（`@DS`）业务表单里，"风险指标"下拉用了 JeecgBoot 的 `JDictSelectTag`（表字典，**恒查主库**）→ 子库表在主库不存在 → 下拉永远为空，必填字段变死胡同；且与同表单相邻的 `a-select` 交互风格不一致。presence 级检查（"元素在"）完全抓不到。
+
+项目为多数据源（拓扑 `datasource:` 多于一个 / 有 `@DS` 注解）时，勘探**封装型数据组件的隐式数据源假设**：
+
+```bash
+# 框架封装的字典/下拉组件（JeecgBoot 系为例；其他框架找等价物）
+grep -rn "JDictSelectTag\|j-dict-select\|dictCode=" front/src --include=*.vue -l | head
+# 后端多数据源注解分布（哪些模块在子库语境）
+grep -rn "@DS(" backend --include=*.java | sed 's/:.*@DS(/ → @DS(/' | sort -u | head
+```
+
+**判据**：组件文档/实现里写死"查 sys_dict / 主库连接"的封装组件（表字典 select、字典标签、通用 code 翻译），**在子库业务模块中禁用**——子库表用「专用 API + 普通 select/options」替代。产出写进 RECON 陷阱清单：`❌ <组件> 恒查主库，本模块在 @DS 子库语境 → 用专用接口 + a-select`。**同理检查一切"链式查询/通用工具"是否跨数据源穿透**（同根问题：@AutoLog 字典噪音、lambdaQuery 穿透落主库——见 v0.9.4 复盘 #8"同根 L2"）。
+
 ## Output file
 
 Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate):
@@ -336,6 +351,9 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 
 ## 9. Brownfield 目标表 schema 分叉（brownfield 必填；greenfield 写 N/A）
 [已存在的目标表 vs 新实体的列定义分叉：过窄 varchar / NOT NULL 无默认 / 类型不符 / 本环境缺表——每条给出必须补的迁移动作]
+
+## 10. 字典/下拉组件数据源归属（多数据源项目必填；单库写 N/A）
+[恒查主库的封装组件清单 + 本 Phase 所在数据源语境 → 禁用/替代方案；跨数据源穿透的链式查询/通用工具]
 
 ## ⚠️ 已识别陷阱（必须遵守）
 

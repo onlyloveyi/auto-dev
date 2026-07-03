@@ -96,6 +96,12 @@ EOF
 **完成时间**: <timestamp>
 **总耗时**: <分钟>
 
+## ⭐ UX 决策待确认（v0.9.4 — 必须置顶；无则写"本次无"）
+<!-- grep docs/05-交付/实施决策.md 的 [UX-PENDING] 条目全部提升到这里——这些是 Brief 没问到、
+     harness 按"既有样板保守默认"替用户拍的产品意图型 UX 板（曝光层级/交互模式/配色），
+     用户第一屏必须看到，绝不许只埋在实施决策第 N 行（v0.9.4 复盘 #1：埋在 :104 → 三轮返工） -->
+- [ ] [UX-PENDING-001] <决策一句话>：选了 <保守默认>（备选：<用户可能更想要的>）→ 不满意告诉我，单点可改
+
 ## 改动概览
 | Repo | Branch | Commits | Changed Files | Pushed | PR |
 |---|---|---|---|---|---|
@@ -124,9 +130,10 @@ EOF
 - E2E 报告: .auto-dev/artifacts/e2e/docs/04-测试/E2E报告/index.html
 
 ## 下一步建议
-1. 处理 BLOCKERS 清单
-2. 复核 DECISIONS 是否同意
-3. 在每个 PR 下做 code review
+1. 复核置顶的 UX 决策待确认（v0.9.4：这些板是 harness 替你拍的）
+2. 处理 BLOCKERS 清单
+3. 复核 DECISIONS 是否同意
+4. 在每个 PR 下做 code review
 ```
 
 ### 5. Release the Run in-progress flag

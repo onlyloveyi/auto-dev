@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.9.3**
+> 当前版本：**0.9.4**
 
 ## 核心理念
 
@@ -31,7 +31,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 | `/auto-dev:retro` | 真实项目跑完做复盘：收集 docs/ 产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8，只读不改 harness）|
 
-## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"）
+## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"；v0.9.4 UX 拍板权前置）
 
 ```
 主对话（用户在 Claude Code 里）
@@ -76,8 +76,8 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
-| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致；**v0.9.3：brownfield 加维度 9——对真库探已存在目标表的列定义分叉，过窄 varchar/NOT NULL 无默认/类型不符提前抓，`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op 不算建对**）|
-| **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制**；v0.9.2 无原型分支加**设计质量软闸**（丑/不友好/brownfield 风格不一致 → 调）|
+| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致；**v0.9.3：brownfield 加维度 9——对真库探已存在目标表的列定义分叉，过窄 varchar/NOT NULL 无默认/类型不符提前抓，`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op 不算建对**；**v0.9.4：维度 10——字典/下拉组件数据源归属，恒查主库的封装组件（如 JDictSelectTag）在 @DS 子库模块禁用**）|
+| **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制**；v0.9.2 无原型分支加**设计质量软闸**（丑/不友好/brownfield 风格不一致 → 调）；v0.9.4 加**同页组件一致性对照**（同表单同类控件同源同款、下拉真点开）+ **D 类 UX 启发式清单**（空态/死胡同/入口可见/贴边遮挡/反馈，有无原型都跑）|
 | **asset-archive** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
 | **prototype-parse** | requirements-analyst | 把 PNG/Figma 转成组件级规格 |
 | **context-budget** | architect | 估算总 token，决定 Phase 切片粒度 |
@@ -283,6 +283,9 @@ ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主
 | **done-check 波次 file-scope 基线（v0.9.3）** | done-check 用 `git diff develop` 判 file-scope，波次串行下 develop 还没上一波新建的文件→误报越界 | 基线改**该 Phase 的 off-vertex**（merge-base 集成分支×Phase 分支，从 manifest 取），绝不 develop/main；architect 模板同步禁写 `git diff develop` |
 | **worktree 顶层绝对路径（v0.9.3）** | wave-setup 用相对路径 `git -C <repo> worktree add ".worktrees/..."`→落进 repo 内嵌套 `backend/.worktrees/`，污染父仓文件扫描 | 一律**绝对顶层路径** `${ROOT}/.worktrees/<task>/<repo>[-<phase>]`，用 `git -C` 不 `cd`，manifest 记绝对路径 |
 | **活体验收凭据 Brief 前置（v0.9.3）** | 有登录的 brownfield，UAT admin 密码非默认→verifier/e2e 登录不了，卡到验收闸口才要凭据 | 有登录即在 Brief 把**可登录测试账号**作为 `[必答]` 问用户，纳入就绪度评估；没备好 auth.json 又没账号→相关项只能判"无法验证" |
+| **UX 拍板权前置（v0.9.4）** ⭐ | 交付后用户三轮 UI 返工：折叠默认收起/紫竖条/自创"先预览后应用"草稿块全是 run 自主拍的**产品意图型 UX 板**；且下游 gate（visual-verify/verifier）拿实现者自己的决策当验收基准——**流水线自洽闭环，验得越认真越通不过用户**；"避免干扰老用户"的猜测与用户"推广 AI"真实意图恰好相反 | requirements-analyst 加**「UX 决策必答类」**（新功能曝光层级/模糊交互语句解读/新增强调色，做成选项式 Brief 问用户）；blocker-triage 把这几类**排除出 L2**——Run 中仍不打扰：查 Brief 答案→没问过则**不发明、取既有样板最保守等价物** + 记 `[UX-PENDING]`；delivery-manager **交付报告置顶「UX 决策待确认」**；architect 切片中禁发明新交互（无样板→回写不确定项） |
+| **UX 可枚举核验 + 数据源归属（v0.9.4）** | 验收 12/12 功能真行为全过，UI 核验却止于"元素在+能点"：JDictSelectTag 跨库下拉恒空、必填零选项死胡同、字数统计压按钮全漏 | visual-verify 加**同页组件一致性对照**（同表单同类控件必须同源同款、每个下拉真点开看有没有选项）+ **Threshold 4「D 类 UX 启发式清单」**（空态引导/必填死胡同/入口≤1 击可见/配色纪律/贴边遮挡/操作反馈——可枚举非审美，有无原型都跑）；verifier 同清单逐项出 AC（D 类）；recon **维度 10** 探字典/下拉组件数据源归属（恒查主库的封装组件在 @DS 子库模块禁用）；PRD 验收标准强制含空态/死胡同/反馈三类边界项 |
+| **邻接冒烟 + 环境兼容（v0.9.4）** | 被改造页面上带病的旧按钮（"输入即新建分类" @DS 穿透）没人点过就随交付上线；SSRF 纯 IP 黑名单在用户 fake-IP 真机误拦 OBS 合法域名（验收环境侥幸通过） | e2e Type2 加**邻接冒烟**——被改页面所有可点交互（**含未改动旧按钮**）各真实点击一次、断言无 5xx；security-auditor 红线**纯 IP 黑名单方案不过审**（须配可信域名白名单）；doctor check 17 **fake-IP 段检测**（公网域名解析落 198.18.0.0/15 即警告）；retro 加产物 mtime 过滤（防"零产物"误报）+ 同根 L2 提示 |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

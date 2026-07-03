@@ -208,6 +208,7 @@ Per docs/01-设计/API契约.yaml, add under `src/api/<module>/`:
 - **brownfield（改 / 加已有系统的页面）**：⚠️ **必须与既有系统风格保持一致**——以 `RECON.md` 的设计系统（主色/字体/圆角/间距/组件用法）+ `docs/03-原型/现状基线/` 同类页为基准，色/字/组件/布局一律对齐，**绝不引入新风格或新组件库**；同时 **UI/UX 用户友好**（清晰层级、合理留白、状态反馈、空/错/loading 态、可点区域明确、表单校验提示友好）。
 - **greenfield 无原型**：定一套**连贯**的设计系统（一个主色 + 中性灰阶 + 一致的字阶/间距/圆角 + 该产品类型常见布局），记进 `docs/05-交付/实施决策.md`，**全 Phase 沿用**，别每页各自即兴（即兴=丑）。
 - **可选增强（装了就用、没装就回落到上面的内置规则）**：`ui-ux-pro-max` skill 选风格/配色/字体搭配 + UX 准则（greenfield 无原型最值；brownfield 用它 review 一致性）；`frontend-design` skill 出 production-grade、避免"通用 AI 审美"的实现。
+- ⭐ **UX 拍板权红线（v0.9.4）——产品意图型决策不许自主发明**：新功能曝光层级（折叠 vs 常驻 vs 新入口）、既有 palette 之外的新色、仓库没有样板的新交互模式、模糊需求语句的交互具体化——这四类**先查 Brief 产物**（`不确定项.md` 用户答案 / PRD），问过照答案做；没问过 → **不发明**，grep 仓库同类场景取**最保守的既有样板等价物**（brownfield 沿现状基线），实施决策条目打 `[UX-PENDING]` 标（delivery-manager 会置顶到交付报告「UX 决策待确认」）。判据见 `blocker-triage` v0.9.4——这类决策不属于 L2，"避免干扰老用户"式的猜测曾与用户真实意图完全相反（v0.9.4 复盘 #1）。
 
 **2.3 Components + state (⭐ implement strictly per the prototype checklist yaml)**
 

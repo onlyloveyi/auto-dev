@@ -31,6 +31,8 @@ for r in $(python3 -c "import yaml;[print(x['path']) for x in yaml.safe_load(ope
 done
 ```
 
+⭐ **产物按 mtime 过滤（v0.9.4）**：判断"某产物目录本次有没有产出"（如 `docs/04-测试/视觉对比/`）时，**必须对照本次 run 的时间窗**（feat 分支首末 commit 时间）看文件 mtime / `git log -- <dir>`，别看见目录里全是旧文件名就下"本次零产物"的结论——上一批的产物会长住同一目录（v0.9.4 复盘 #5 就此误报"visual-verify 静默空转"，实际它跑了且产出了 diff.md）。
+
 Read whichever of these exist (note any that are **missing** — a missing report is itself a signal):
 - `docs/05-交付/交付报告.md` — overall outcome
 - `docs/04-测试/验收报告.md` ⭐ — verifier verdicts (未达标/疑问/通过) — the richest source of "做偏"
@@ -45,6 +47,7 @@ Pull concrete items (with evidence file:line) into:
 - **做对了（别动）** — what worked; protect it from future regressions.
 - **做偏 / 做错** — from 验收报告 未达标/疑问 + E2E failures + visual diffs. Each: 期望 / 实际 / 证据.
 - **卡住 / 绕过** — from 阻塞登记 L0/L1 + 实施决策 默认假设. Each: 它绕过了什么、用什么兜底.
+  - ⭐ **同根 L2 提示（v0.9.4）**：登记过的 L2 若与本次某条缺陷**同根源**（如都是 @DS 数据源穿透），显式标注"同根"并提示：该根源可能还有第三处未爆——建议对同类模式做一次全库 grep 扫描（v0.9.4 复盘：L2-ARGT-01 字典跨库噪音与"输入即新建分类"穿透同根，前者早已登记却没触发同类排查）。
 - **体验毛刺** — not a bug, but friction worth smoothing.
 
 ### 4. ⭐ Map each issue → responsible harness component (the core of retro)
@@ -55,6 +58,7 @@ For every "做偏 / 卡住 / 毛刺" item, attribute it to the spec that should 
 |---|---|---|
 | 功能做偏（需求理解错） | requirements-analyst（PRD 验收标准不清）/ verifier（没抓住） | 收紧 PRD acceptance criteria / 给 verifier 补该类断言 |
 | UI 与预期/现状差 | visual-verify / fullstack-implementer Step 2 | 原型清单逐项 / brownfield 现状基线对照 |
+| UX 结构决策遭用户推翻（折叠/入口/配色/新交互） | requirements-analyst UX 必答类（v0.9.4 漏问）/ blocker-triage L2 边界 | 补 UX 必答类问题 / 收窄 L2 + `[UX-PENDING]` 置顶（注意：这类问题验收 gate 治不了——gate 验的是实现者自己的决策基准） |
 | 改动连带回归（碰坏旧功能） | e2e-engineer Type 2 / verifier 类C | 加跨模块回归用例 / verifier 抽样重跑旧流程 |
 | 用错 DB 方言/命名/ORM | recon（Step 0 漏扫）/ topology-probe | 补 recon 维度或拓扑真值勘验 |
 | 卡住停太久 / 该停没停 | blocker-triage 分级 / done-check 断路器 | 调 L0/L1 边界、断路器轮数 |

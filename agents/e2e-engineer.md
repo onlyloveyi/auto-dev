@@ -94,6 +94,10 @@ Phase 6 改了 PpPlanController 后，Phase 3 的 chat endpoint 是否还工作�
 
 Write `contract-regression.spec.ts`: take the set of endpoints used by Phase N-1 and run them once live to confirm request/response is still compatible.
 
+**⭐ 邻接冒烟（v0.9.4，brownfield 必做）**：契约回归只打 endpoint，抓不到"被改造页面上带病的旧交互"。对**本次改动触及的每个页面/弹窗**：枚举其上**所有可点交互**（按钮/链接/行内操作，**含本次未改动的旧按钮**），Playwright 逐个真实点击一遍，断言无 5xx、无未捕获异常、无空白结果。范围限定在被改页面，成本可控。
+- ⚠️ **历史教训（v0.9.4 复盘 #8）**：run 重造了"规则维护"表单，却没点过同一弹窗里既有的"输入即新建分类"按钮——其 `lambdaQuery` 链式查询跨数据源穿透落主库（b852471 整合期引入的存量病），带病上线后才在用户真机暴露。旧按钮在被改页面上 = 本次交付的一部分。
+- 与 recon 维度 10 呼应：点击中发现下拉恒空/字典穿透 → 同根问题（@DS 语境），按 L1 记并提示扫同类。
+
 #### Type 3: Flyway round-trip
 
 ⚠️ **Historical lesson (v0.9.3 retro, KB-05)**: replaying migrations onto an **empty** DB gives a false green in brownfield. New migrations often use `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`; against an empty DB they all "succeed", so the report says schema ✅ — but the **real** target DB already has an older, divergent version of those tables (e.g. `role varchar(8)` too narrow, `user_id NOT NULL` with no default), where the same `IF NOT EXISTS` migration is a **no-op** and the app's INSERT silently fails. The empty-DB run cannot see divergence it never created.

@@ -62,10 +62,21 @@ Examples:
 **Judgment criteria**: it is a tech choice/style issue, **any reasonable choice does not affect functionality**.
 
 Examples:
-- Minor UI tweaks (color, spacing)
+- Minor UI tweaks **within the existing design system** (spacing, existing-palette color choice)
 - Minor naming style divergence (camelCase vs snake_case in some new module)
 - Choosing Pinia vs Vuex (a new requirement where the project has neither)
 - Whether the error code starts as `ERR_001` or `INVALID_INPUT`
+
+⚠️ **产品意图型 UX 决策不是 L2（v0.9.4）**——换一种选法会改变用户对产品的感知的决策，任何"合理猜测"都不可靠（v0.9.4 复盘：三轮 UI 返工全部源于此）：
+- ❌ 新功能曝光层级（折叠默认收起 vs 常驻展开 vs 新入口/新页签）
+- ❌ 引入既有 palette 之外的新强调色 / 新图标语义
+- ❌ 发明仓库里没有样板的新交互模式（例：项目处处是直填式表单却发明"先预览后应用"草稿块）
+- ❌ 模糊需求语句的交互具体化（"给用户确认" → 草稿预览 vs 直填+可撤销）
+
+**这类决策的处理（Run 中依然不打扰用户）**：
+1. 先查 Brief 产物（`不确定项.md` / PRD）——requirements-analyst 应已按选项式问过（其 v0.9.4"UX 决策必答类"），问过就照用户答案做；
+2. 没问过 → **不发明**：取仓库既有样板中最保守的等价物（brownfield 沿现状基线；找不到样板 → 用最朴素的既有组件直排实现该功能）；
+3. 记入 `docs/05-交付/实施决策.md`，条目标题打 **`[UX-PENDING]`** 标——delivery-manager 会把所有 `[UX-PENDING]` 条目提升到交付报告**顶部「UX 决策待确认」一节**，让用户第一屏看到 harness 替他拍过哪些板。
 
 **Handling**:
 1. **Prefer to follow the project's existing conventions** (grep existing code to learn)

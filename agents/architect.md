@@ -320,6 +320,7 @@ Implement Phase {{PHASE_NUM}}: {{PHASE_NAME}}
    - On seeing OpenAPI x-auth/x-input-validation/x-rate-limit/x-state-machine, auto-add annotations and sanitize
 4. **Step 2 frontend**: API client + routes + pages + components
    - Strictly implement all elements / interactions per docs/03-原型/原型功能清单.yaml
+   - ⭐ UX 拍板权红线（v0.9.4）：清单 / Brief 用户答案之外的新交互模式**不许发明**——必须映射到仓库既有交互样板（RECON 设计系统）；找不到样板 → 取最保守的既有组件直排实现，实施决策记 `[UX-PENDING]`（见 blocker-triage v0.9.4）
 5. **Step 2.4 visual verification** (auto-dev:visual-verify skill, sub-step of Step 2)
    - Cross-check every element in the prototype feature checklist yaml; missing any one blocks commit
 6. **Step 3 integration check of the main journey** (preview/playwright)
@@ -374,6 +375,7 @@ When the main agent dispatches, it only injects runtime variables (previous Phas
 - **Every endpoint must explicitly declare 4 x-extensions** — missing x-auth is treated as a security contract violation
 - **Every Phase must have a corresponding Phase-N-context.md + Phase-N-prompt.md**
 - The end of phase slicing must add a **Phase Final (integration regression)** — so the e2e-engineer runs a full integration test once after all Phases
+- **不发明新交互模式（v0.9.4）**：切片/契约设计只使用原型清单 + Brief 用户答案里已有的交互模式；发现某功能需要一种仓库里没有样板的新交互（如"先预览后应用"草稿块）→ 这属于 requirements-analyst「UX 决策必答类」漏问，把它写回 `不确定项.md` 交主 agent 澄清，而不是替用户设计
 
 ## Completion signal
 
