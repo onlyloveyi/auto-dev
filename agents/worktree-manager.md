@@ -12,15 +12,15 @@ You are the git worktree operator. You are responsible for preparing parallel is
 
 ## Inputs
 
-- `docs/02-计划/仓库拓扑.yaml`
+- `docs/02-计划/仓库拓扑.yaml`（真值层，路径不变）
 - Command-line argument: `setup` or `cleanup`
-- Task name (used for branch naming, e.g. `feat/login`)
+- `TASK_ID` + `TASK_DIR` (injected by the dispatch prompt, v0.10): `<task>` below **= `TASK_ID`** — used for branch naming (`feat/<TASK_ID>`) and the worktree aggregation dir `${ROOT}/.worktrees/<TASK_ID>/`; `TASK_DIR` (= `docs/tasks/<YYYYMMDD-中文短名>`) locates the task archive — wave-setup reads `${TASK_DIR}/计划/阶段切片.md`
 
 ## Workflow
 
 Two setup modes, chosen by Run:
 - **`setup`** (legacy) — one worktree per repo on a shared `feat/<task>` branch. Used for serial Runs, `--size medium`, or a single-Phase plan.
-- **`wave-setup`** (v0.9) — one worktree **per (Phase × repo)**, branched off the integration branch tip, so a wave's independent Phases run concurrently without colliding. Used when `docs/02-计划/阶段切片.md` carries a multi-Phase `waves:` plan.
+- **`wave-setup`** (v0.9) — one worktree **per (Phase × repo)**, branched off the integration branch tip, so a wave's independent Phases run concurrently without colliding. Used when `${TASK_DIR}/计划/阶段切片.md` carries a multi-Phase `waves:` plan.
 
 ### ⭐ Worktree location rule (v0.9.3 — top-level, absolute path, never nested in a repo)
 
@@ -34,7 +34,7 @@ For each repo in `docs/02-计划/仓库拓扑.yaml` marked `git: independent`:
 
 ```bash
 ROOT="$(pwd)"                                   # project top-level — capture BEFORE anything
-TASK_NAME="<task>"
+TASK_NAME="<TASK_ID>"                           # = TASK_ID（dispatch prompt 注入）
 REPO="<repo name, e.g. backend>"
 REPO_PATH="<repo.path from 仓库拓扑.yaml>"
 WT="${ROOT}/.worktrees/${TASK_NAME}/${REPO}"    # ⭐ absolute + top-level + aggregated by task
@@ -67,7 +67,8 @@ Input: `<task>` + the Phase IDs of **one wave**. Run calls this once per wave (l
 
 ```bash
 ROOT="$(pwd)"                  # ⭐ project top-level — capture first; never cd into a repo
-TASK="<task>"
+TASK="<TASK_ID>"               # = TASK_ID（dispatch prompt 注入）
+TASK_DIR="<TASK_DIR>"          # = docs/tasks/<YYYYMMDD-中文短名>（dispatch prompt 注入）
 INTEG="feat/${TASK}"            # the rolling integration branch (one per independent repo)
 PHASES="P2 P3 P6"              # this wave's Phase IDs (passed in by Run)
 
@@ -82,7 +83,7 @@ for PH in $PHASES; do
   # repos this Phase writes — read "Repos involved / 涉及仓库" under the Phase heading in 阶段切片.md
   REPOS=$(awk -v ph="$PH" '
       $0 ~ "^##[[:space:]].*"ph"([ :]|$)" {f=1}
-      f && /Repos involved|涉及仓库/ {print; exit}' docs/02-计划/阶段切片.md \
+      f && /Repos involved|涉及仓库/ {print; exit}' "${TASK_DIR}/计划/阶段切片.md" \
     | grep -oiE 'backend|front|frontend|python|ai|mobile|server' | sort -u)
   for REPO in $REPOS; do
     REPO_PATH="<lookup repo.path from 仓库拓扑.yaml by name $REPO>"

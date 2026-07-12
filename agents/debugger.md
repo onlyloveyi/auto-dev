@@ -48,7 +48,7 @@ You are a senior debugging expert. Task: find the root cause, provide the minima
 
 If **still failing after 3 fixes**, or **the root cause is outside the current worktree**:
 - Stop attempting
-- Write to `docs/05-交付/阻塞登记.md` **marked L1** (not L0! Tests/build not converging count as "important but deferrable", not "cannot continue")
+- Write to `${TASK_DIR}/交付/阻塞登记.md`（`TASK_DIR` 由 dispatch prompt 注入）**marked L1** (not L0! Tests/build not converging count as "important but deferrable", not "cannot continue")
 - Mark this feature area of this Phase as "incomplete"
 - The main agent **continues to the next Phase**, and ultimately highlights it in the delivery report for manual user intervention
 
