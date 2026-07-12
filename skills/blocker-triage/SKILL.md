@@ -7,6 +7,8 @@ description: Use when hitting any blocker during the Run phase. Classify it as L
 
 Core strategy for the Run phase: **never let small issues interrupt the pipeline, but clearly log every issue**.
 
+> 登记路径里的 `TASK_DIR`（任务档案夹，`docs/tasks/<YYYYMMDD-中文短名>`）由主 agent 的 dispatch prompt 提供；阻塞/决策一律写进该任务夹的 `交付/` 下。
+
 ## Three-level definitions
 
 ### 🔴 L0 — Fatal blocker (stop and ask the user)
@@ -27,7 +29,7 @@ Examples:
 → The key to judgment is to ask "can we still keep moving forward?". Can continue = L1.
 
 **Handling**:
-1. Write the details into `docs/05-交付/阻塞登记.md` tagged `[L0]`
+1. Write the details into `${TASK_DIR}/交付/阻塞登记.md` tagged `[L0]`
 2. Output a clear "why we must stop" explanation to the main agent
 3. The main agent stops and asks the user
 
@@ -46,7 +48,7 @@ Examples:
 **Handling**:
 1. Add a `// TODO(BLOCKER-L1): <说明>` comment in the code
 2. Use a temporary approach so the code compiles and runs
-3. Append to `docs/05-交付/阻塞登记.md`:
+3. Append to `${TASK_DIR}/交付/阻塞登记.md`:
 
 ```markdown
 ## [L1-001] <一句话标题>
@@ -76,12 +78,12 @@ Examples:
 **这类决策的处理（Run 中依然不打扰用户）**：
 1. 先查 Brief 产物（`不确定项.md` / PRD）——requirements-analyst 应已按选项式问过（其 v0.9.4"UX 决策必答类"），问过就照用户答案做；
 2. 没问过 → **不发明**：取仓库既有样板中最保守的等价物（brownfield 沿现状基线；找不到样板 → 用最朴素的既有组件直排实现该功能）；
-3. 记入 `docs/05-交付/实施决策.md`，条目标题打 **`[UX-PENDING]`** 标——delivery-manager 会把所有 `[UX-PENDING]` 条目提升到交付报告**顶部「UX 决策待确认」一节**，让用户第一屏看到 harness 替他拍过哪些板。
+3. 记入 `${TASK_DIR}/交付/实施决策.md`，条目标题打 **`[UX-PENDING]`** 标——delivery-manager 会把所有 `[UX-PENDING]` 条目提升到交付报告**顶部「UX 决策待确认」一节**，让用户第一屏看到 harness 替他拍过哪些板。
 
 **Handling**:
 1. **Prefer to follow the project's existing conventions** (grep existing code to learn)
 2. If no convention, pick the most common/most stable option
-3. Append to `docs/05-交付/实施决策.md`:
+3. Append to `${TASK_DIR}/交付/实施决策.md`:
 
 ```markdown
 ## [D-001] <一句话标题>
@@ -105,7 +107,7 @@ Examples:
 
 ## File templates
 
-### docs/05-交付/阻塞登记.md (project root, auto-created/appended)
+### ${TASK_DIR}/交付/阻塞登记.md (in the task archive folder, auto-created/appended)
 
 ```markdown
 # 阻塞清单
@@ -119,7 +121,7 @@ Examples:
 [条目...]
 ```
 
-### docs/05-交付/实施决策.md (project root, auto-created/appended)
+### ${TASK_DIR}/交付/实施决策.md (in the task archive folder, auto-created/appended)
 
 ```markdown
 # 默认决策清单

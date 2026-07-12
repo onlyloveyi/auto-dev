@@ -108,7 +108,7 @@ sizes:
     gates: [recon, visual-verify, 完成判定, code-tidy, E2E五类回归, 全量OWASP, 需求验收]
   medium:                  # 中型 = lite Brief + 全量验证（v0.7 实装；v0.8：E2E + 验收不再按 size 跳）
     desc: 中型工程 = lite（单功能 / 单仓 / 低歧义）——规划轻，但验证全（E2E + 验收照跑）
-    brief: minimal-spec    # 主代理直接写 docs/02-计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
+    brief: minimal-spec    # 主代理直接写 ${TASK_DIR}/计划/lite-spec.md：done_criteria + 要碰文件 + 1 风险；单 Phase
     run: [fullstack-implementer, done-check, e2e-engineer, security-auditor(diff-scoped), verifier, delivery-manager]
     gates: [recon, visual-verify(有UI才跑), 完成判定, code-tidy, E2E五类回归, 安全审计(仅diff), 需求验收]
     skip: [全量OWASP, 多Phase切片, 领域词表, 风险登记, Phase-N-context]   # v0.8：E2E五类回归 / 需求验收 移出 skip——功能不管大小都验
@@ -137,7 +137,7 @@ task_types:
     #   topology-probe   → 复用既有 仓库拓扑.yaml（除非传 --reprobe）；只补勘验"要动的那块"
     #   requirements-analyst → extend 模式：吃【新需求 + 既有 PRD + 当前 app 现状】，产出"增量需求规格"
     #                          仅给新需求文字也行（无原型时从需求派生功能点，见 ground_truth）
-    #   architect        → extend 模式：Read 既有 API契约.yaml/数据库设计，锁存量端点/表，只追加新的，不重构
+    #   architect        → extend 模式：Read 既有 API契约.yaml/数据库全貌.md，锁存量端点/表，只追加新的（DB 增量写 ${TASK_DIR}/计划/），不重构
     brief: extend
     # ⭐ 真值来源：新需求 + 当前运行的 app，不是可能已过时/本就画错的老原型。
     #   冲突裁决：新需求 > 当前 app 实际（现状基线）> 老原型；矛盾写不确定项交用户拍板。

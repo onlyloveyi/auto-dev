@@ -15,7 +15,7 @@ Turn visual/design assets into component-level specs that downstream agents can 
 
 ## 输出格式
 
-Produce an intermediate representation (written to `docs/00-需求/界面规格.md`), which requirements-analyst merges into **`docs/03-原型/原型功能清单.yaml`** (the downstream single source — architect / fullstack-implementer / visual-verify / E2E all read this yaml, not 界面规格.md directly):
+Produce an intermediate representation (written to `${TASK_DIR}/需求/界面规格.md`，TASK_DIR = 任务档案夹，由调用方提供), which requirements-analyst merges into **`${TASK_DIR}/需求/原型功能清单.yaml`** (the downstream single source — architect / fullstack-implementer / visual-verify / E2E all read this yaml, not 界面规格.md directly):
 
 ```markdown
 # UI 规格
@@ -65,7 +65,7 @@ Produce an intermediate representation (written to `docs/00-需求/界面规格.
    - Treat text nodes as copy, frame nodes as containers
    - Prefer real component names over auto-generated frame names
 
-3. **Always output an "uncertainties" checklist** → let requirements-analyst aggregate it into docs/00-需求/不确定项.md
+3. **Always output an "uncertainties" checklist** → let requirements-analyst aggregate it into ${TASK_DIR}/需求/不确定项.md
 
 ## 约束
 

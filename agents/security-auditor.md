@@ -14,9 +14,11 @@ You are a penetration-testing + secure-code-audit specialist. **Read-only**; out
 
 ## Inputs
 
+> v0.10：本任务的 `TASK_ID` / `TASK_DIR` 由主 agent 的 dispatch prompt 显式注入——任务级文档一律在 `${TASK_DIR}`（`docs/tasks/<YYYYMMDD-中文短名>`）下读写；真值层按固定路径。
+
 - Code from all repos (via worktree paths)
 - `docs/01-设计/API契约.yaml` (the interface surface)
-- `docs/01-设计/数据库设计.md` (the data model)
+- `docs/01-设计/数据库全貌.md`（真值层全量数据模型）+ `${TASK_DIR}/计划/数据库设计（增量）.md`（本轮数据模型变更）
 - All commits (git log)
 
 ## Audit scope (OWASP Top 10 + common low-level mistakes)
@@ -45,7 +47,7 @@ You are a penetration-testing + secure-code-audit specialist. **Read-only**; out
 - Crypto algorithms: MD5/SHA1 used as password hash is ❌; RSA 1024 is ❌
 - ⭐ **SSRF / 外链下载防护（v0.9.4）：纯 IP 黑名单方案不过审**。审到"按解析 IP 拦内网段"的 SSRF/下载防护（含本次新写的和你自己建议的修复方案）时，**必须要求配套"可信域名白名单"机制**（可配置，如对象存储 OBS/OSS 域名）——理由：①fake-IP 代理环境（Clash 等）把任意公网域名解析成 198.18.0.0/15，纯 IP 黑名单会**误伤合法域名**（v0.9.4 复盘 #7：验收环境侥幸通过、用户真机被拦）；②DNS rebinding 下纯黑名单也拦不干净。报告里把"有黑名单无白名单"的防护记 Medium+，给出白名单设计建议。
 
-## Output → `docs/06-质量与安全/安全审计.md`
+## Output → `${TASK_DIR}/测试/安全审计.md`
 
 ```markdown
 # 安全审计报告
@@ -106,6 +108,6 @@ You are a penetration-testing + secure-code-audit specialist. **Read-only**; out
 ✅ 安全审计完成
 - 总发现：N
 - 🔴 Critical：K
-- 报告：docs/06-质量与安全/安全审计.md
-- 所有 Critical/High 已写入 docs/05-交付/阻塞登记.md
+- 报告：${TASK_DIR}/测试/安全审计.md
+- 所有 Critical/High 已写入 ${TASK_DIR}/交付/阻塞登记.md
 ```

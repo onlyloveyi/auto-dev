@@ -16,7 +16,8 @@ description: Scan the "messy top-level files/directories" in the project root, c
 ## Inputs
 
 - The project root working directory
-- The existing `docs/` 10-phase Chinese skeleton (guaranteed by the init command)
+- The existing `docs/` v2 skeleton — 真值层 + `docs/tasks/` 任务档案 (guaranteed by the init command)
+- 当前活动任务的 `TASK_DIR`（如有）：优先用调用方传入的 `TASK_DIR`；否则取 `.auto-dev/tasks.yaml` 里最近一条状态非 delivered/aborted 的任务的档案夹 `docs/tasks/<dir>/`；都没有 → 任务类材料一律落系统级参考目录 `docs/00-需求/参考/`
 
 ## Workflow
 
@@ -44,18 +45,18 @@ ls -la
 
 | # | Name trait (Chinese/English, case-insensitive) | Destination |
 |---|---|---|
-| 1 | Contains `原型` `prototype` `mockup` `线框` `wireframe` `figma` | `docs/03-原型/` |
+| 1 | Contains `原型` `prototype` `mockup` `线框` `wireframe` `figma` | `docs/03-原型/`（用户长期素材，不变） |
 | 2 | Contains `提示词` `prompt` `设计稿` | `docs/03-原型/` |
-| 3 | Contains `需求` `requirements` `PRD` `初稿` `规格` `spec` | `docs/00-需求/` |
-| 4 | Contains `指导手册` `开发手册` `manual` `guideline` `规范` `约定` | `docs/00-需求/` |
-| 5 | Contains `数据库设计` `schema` `ERD` `ER图` `DDL` | `docs/01-设计/` |
-| 6 | Contains `API` `接口文档` `openapi` `swagger` | `docs/01-设计/` |
-| 7 | Contains `阶段` `计划` `roadmap` `phases` `plan` `milestone` | `docs/02-计划/` |
-| 8 | Contains `风险` `risk` | `docs/02-计划/` |
-| 9 | Contains `测试` `test` `用例` `case` (and does not contain spec.ts/spec.js) | `docs/04-测试/` |
-| 10 | Contains `阻塞` `blocker` `已知问题` `issue` | `docs/05-交付/` |
-| 11 | Contains `决策` `decision` `选型` | `docs/05-交付/` (implementation type) or `docs/01-设计/` (architecture type) |
-| 12 | Contains `审计` `安全` `audit` `security` `渗透` | `docs/06-质量与安全/` |
+| 3 | Contains `需求` `requirements` `PRD` `初稿` `规格` `spec` | 当前活动任务 `${TASK_DIR}/需求/`；无活动任务 → `docs/00-需求/参考/` |
+| 4 | Contains `指导手册` `开发手册` `manual` `guideline` `规范` `约定` | `docs/00-需求/参考/`（系统级文档） |
+| 5 | Contains `数据库设计` `schema` `ERD` `ER图` `DDL` | `docs/00-需求/参考/`（系统级文档） |
+| 6 | Contains `API` `接口文档` `openapi` `swagger` | `docs/00-需求/参考/`（系统级文档） |
+| 7 | Contains `阶段` `计划` `roadmap` `phases` `plan` `milestone` | 当前活动任务 `${TASK_DIR}/计划/`；无活动任务 → `docs/00-需求/参考/` |
+| 8 | Contains `风险` `risk` | 当前活动任务 `${TASK_DIR}/计划/`；无活动任务 → `docs/00-需求/参考/` |
+| 9 | Contains `测试` `test` `用例` `case` (and does not contain spec.ts/spec.js) | 当前活动任务 `${TASK_DIR}/测试/`；无活动任务 → `docs/00-需求/参考/` |
+| 10 | Contains `阻塞` `blocker` `已知问题` `issue` | 当前活动任务 `${TASK_DIR}/交付/`；无活动任务 → `docs/00-需求/参考/` |
+| 11 | Contains `决策` `decision` `选型` | 实施类 → 当前活动任务 `${TASK_DIR}/交付/`；架构类（系统级）→ `docs/00-需求/参考/` |
+| 12 | Contains `审计` `安全` `audit` `security` `渗透` | 当前活动任务 `${TASK_DIR}/测试/`；无活动任务 → `docs/00-需求/参考/` |
 | 13 | Contains `会议` `纪要` `minutes` | `docs/07-沟通管理/会议纪要/` |
 | 14 | Contains `照片` `photo` `screenshot` (not for testing) | `docs/07-沟通管理/现场照片/` |
 | 15 | Contains `验收` `签字` `acceptance` `signoff` | `docs/08-验收与上线/` |
@@ -73,7 +74,8 @@ For files such as .docx/.pdf/.png/.jpg that cannot be judged by name alone:
   - Looks like a page UI? → docs/03-原型/
   - Looks like a signed scan? → docs/08-验收与上线/
   - Looks like an on-site photo (people/office)? → docs/07-沟通管理/现场照片/
-  - Looks like an architecture/flow diagram? → docs/01-设计/
+  - Looks like an architecture/flow diagram? → docs/00-需求/参考/（系统级文档）
+  - Looks like a requirement screenshot? → 当前活动任务 ${TASK_DIR}/需求/；无活动任务 → docs/00-需求/参考/
 - Text .md: Read the first 500 characters to judge
 ```
 
@@ -105,8 +107,8 @@ Present a table to the user:
 | # | 当前 | 推断归宿 | 推断依据 | 建议改名 |
 |---|---|---|---|---|
 | 1 | `原型图/` | `docs/03-原型/原型图/` | 名字含"原型" | （保留原名） |
-| 2 | `单体项目开发指导手册.docx` | `docs/00-需求/单体项目开发指导手册.docx` | 含"开发指导手册" | （保留原名） |
-| 3 | `step2 采购方案生成方案初稿 v1-0430.md` | `docs/00-需求/采购方案生成方案初稿.md` | 含"初稿"+"方案" | 去 step 前缀 + 去版本号 |
+| 2 | `单体项目开发指导手册.docx` | `docs/00-需求/参考/单体项目开发指导手册.docx` | 含"开发指导手册"（系统级） | （保留原名） |
+| 3 | `step2 采购方案生成方案初稿 v1-0430.md` | `docs/00-需求/参考/采购方案生成方案初稿.md` | 含"初稿"+"方案"（无活动任务，落参考） | 去 step 前缀 + 去版本号 |
 | 4 | `step3 产品原型设计提示词 v1-0430.md` | `docs/03-原型/产品原型设计提示词.md` | 含"原型设计提示词" | 去 step 前缀 + 去版本号 |
 | 5 | `mystery.png` | ❓ 无法判断 | （需多模态识别） | — |
 
@@ -129,11 +131,11 @@ After the user replies A or confirms each item:
 
 ```bash
 # 创建必要的子目录（如果归宿父目录不存在）
-mkdir -p docs/03-原型 docs/00-需求 ...
+mkdir -p docs/03-原型 docs/00-需求/参考 ...
 
 # 逐条 mv（带改名）
 mv "原型图" "docs/03-原型/原型图"
-mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方案生成方案初稿.md"
+mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/参考/采购方案生成方案初稿.md"
 # ...
 ```
 
@@ -149,7 +151,7 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 
 ### 已迁移（共 N 项）
 - `原型图/` → `docs/03-原型/原型图/`
-- `单体项目开发指导手册.docx` → `docs/00-需求/单体项目开发指导手册.docx`
+- `单体项目开发指导手册.docx` → `docs/00-需求/参考/单体项目开发指导手册.docx`
 - ...
 
 ### 已改名（共 K 项）
@@ -168,7 +170,7 @@ mv "step2 采购方案生成方案初稿 v1-0430.md" "docs/00-需求/采购方�
 ## Constraints
 
 - **Never move files before the user confirms**: all mvs must wait for the user to reply A/E/K/S
-- **Never delete files**: even ones that look junky; at most mv them to `docs/05-交付/` or leave them in place
+- **Never delete files**: even ones that look junky; at most mv them to `docs/00-需求/参考/` or leave them in place
 - **Preserve original mtime**: use `mv -p` or `cp -p` to keep timestamps unchanged (so the user sees when files were created)
 - **No recursive second-pass archiving**: if a directory moved into `docs/03-原型/` contains PDFs, do **not** classify them again
 - **Whitelist is strict**: business code directories (containing package.json etc.) are never touched

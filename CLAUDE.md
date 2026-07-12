@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.9.4**
+> 当前版本：**0.10.0**
 
 ## 核心理念
 
@@ -16,20 +16,22 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 - **Run**：按**波次并行**（wave）dispatch fullstack-implementer——同波互不重叠的 Phase 各自 worktree 并发、波间按依赖序合并；遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：先过**验收闭环**（主agent 判 e2e≥95% · 0 Critical · 0 未达标，没问题才收尾，不行就循环修/升级）→ delivery-manager 汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
-## 10 个入口命令
+## 12 个入口命令
 
 | 命令 | 用途 |
 |---|---|
-| `/auto-dev:init` | 项目初始化（建中文目录骨架 + 自动归档已有素材 + 配模板/hooks + 探测 repo） |
+| `/auto-dev:init` | 项目初始化（建 v2 目录骨架 + 自动归档已有素材 + 配模板/hooks + 探测 repo + 多仓 docs 独立成仓） |
 | `/auto-dev:auto-dev <需求或文档路径>` | 端到端跑完 Brief→Run→交付 |
 | `/auto-dev:brief <需求或文档路径>` | 只跑 Brief，产出对齐文档；末尾自动生成精简项目级 CLAUDE.md |
 | `/auto-dev:run` | 已 Brief 完，单独执行 Run（加 `--until impl` 实现完即停，配 accept 做 Pattern A 切分）|
 | `/auto-dev:accept` | Run 收尾段独立入口（Opus 会话：tidy+集成回归+安全+验收闭环+交付）；配 `/auto-dev:run --until impl` 实现 glm-run 的"实现 GLM / 收尾 Opus"切分（v0.9）|
-| `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
-| `/auto-dev:cleanup` | 清理临时产物（worktree、日志），保留代码和文档 |
-| `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree），跑流程前确认环境没坏（v0.6）|
+| `/auto-dev:status` | 看任务全景（注册表：谁在跑/排队/等确认/已交付 + 锁心跳 + worktree、commits）（v0.10 改版）|
+| `/auto-dev:cleanup` | 清理运行态（run.lock/queue/任务机房临时物、worktree）；docs/tasks/ 档案永不清 |
+| `/auto-dev:doctor` | harness 自检（hooks/MCP/skills/model-tiers↔agents/worktree/布局 v2/锁队列生命周期/老路径残留），跑流程前确认环境没坏（v0.6，v0.10 扩）|
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 | `/auto-dev:retro` | 真实项目跑完做复盘：收集 docs/ 产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8，只读不改 harness）|
+| `/auto-dev:docs-consolidate` | 把 delivered 任务的增量需求规格整编进 `docs/00-需求/产品需求现状.md`（半自动真值层维护，v0.10）|
+| `/auto-dev:migrate-docs` | 老布局（≤v0.9 固定路径）docs/ 一次性迁移到 v2 真值层+任务档案（v0.10）|
 
 ## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"；v0.9.4 UX 拍板权前置）
 
@@ -86,67 +88,55 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | **code-tidy** | verify 段（E2E 前）| 精简 pass：复用/简化/抽象的安全清理，不查 bug（v0.6）|
 | **multi-repo-worktree** | 用户手工调用 | 多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
 
-## 项目目录约定（10 阶段中文 + 英文机房）
+## 项目目录约定 v2（真值层 + 任务档案 + 英文机房）（v0.10）
 
 ```
 <项目根>/
-├── backend/                       # 业务代码（不动）
-├── front/                         # 业务代码（不动）
-├── docs/                          # 中文 — 项目交付物（给人看）
-│   ├── 00-需求/                  ← requirements-analyst + 用户
-│   │   ├── 原始需求.md
-│   │   ├── 产品需求文档.md
-│   │   ├── 不确定项.md
-│   │   └── 领域词表.md
-│   ├── 01-设计/                  ← architect
-│   │   ├── 数据库设计.md
-│   │   ├── API契约.yaml          # 跨仓 single source of truth
-│   │   └── 技术决策.md
-│   ├── 02-计划/                  ← architect + topology-probe
-│   │   ├── 阶段切片.md
-│   │   ├── 风险登记.md
-│   │   └── 仓库拓扑.yaml
-│   ├── 03-原型/                  ← 用户提供（init 自动归档）
-│   ├── 04-测试/
-│   │   ├── E2E用例/              ← E2E 工程师
-│   │   ├── E2E报告/              ← Playwright 输出
-│   │   └── 视觉对比/             ← visual-verify skill
-│   ├── 05-交付/                  ← fullstack-implementer + delivery-manager
-│   │   ├── 阻塞登记.md
-│   │   ├── 实施决策.md
-│   │   ├── 进度日志.md           # progress-tracker hook 写
-│   │   └── 交付报告.md
-│   ├── 06-质量与安全/             ← security-auditor
-│   │   └── 安全审计.md
-│   ├── 07-沟通管理/               ← 用户为主
-│   │   ├── 会议纪要/
-│   │   ├── 临时材料/
-│   │   └── 现场照片/
-│   ├── 08-验收与上线/             ← 用户为主（业务签字）
-│   └── 09-项目收尾/               ← 用户为主（维护合同）
-├── .auto-dev/                     # 英文 — harness 机房（给程序看，可整删）
-│   ├── state/                    # auth.json、routing.local.yaml 等运行态
-│   ├── logs/                     # 各 agent 输出日志
-│   ├── e2e/                      # Playwright runtime（package.json + node_modules）
-│   └── artifacts/
-│       ├── e2e/                  # 过程截图、trace
-│       └── unit/                 # 单测报告
-└── .claude/                       # Claude Code 项目级配置（hooks/permissions）
+├── backend/ front/ …            # 业务代码（不动）
+├── docs/                        # 中文 — 分两层
+│   ├── README.md                # 导航 + <!-- auto-dev-layout: v2 --> 标记
+│   ├── 00-需求/                 # ← 真值层（永远代表系统现状，累积演进）
+│   │   ├── 产品需求现状.md      #    /auto-dev:docs-consolidate 按需整编
+│   │   ├── 领域词表.md          #    每轮 delivery 机械追加
+│   │   └── 参考/                #    （可选）收编的系统级文档
+│   ├── 01-设计/
+│   │   ├── API契约.yaml         #    锁存量+追加（机制不变）
+│   │   ├── 数据库全貌.md        #    每轮 delivery 机械合并任务 DB 增量
+│   │   └── 技术决策.md          #    追加式，条目带 [TASK_ID]
+│   ├── 02-计划/仓库拓扑.yaml    #    topology-probe 维护
+│   ├── 03-原型/ 07-沟通管理/ 08-验收与上线/ 09-项目收尾/   # 用户目录
+│   └── tasks/                   # ← 任务档案层（一轮 = 一夹）
+│       ├── README.md            #    任务索引（夹名|id|状态|日期|一句话|报告）
+│       └── <YYYYMMDD-中文短名>/  #    = TASK_DIR
+│           ├── 任务卡.md
+│           ├── 需求/  增量需求规格.md · 不确定项.md · 原型功能清单.yaml · 需求截图/ · 现状基线/ · 领域词表增量.md
+│           ├── 计划/  阶段切片.md · Phase-N-context/prompt.md · 风险登记.md · 数据库设计（增量）.md
+│           ├── 测试/  视觉对比/ · E2E用例/ · E2E报告/ · 安全审计.md
+│           └── 交付/  阻塞登记.md · 实施决策.md · 进度日志.md · 交付报告.md · 验收报告.md
+├── .auto-dev/                   # 英文机房
+│   ├── tasks.yaml               # 任务注册表（取代 current-task）
+│   ├── run.lock/                # Run 互斥锁（取代 RUNNING）：owner + taskdir + heartbeat
+│   ├── queue/                   # Run 排队票
+│   ├── tasks/<TASK_ID>/         # 每任务切点标志（IMPL-DONE 等）；logs/artifacts 仍全局可整删
+│   └── state/credentials.yaml   # 验收凭据（唯一合法存放处，禁止进 docs）
+└── .claude/                     # Claude Code 项目级配置（hooks/permissions）
 ```
 
-**中英分工原则**（0.5.1 起）：
-- `docs/` 中文：项目交付物，给 PM/业务/客户看
-- `.auto-dev/` 英文：机房内部，给脚本/AI/CI 用，避免中英混用导致的 locale/路径处理坑
+**任务双名**：档案夹 `YYYYMMDD-<中文短名>`（给人）；`TASK_ID=YYYYMMDD-<english-slug>`（分支/机房）。主 agent Brief 起手铸名建档，dispatch prompt 一律显式带 `TASK_ID` + `TASK_DIR`。
+
+**并发**：Brief 可并发（任务夹天然隔离）；Run 互斥——锁被占则写队列票轮询等待，锁释放且为队头时**自动接棒开跑**；owner 心跳超 30 min 判僵死，提示用户 `--force` 接管。
+
+**docs 独立仓**（多仓项目）：项目根非 git 仓时 `git -C docs init`；Brief 建档完、delivery 回写完、consolidate 完各提交一次。
 
 ## blocker-triage（Run 阶段不打扰用户的关键）
 
 | 等级 | 例子 | 处理 |
 |---|---|---|
 | **L0 致命** | 环境炸了、依赖装不上、编译器找不到 | 必须停下来问用户 |
-| **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `docs/05-交付/阻塞登记.md` |
-| **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `docs/05-交付/实施决策.md` |
+| **L1 重要** | API key 缺失、字段类型决策、第三方库选型 | **不停** → 用 mock/默认假设继续 → 写 `${TASK_DIR}/交付/阻塞登记.md` |
+| **L2 一般** | UI 库选型、命名风格 | **不停** → 选默认（沿用项目约定）→ 写 `${TASK_DIR}/交付/实施决策.md` |
 
-> **L0 中途停下的副作用**：L0 中断 Run → delivery-manager不跑 → `.auto-dev/RUNNING` 标志残留 → `/auto-dev:status` 误报"进行中"、auto-commit 仍把后续日常编辑当本任务提交。处理完 L0 后跑一次 `/auto-dev:cleanup` 清掉标志。（刻意不加 Stop-hook 自动清——避免误清正在进行中的 Run。）
+> **L0 中断与锁**：L0 中断 Run → `.auto-dev/run.lock` 心跳停更 → 排队任务 30 min 后报"疑似僵死"提示接管；`/auto-dev:status` 从注册表如实显示 aborted/停滞。处理完 L0 后 `--force` 接管或 `/auto-dev:cleanup` 清锁。
 
 > **验收闭环例外（v0.9）**：收尾验收（§2.45）不同于过程内 L1 的「记录后继续」——它由主agent 闭环判定：未达标就**自主循环修（不打扰用户）**，修不动（3 轮）才**升级交用户**，**绝不静默把未达标当「完成」交付**。这是 Run 唯一「过不了就不收尾」的硬门。
 
@@ -195,7 +185,7 @@ harness 不只做复杂项目的从零搭建；**给已建好/已运行的项目
 裁决顺序：  新需求 / 验收标准   >   当前 app 的实际行为（现状基线）   >   老原型
 ```
 
-- 实现前把要动的页面截当前 app → `docs/03-原型/现状基线/`，visual-verify/verifier 拿它当回归参照（别改坏没要求改的地方）。
+- 实现前把要动的页面截当前 app → `${TASK_DIR}/需求/现状基线/`，visual-verify/verifier 拿它当回归参照（别改坏没要求改的地方）。
 - 老原型 vs 现状冲突、且新需求没要求改这块 → 写 `不确定项.md`（[必答]）交用户，绝不默认信原型。
 - **无原型**：requirements-analyst 产 `原型功能清单.yaml` 用 `prototypes: []` + 从需求派生功能点；visual-verify 跳过"原型 100%"硬门，改用现状基线 + 需求驱动。
 - **verifier 黑盒验收对的是需求与真实 app**——所以"原型本身错了"在这一步会暴露，而不是带到交付。
@@ -218,7 +208,7 @@ harness 不只做复杂项目的从零搭建；**给已建好/已运行的项目
 /auto-dev:brief <需求或文档路径>
   · 模型档选 balanced（GLM 只用于 Run，不参与规划）
   · 看摘要 → confirm
-  · 产出落到 docs/（00-需求 / 01-设计 / 02-计划 / 03-原型功能清单.yaml）
+  · 产出落到 docs/ 真值层（API契约 / 仓库拓扑 / 领域词表 / 技术决策…）+ ${TASK_DIR}/（需求·计划，含原型功能清单.yaml）
 
 # ── 第2步：起 GLM 会话（新终端，项目目录下）──
 export ZHIPU_API_KEY=<你的智谱 coding-plan key>
@@ -286,12 +276,13 @@ ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主
 | **UX 拍板权前置（v0.9.4）** ⭐ | 交付后用户三轮 UI 返工：折叠默认收起/紫竖条/自创"先预览后应用"草稿块全是 run 自主拍的**产品意图型 UX 板**；且下游 gate（visual-verify/verifier）拿实现者自己的决策当验收基准——**流水线自洽闭环，验得越认真越通不过用户**；"避免干扰老用户"的猜测与用户"推广 AI"真实意图恰好相反 | requirements-analyst 加**「UX 决策必答类」**（新功能曝光层级/模糊交互语句解读/新增强调色，做成选项式 Brief 问用户）；blocker-triage 把这几类**排除出 L2**——Run 中仍不打扰：查 Brief 答案→没问过则**不发明、取既有样板最保守等价物** + 记 `[UX-PENDING]`；delivery-manager **交付报告置顶「UX 决策待确认」**；architect 切片中禁发明新交互（无样板→回写不确定项） |
 | **UX 可枚举核验 + 数据源归属（v0.9.4）** | 验收 12/12 功能真行为全过，UI 核验却止于"元素在+能点"：JDictSelectTag 跨库下拉恒空、必填零选项死胡同、字数统计压按钮全漏 | visual-verify 加**同页组件一致性对照**（同表单同类控件必须同源同款、每个下拉真点开看有没有选项）+ **Threshold 4「D 类 UX 启发式清单」**（空态引导/必填死胡同/入口≤1 击可见/配色纪律/贴边遮挡/操作反馈——可枚举非审美，有无原型都跑）；verifier 同清单逐项出 AC（D 类）；recon **维度 10** 探字典/下拉组件数据源归属（恒查主库的封装组件在 @DS 子库模块禁用）；PRD 验收标准强制含空态/死胡同/反馈三类边界项 |
 | **邻接冒烟 + 环境兼容（v0.9.4）** | 被改造页面上带病的旧按钮（"输入即新建分类" @DS 穿透）没人点过就随交付上线；SSRF 纯 IP 黑名单在用户 fake-IP 真机误拦 OBS 合法域名（验收环境侥幸通过） | e2e Type2 加**邻接冒烟**——被改页面所有可点交互（**含未改动旧按钮**）各真实点击一次、断言无 5xx；security-auditor 红线**纯 IP 黑名单方案不过审**（须配可信域名白名单）；doctor check 17 **fake-IP 段检测**（公网域名解析落 198.18.0.0/15 即警告）；retro 加产物 mtime 过滤（防"零产物"误报）+ 同根 L2 提示 |
+| **docs 真值分层 + 任务档案制（v0.10）** ⭐ | 真实项目 4 轮后审计：固定文件名互相覆盖、4 种临场归档命名并存、全量真值缺失、多仓 docs 无版本控制、双窗口并发相撞 | docs = 真值层（累积）+ docs/tasks/<任务>（隔离档案）；Run 锁+排队自动接棒；docs 独立仓；migrate-docs 迁移老项目 |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 
 | Hook | 触发 | 作用 |
 |---|---|---|
-| `progress-tracker.sh` | SessionStart/Stop | 写 `docs/05-交付/进度日志.md` |
+| `progress-tracker.sh` | SessionStart/Stop | 写 `${TASK_DIR}/交付/进度日志.md`（任务夹从 `run.lock/taskdir` 取；无锁不动作） |
 | `auto-commit.sh` | PostToolUse (Edit/Write) | 每个子阶段完成自动 conventional commit |
 | `security-pretool.sh` | PreToolUse (Bash\|Write\|Edit) | 拦截 `rm -rf /`、`curl\|sh` 等高危命令 + 硬编码 secret（sk-/ghp_/AKIA/…） |
 | `format-postedit.sh` | PostToolUse (Edit\|Write) | 按文件类型自动 prettier/gofmt/black |

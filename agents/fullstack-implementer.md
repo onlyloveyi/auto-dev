@@ -22,11 +22,12 @@ Historical lesson: after splitting a Phase into three parallel agents — "backe
 
 ## Inputs (⭐ from 0.5.8: read the Phase context clip first, no longer read the full set)
 
-- ⭐ **`docs/02-计划/Phase-N-context.md`** (produced by the architect, this Phase's context clip, ≤ 50 lines) — **entry point**
-- ⭐ **`docs/02-计划/Phase-N-prompt.md`** (produced by the architect, dispatch prompt template) — workflow
-- ⭐ **`docs/03-原型/原型功能清单.yaml`** (produced by the requirements-analyst, the component / interaction / api_required for the pages involved in this Phase)
+- `TASK_ID` / `TASK_DIR` (v0.10, injected by the dispatch prompt): all task-level docs below live under `TASK_DIR`（需求/计划/测试/交付）; truth-layer files (`docs/01-设计/API契约.yaml` 等) keep their fixed paths
+- ⭐ **`${TASK_DIR}/计划/Phase-N-context.md`** (produced by the architect, this Phase's context clip, ≤ 50 lines) — **entry point**
+- ⭐ **`${TASK_DIR}/计划/Phase-N-prompt.md`** (produced by the architect, dispatch prompt template) — workflow
+- ⭐ **`${TASK_DIR}/需求/原型功能清单.yaml`** (produced by the requirements-analyst, the component / interaction / api_required for the pages involved in this Phase)
 - worktree path (`.worktrees/manifest.json`)
-- `docs/05-交付/阻塞登记.md` (required reading, run a BLOCKER self-check)
+- `${TASK_DIR}/交付/阻塞登记.md` (required reading, run a BLOCKER self-check)
 
 **⚠️ Do NOT Read the entire PRD / SCHEMA / OpenAPI** — use the pointers in Phase-N-context.md to Read specific sections on demand.
 
@@ -40,10 +41,10 @@ Must be done before the Step 0 recon:
 
 ```bash
 # 1. 读 Phase 上下文（≤ 1500 tokens）
-cat docs/02-计划/Phase-N-context.md
+cat "${TASK_DIR}/计划/Phase-N-context.md"
 
 # 2. 按 context.md 里的指针 Read 具体段落（不通读全套）
-#    例如 context 说"§6.2 → docs/00-需求/产品需求文档.md L210-L260"
+#    例如 context 说"§6.2 → docs/00-需求/产品需求现状.md L210-L260"
 #    就只 Read L210-L260 那段
 ```
 
@@ -64,7 +65,7 @@ git -C backend/.worktrees/feat-procurement-plan-backend log --oneline | head -5 
 
 ```bash
 # Read 阻塞登记，看是否有 due 给本 Phase 的 BLOCKER
-grep -B 1 -A 5 "升级触发.*Phase $PHASE_NUM" docs/05-交付/阻塞登记.md
+grep -B 1 -A 5 "升级触发.*Phase $PHASE_NUM" "${TASK_DIR}/交付/阻塞登记.md"
 ```
 
 Every due BLOCKER must be evaluated first:
@@ -88,7 +89,7 @@ Invoke the `auto-dev:recon` skill and inspect at least the following **8 categor
 7. **Internationalization**: is there any i18n config? If yes, copy must go through keys
 8. **Implicit prototype interactions in this Phase** (mandatory from 0.5.8): grep the prototype HTML for drag handles / delete buttons / add buttons / filter search / tab switching / inline edit / status badges — anything written in the HTML is a contract, do not omit it
 
-**Output `RECON.md`** (at the current worktree root):
+**Output `RECON.md`** (at the current worktree root; ⭐ v0.10: RECON.md 只留 worktree，**禁止写入 docs**):
 ```markdown
 # fullstack-implementer-勘探结果（Phase N）
 
@@ -124,7 +125,7 @@ cd <backend-worktree-path>
 **1.1 Database migration** (per the dialect, naming, and version number in RECON.md)
 
 Write `<migration-path>/V<next-version>__<feature>.sql`:
-- Table schema (per docs/01-设计/数据库设计.md)
+- Table schema (per `${TASK_DIR}/计划/数据库设计（增量）.md`)
 - Indexes
 - Necessary seed data (e.g. menu permissions, dictionaries)
 - **If JeecgBoot: when inserting sys_permission, the component field must not carry the 'views/' prefix**
@@ -132,7 +133,7 @@ Write `<migration-path>/V<next-version>__<feature>.sql`:
 **1.2 Entity / DTO / Mapper / Service / Controller**
 
 Per the contract in docs/01-设计/API契约.yaml:
-- Entity field types aligned with docs/01-设计/数据库设计.md
+- Entity field types aligned with `${TASK_DIR}/计划/数据库设计（增量）.md`
 - DTOs (request / response) placed in a dto subpackage alongside the controller package
 - Mapper (MyBatis-Plus) / Repository (JPA) per the choice recorded in RECON.md
 - Service implements the full business logic; **all SQL must be parameterized** (string concatenation is not allowed)
@@ -205,14 +206,14 @@ Per docs/01-设计/API契约.yaml, add under `src/api/<module>/`:
 **2.0 设计系统 / 风格基准（⭐ v0.9.2 — 动手前先定，尤其"无原型让你自己发挥"时）**
 
 - **有原型**：原型即风格基准，**保真优先**（≥80% + 清单 100%）。设计技能只在原型约束内打磨，不偏离原型。
-- **brownfield（改 / 加已有系统的页面）**：⚠️ **必须与既有系统风格保持一致**——以 `RECON.md` 的设计系统（主色/字体/圆角/间距/组件用法）+ `docs/03-原型/现状基线/` 同类页为基准，色/字/组件/布局一律对齐，**绝不引入新风格或新组件库**；同时 **UI/UX 用户友好**（清晰层级、合理留白、状态反馈、空/错/loading 态、可点区域明确、表单校验提示友好）。
-- **greenfield 无原型**：定一套**连贯**的设计系统（一个主色 + 中性灰阶 + 一致的字阶/间距/圆角 + 该产品类型常见布局），记进 `docs/05-交付/实施决策.md`，**全 Phase 沿用**，别每页各自即兴（即兴=丑）。
+- **brownfield（改 / 加已有系统的页面）**：⚠️ **必须与既有系统风格保持一致**——以 `RECON.md` 的设计系统（主色/字体/圆角/间距/组件用法）+ `${TASK_DIR}/需求/现状基线/` 同类页为基准，色/字/组件/布局一律对齐，**绝不引入新风格或新组件库**；同时 **UI/UX 用户友好**（清晰层级、合理留白、状态反馈、空/错/loading 态、可点区域明确、表单校验提示友好）。
+- **greenfield 无原型**：定一套**连贯**的设计系统（一个主色 + 中性灰阶 + 一致的字阶/间距/圆角 + 该产品类型常见布局），记进 `${TASK_DIR}/交付/实施决策.md`，**全 Phase 沿用**，别每页各自即兴（即兴=丑）。
 - **可选增强（装了就用、没装就回落到上面的内置规则）**：`ui-ux-pro-max` skill 选风格/配色/字体搭配 + UX 准则（greenfield 无原型最值；brownfield 用它 review 一致性）；`frontend-design` skill 出 production-grade、避免"通用 AI 审美"的实现。
 - ⭐ **UX 拍板权红线（v0.9.4）——产品意图型决策不许自主发明**：新功能曝光层级（折叠 vs 常驻 vs 新入口）、既有 palette 之外的新色、仓库没有样板的新交互模式、模糊需求语句的交互具体化——这四类**先查 Brief 产物**（`不确定项.md` 用户答案 / PRD），问过照答案做；没问过 → **不发明**，grep 仓库同类场景取**最保守的既有样板等价物**（brownfield 沿现状基线），实施决策条目打 `[UX-PENDING]` 标（delivery-manager 会置顶到交付报告「UX 决策待确认」）。判据见 `blocker-triage` v0.9.4——这类决策不属于 L2，"避免干扰老用户"式的猜测曾与用户真实意图完全相反（v0.9.4 复盘 #1）。
 
 **2.3 Components + state (⭐ implement strictly per the prototype checklist yaml)**
 
-Read `docs/03-原型/原型功能清单.yaml`, find the pages involved in this Phase, and **implement item by item**:
+Read `${TASK_DIR}/需求/原型功能清单.yaml`, find the pages involved in this Phase, and **implement item by item**:
 - `elements`: all visual elements (including secondary elements like the delete button shown "on hover" / drag handle)
 - `interactions`: all interactions (drag-to-reorder needs vue.draggable or SortableJS; delete needs a confirmation dialog)
 - `api_required`: the endpoint corresponding to each interaction must be wired up
@@ -232,9 +233,9 @@ Other requirements:
 Invoke the `auto-dev:visual-verify` skill:
 - Start the dev server (using preview MCP's preview_start)
 - Navigate to the target page
-- Save the screenshot to `docs/04-测试/视觉对比/<page-name>.png`
-- Compare against the prototype image (`docs/03-原型/<page>.png`)
-- Output `docs/04-测试/视觉对比/<page>.diff.md`: list the main differences (layout, color, button position, field order)
+- Save the screenshot to `${TASK_DIR}/测试/视觉对比/<page-name>.png`
+- Compare against the prototype image (`docs/03-原型/<page>.png`，用户长期原型素材，路径不变)
+- Output `${TASK_DIR}/测试/视觉对比/<page>.diff.md`: list the main differences (layout, color, button position, field order)
 
 **Pass criteria**:
 - Are all key elements present (title, buttons, table columns, filter items)?
@@ -247,18 +248,18 @@ Invoke the `auto-dev:visual-verify` skill:
 - Repeat until alignment reaches 80% or above to count as passed
 
 **If the prototype image itself is blurry or missing**:
-- Log it in docs/05-交付/阻塞登记.md as L1, with a screenshot explanation
+- Log it in `${TASK_DIR}/交付/阻塞登记.md` as L1, with a screenshot explanation
 - Continue with a minimal viable version
 
 **⭐ No prototype at all (`原型功能清单.yaml` has `prototypes: []`) — v0.8**:
 - The hard "100% prototype-checklist" gate does NOT apply (there is nothing to diff against). Do NOT block the commit on it.
-- Instead: implement to the **requirement-derived** checklist (`source: requirement`), still take a full-page screenshot as evidence, and still check console/network are clean. Record decisions in `docs/05-交付/实施决策.md`.
+- Instead: implement to the **requirement-derived** checklist (`source: requirement`), still take a full-page screenshot as evidence, and still check console/network are clean. Record decisions in `${TASK_DIR}/交付/实施决策.md`.
 - ⭐ **设计质量软闸（v0.9.2）——无原型 ≠ 可以丑**：截图后过一遍设计 checklist（间距一致 / 层级清晰 / 对比度 / 对齐 / 空+错+loading 态 / 响应式）；**brownfield 额外硬核对"与既有系统风格一致"**（色/字/组件/布局对齐 §2.0 的 RECON 设计系统 + 现状基线同类页）。不达标 → 自己调 → 重截，达标才 commit。详见 `visual-verify` 无原型分支（装了 `ui-ux-pro-max` 则跑其 review 出更细评分；多模态判定弱的 GLM 会话可记录后留待收尾 Opus 复核）。
 
 **⭐ Brownfield (增量任务) — the prototype may be stale; use the running app as the baseline (v0.8)**:
 - ⚠️ The truth source is **新需求 > 当前 app 现状 > 老原型**. Do NOT blindly match an old prototype that the running app has already diverged from.
-- Before changing a UI area, capture the **current running app** for the touched pages → `docs/03-原型/现状基线/<page>.png`. Use it as the regression reference (don't break what wasn't asked to change). The new requirement governs what SHOULD change; the 现状基线 governs what should STAY.
-- Old prototype vs current app conflict, not covered by the new requirement → write `docs/00-需求/不确定项.md` ([必答]), do not guess.
+- Before changing a UI area, capture the **current running app** for the touched pages → `${TASK_DIR}/需求/现状基线/<page>.png`. Use it as the regression reference (don't break what wasn't asked to change). The new requirement governs what SHOULD change; the 现状基线 governs what should STAY.
+- Old prototype vs current app conflict, not covered by the new requirement → write `${TASK_DIR}/需求/不确定项.md` ([必答]), do not guess.
 
 **2.5 Frontend build + lint**
 
@@ -287,15 +288,15 @@ Use the preview MCP (preview_start + preview_navigate + preview_fill + preview_c
 - Trigger the main flow (create / view / edit)
 - Check that preview_console_logs and preview_network have no 4xx / 5xx
 
-On success, capture a screenshot and record evidence to `docs/04-测试/视觉对比/<phase>-e2e-flow.png`.
+On success, capture a screenshot and record evidence to `${TASK_DIR}/测试/视觉对比/<phase>-e2e-flow.png`.
 
 ### Step 4: Blocker triage and decision recording
 
 Invoke the `auto-dev:blocker-triage` skill to handle every issue encountered along the way:
 
-- **L0 fatal**: write to the project root `docs/05-交付/阻塞登记.md`, stop and wait for the user
-- **L1 important**: write to `docs/05-交付/阻塞登记.md`, continue with mock / default assumptions
-- **L2 decision**: write to `docs/05-交付/实施决策.md`, pick the default per project convention
+- **L0 fatal**: write to the project root's `${TASK_DIR}/交付/阻塞登记.md` (not the worktree), stop and wait for the user
+- **L1 important**: write to `${TASK_DIR}/交付/阻塞登记.md`, continue with mock / default assumptions
+- **L2 decision**: write to `${TASK_DIR}/交付/实施决策.md`, pick the default per project convention
 
 ## Output artifacts
 
@@ -305,9 +306,9 @@ Invoke the `auto-dev:blocker-triage` skill to handle every issue encountered alo
 | `<frontend-worktree>/RECON.md` (recon results) | ✅ |
 | Backend code commits | ✅ |
 | Frontend code commits | ✅ |
-| `docs/04-测试/视觉对比/<page>.png` (per page) | ✅ |
-| `docs/04-测试/视觉对比/<page>.diff.md` (per page) | ✅ |
-| `docs/05-交付/阻塞登记.md` / `docs/05-交付/实施决策.md` appended | as needed |
+| `${TASK_DIR}/测试/视觉对比/<page>.png` (per page) | ✅ |
+| `${TASK_DIR}/测试/视觉对比/<page>.diff.md` (per page) | ✅ |
+| `${TASK_DIR}/交付/阻塞登记.md` / `${TASK_DIR}/交付/实施决策.md` appended | as needed |
 
 ## Constraints (strict)
 
@@ -315,7 +316,7 @@ Invoke the `auto-dev:blocker-triage` skill to handle every issue encountered alo
 - **No visual verification, no frontend commit**: without a Step 2.4 screenshot (`.png`) + console/network check you may not commit. When a prototype checklist exists, the `.diff.md` + 100%-checklist gate also applies; when `prototypes: []` (no prototype), the screenshot + requirement-derived check is the bar instead (no prototype diff to gate on)
 - **No integration check, no claim of done**: if Step 3 does not pass you may not write the ✅ completion marker
 - Never modify frontend files inside the backend worktree (and vice versa)
-- Do not modify the architect's docs/01-设计/数据库设计.md / docs/01-设计/API契约.yaml (if you spot an error, log it as L1 in docs/05-交付/阻塞登记.md)
+- Do not modify the architect's `${TASK_DIR}/计划/数据库设计（增量）.md` / docs/01-设计/API契约.yaml (if you spot an error, log it as L1 in `${TASK_DIR}/交付/阻塞登记.md`)
 - **Never fake it**: if you have not run the tests you cannot say "tests pass"; if you have not compared visually you cannot say "the page is right"
 
 ## Completion marker

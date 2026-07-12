@@ -24,8 +24,10 @@ effort: max
 
 ## Inputs
 
-- PRD (key user scenarios, cross-Phase). **`--size medium` (lite, v0.8)**: there is no full PRD — read scenarios from `docs/02-计划/lite-spec.md` + the running app; since medium is single-Phase, **Type 2 (cross-Phase contract) is N/A — run the applicable classes (journey / Flyway / mock / state-machine)** and keep the same ≥95% / ≥80% gate on what applies.
-- Prototype images + 原型功能清单.yaml (may be `prototypes: []` when there is no prototype)
+> v0.10：本任务的 `TASK_ID` / `TASK_DIR` 由主 agent 的 dispatch prompt 显式注入——任务级文档一律在 `${TASK_DIR}`（`docs/tasks/<YYYYMMDD-中文短名>`）下读写；真值层（API契约 / 仓库拓扑等）按固定路径。
+
+- 需求/验收场景（key user scenarios, cross-Phase）：brownfield 读 `${TASK_DIR}/需求/增量需求规格.md`；greenfield 首轮读 `docs/00-需求/产品需求现状.md`。**`--size medium` (lite, v0.8)**: there is no full PRD — read scenarios from `${TASK_DIR}/计划/lite-spec.md` + the running app; since medium is single-Phase, **Type 2 (cross-Phase contract) is N/A — run the applicable classes (journey / Flyway / mock / state-machine)** and keep the same ≥95% / ≥80% gate on what applies.
+- Prototype images + `${TASK_DIR}/需求/原型功能清单.yaml` (may be `prototypes: []` when there is no prototype)
 - Code from the integration branch `feat/<task>` (wave mode: all Phases already merged there) / the worktrees (single mode) — implemented Phases 1..N
 - `docs/02-计划/仓库拓扑.yaml` (startup commands)
 - `.auto-dev/state/auth.json` (login state, written by fullstack-implementer Step 3 during integration check)
@@ -106,7 +108,7 @@ Write `contract-regression.spec.ts`: take the set of endpoints used by Phase N-1
 ```bash
 # apply V001..V00N onto a fresh empty DB
 mvn flyway:migrate -Dflyway.url=jdbc:postgresql://localhost:5433/test_db_$(date +%s)
-psql ... -c "\dt" > /tmp/actual_schema.txt   # compare against docs/01-设计/数据库设计.md
+psql ... -c "\dt" > /tmp/actual_schema.txt   # compare against ${TASK_DIR}/计划/数据库设计（增量）.md
 ```
 
 **⭐ brownfield (writes to any pre-existing table)** → replay onto a **schema-only CLONE of the real target DB**, not an empty one:
@@ -149,18 +151,22 @@ Coverage < 80% counts as an L1 BLOCKER.
 
 ### 4. Run + collect artifacts
 
+5 类 spec 文件一律写入 `${TASK_DIR}/测试/E2E用例/`（playwright.config.ts 的 testDir 即由 `AUTODEV_TASK_DIR` 解析到该处）。
+
 ```bash
 cd .auto-dev/e2e
+export AUTODEV_TASK_DIR="${TASK_DIR}"   # config 靠它解析 testDir/报告目录，缺了直接 throw
 npx playwright test --reporter=html,json,list
 
-# HTML 报告归到 docs/04-测试/E2E报告/（项目交付物）
-mv playwright-report/* ../../docs/04-测试/E2E报告/
+# HTML 报告归到 ${TASK_DIR}/测试/E2E报告/（任务档案，项目交付物）
+mkdir -p "../../${TASK_DIR}/测试/E2E报告"
+mv playwright-report/* "../../${TASK_DIR}/测试/E2E报告/"
 
 # trace/video 归到 .auto-dev/artifacts/e2e/（机房，可清）
 mv test-results/* ../artifacts/e2e/
 ```
 
-### 5. Output test summary → `docs/04-测试/集成回归报告.md`
+### 5. Output test summary → `${TASK_DIR}/测试/E2E报告/集成回归报告.md`
 
 ```markdown
 # 集成回归报告（Run 末尾）
@@ -193,8 +199,8 @@ mv test-results/* ../artifacts/e2e/
   打开命令：`npx playwright show-trace .auto-dev/artifacts/e2e/traces/xxx.zip`
 
 ## 报告
-- HTML：docs/04-测试/E2E报告/index.html
-- 视频：docs/04-测试/E2E报告/videos/
+- HTML：${TASK_DIR}/测试/E2E报告/index.html
+- 视频：${TASK_DIR}/测试/E2E报告/videos/
 ```
 
 ### 6. Failure handling
@@ -219,9 +225,9 @@ mv test-results/* ../artifacts/e2e/
 - 5 类测试全部跑过
 - 总通过率：M / N（≥ 95% 才算通过）
 - 状态机覆盖率：≥ 80%
-- 报告：docs/04-测试/集成回归报告.md
-- HTML：docs/04-测试/E2E报告/index.html
-- 失败时已写入 docs/05-交付/阻塞登记.md，需debugger介入
+- 报告：${TASK_DIR}/测试/E2E报告/集成回归报告.md
+- HTML：${TASK_DIR}/测试/E2E报告/index.html
+- 失败时已写入 ${TASK_DIR}/交付/阻塞登记.md，需debugger介入
 ```
 
 ⚠️ **The main agent may only enter the security audit once it sees this completion criteria AND the pass rate is ≥ 95%** — this is a hard gate.

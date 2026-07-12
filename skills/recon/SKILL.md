@@ -17,6 +17,7 @@ description: Before touching the keyboard to write code, scan the worktree to fi
 
 - worktree path (either frontend or backend)
 - Current Phase description (to know which modules will be written this time)
+- `TASK_DIR`（任务档案夹，由 fullstack-implementer 的 dispatch prompt 提供，任务级文档如 原型功能清单.yaml 从它下面读）
 
 ## 8 (+1 brownfield) recon dimensions (cannot be skipped)
 
@@ -192,16 +193,16 @@ E2E: Playwright (existing .auto-dev/e2e/playwright.config.ts)
 
 ⚠️ **Historical lesson**: The prototype HTML specified "drag handle + delete button" but the implementation agent missed it → the final product lost the feature.
 
-Read `docs/03-原型/原型功能清单.yaml` (produced by the requirements-analyst), find the prototype HTML corresponding to the page involved in this Phase, then grep again to verify with evidence:
+Read `${TASK_DIR}/需求/原型功能清单.yaml` (produced by the requirements-analyst), find the prototype HTML corresponding to the page involved in this Phase, then grep again to verify with evidence:
 
 ```bash
 # Prefer yq; fall back to python if unavailable
 if command -v yq >/dev/null 2>&1; then
-  PHASE_PROTOTYPES=$(yq '.prototypes[] | select(.page_id == "<page_id>") | .file' docs/03-原型/原型功能清单.yaml)
+  PHASE_PROTOTYPES=$(yq '.prototypes[] | select(.page_id == "<page_id>") | .file' "${TASK_DIR}/需求/原型功能清单.yaml")
 else
   PHASE_PROTOTYPES=$(python3 -c "
 import yaml,sys
-d = yaml.safe_load(open('docs/03-原型/原型功能清单.yaml'))
+d = yaml.safe_load(open('${TASK_DIR}/需求/原型功能清单.yaml'))
 for p in d.get('prototypes', []):
     if p.get('page_id') == '<page_id>':
         print(p.get('file', ''))
