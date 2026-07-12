@@ -2,7 +2,7 @@
 
 > 全自动开发 harness — 需求文档 + 原型图 → 可交付代码 + 测试 + visual-verify + 安全审计 + PR
 >
-> 当前版本：**0.9.4** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
+> 当前版本：**0.10.0** ｜ 详细架构见 [CLAUDE.md](./CLAUDE.md)
 
 ## 安装
 
@@ -33,25 +33,28 @@ cd /path/to/your-project
 # 2. 一键初始化（建中文目录骨架 + 自动归档已有素材 + 配 hooks + 探测 repo）
 /auto-dev:init
 
-# 3. （可选）init 已经把根目录里的素材归位；如还没放，按提示扔进 docs/00-需求/、docs/03-原型/
+# 3. （可选）init 已经把根目录里的素材归位；如还没放，系统级文档扔 docs/00-需求/参考/、原型素材扔 docs/03-原型/
 
 # 4. 启动 harness（balanced 模式默认）
-/auto-dev:auto-dev "实现登录页面，需求见 docs/00-需求/原始需求.md，原型在 docs/03-原型/"
+/auto-dev:auto-dev "实现登录页面，需求见 docs/00-需求/参考/原始需求.md，原型在 docs/03-原型/"
 
 # 5. Brief 阶段对齐后回 confirm，Run 阶段不打扰你跑完
 ```
 
-## 9 个 Slash 命令
+## 12 个 Slash 命令
 
 | 命令 | 用途 |
 |---|---|
-| `/auto-dev:init` | 项目初始化（建中文目录骨架 + 智能asset-archive + 探测 repo） |
+| `/auto-dev:init` | 项目初始化（建 v2 目录骨架 + 智能asset-archive + 探测 repo；多仓项目 docs 独立成仓） |
 | `/auto-dev:auto-dev <需求>` | 端到端跑全流程（Brief → Run → 交付） |
-| `/auto-dev:brief <需求>` | 只对齐，不实现；末尾自动生成精简项目级 CLAUDE.md |
-| `/auto-dev:run` | 已 Brief 完跑实现 |
-| `/auto-dev:status` | 看当前进度（阶段、worktree、blockers、commits） |
-| `/auto-dev:cleanup` | 清理临时产物，保留代码和文档 |
-| `/auto-dev:doctor` | harness 自检：hooks/MCP/skills/model-tiers↔agents/worktree（v0.6）|
+| `/auto-dev:brief <需求>` | 只对齐，不实现（起手建任务档案）；末尾自动生成精简项目级 CLAUDE.md |
+| `/auto-dev:run` | 已 Brief 完跑实现（Run 互斥锁+排队自动接棒；加 `--until impl` 实现完即停） |
+| `/auto-dev:accept` | Run 收尾段独立入口（Opus 会话：tidy+集成回归+安全+验收闭环+交付）；配 `--until impl` 做 Pattern A 切分（v0.9）|
+| `/auto-dev:status` | 看全景进度（注册表：谁在跑/排队/等确认/已交付 + 锁心跳、worktree、commits） |
+| `/auto-dev:cleanup` | 清理临时产物（锁/队列/任务机房），保留代码和 docs/ 档案 |
+| `/auto-dev:doctor` | harness 自检：hooks/MCP/skills/model-tiers↔agents/worktree/布局标记/锁一致性（v0.6）|
+| `/auto-dev:docs-consolidate` | 把 delivered 任务的增量需求规格整编进真值层 `产品需求现状.md`（按需人工触发，v0.10）|
+| `/auto-dev:migrate-docs` | 老布局（≤v0.9 固定路径）docs/ 一次性迁移到 v2（真值层+任务档案，v0.10）|
 | `/auto-dev:multi-repo-worktree` | 多仓建隔离 worktree（共用分支/复用依赖/错开端口/起服务验证）；手工工具，与流水线无关 |
 | `/auto-dev:retro` | 真实项目跑完做复盘：收集产物 + 症状→责任 spec 映射，产出可带回 harness 的改进清单（v0.8）|
 
@@ -79,7 +82,7 @@ cd /path/to/your-project
 |---|---|
 | **recon** ⭐ | fullstack-implementer Step 0：grep 既有规范，输出 RECON.md |
 | **visual-verify** ⭐ | fullstack-implementer Step 2.4：Playwright 截图对比原型，原型清单缺一项不许 commit |
-| **asset-archive** ⭐ | init Step 3.5：扫描杂乱素材自动归到 `docs/<阶段>/` |
+| **asset-archive** ⭐ | init Step 3.5：扫描杂乱素材自动归位（需求类 → 活动任务 `${TASK_DIR}/需求/` 或 `docs/00-需求/参考/`，原型 → `docs/03-原型/`） |
 | prototype-parse | requirements-analyst |
 | context-budget | architect |
 | blocker-triage | fullstack-implementer / debugger |
@@ -87,20 +90,27 @@ cd /path/to/your-project
 | code-tidy | verify 段（E2E 前）：精简清理，不查 bug（v0.6）|
 | multi-repo-worktree | 用户手工调用：多仓建 worktree + 起隔离环境（hotfix/并行调试），与流水线无关 |
 
-## 项目目录约定（10 阶段中文 + 英文机房）
+## 项目目录约定 v2（真值层 + 任务档案 + 英文机房）（v0.10）
 
 ```
 项目根/
 ├── backend/  front/             # 业务代码（不动）
-├── docs/                        # 中文 — 项目交付物
-│   ├── 00-需求/   01-设计/   02-计划/   03-原型/
-│   ├── 04-测试/  (E2E用例/E2E报告/视觉对比)
-│   ├── 05-交付/   06-质量与安全/
-│   ├── 07-沟通管理/  08-验收与上线/  09-项目收尾/
-├── .auto-dev/                   # 英文 — 机房内部，可整删
-│   ├── state/  logs/  e2e/  artifacts/
+├── docs/                        # 中文 — 分两层
+│   ├── README.md                # 导航 + <!-- auto-dev-layout: v2 --> 标记
+│   ├── 00-需求/                 # 真值层：产品需求现状.md · 领域词表.md · 参考/
+│   ├── 01-设计/                 # 真值层：API契约.yaml · 数据库全貌.md · 技术决策.md
+│   ├── 02-计划/仓库拓扑.yaml    # 真值层：topology-probe 维护
+│   ├── 03-原型/ 07-沟通管理/ 08-验收与上线/ 09-项目收尾/   # 用户目录
+│   └── tasks/                   # 任务档案层（一轮 = 一夹）
+│       └── <YYYYMMDD-中文短名>/  # = TASK_DIR：任务卡.md + 需求/ 计划/ 测试/ 交付/
+├── .auto-dev/                   # 英文机房：tasks.yaml 注册表 · run.lock/ · queue/
+│                                #   · tasks/<TASK_ID>/ · state/credentials.yaml
 └── .claude/                     # Claude Code 项目配置
 ```
+
+- **任务双名**：档案夹 `YYYYMMDD-<中文短名>`（给人）；`TASK_ID=YYYYMMDD-<english-slug>`（分支/机房）；dispatch prompt 一律显式带 `TASK_ID` + `TASK_DIR`
+- **并发**：Brief 可并发（任务夹天然隔离）；Run 互斥——锁被占则排队，锁释放且为队头时自动接棒；心跳超 30 min 判僵死可 `--force` 接管
+- **docs 独立仓**（多仓项目）：项目根非 git 仓时 `git -C docs init`，每次回写一个 commit 可回滚
 
 ## 设计理念
 
@@ -115,6 +125,7 @@ cd /path/to/your-project
 9. **模型 Effort 分级**：按任务复杂度分配 max/xhigh/high/medium/low，不一刀切
 10. **黑盒需求验收**（v0.8）：写+审之外加独立 `verifier` 角色——对着需求把产品跑起来核验，拦"功能做偏"，只读不改代码
 11. **增量友好**（v0.8）：greenfield/brownfield 双轴；给已建项目加功能复用拓扑/契约、只设计 delta，真值取"新需求 + 当前 app"而非可能过时的老原型
+12. **真值分层 + 任务档案**（v0.10）：docs = 真值层（累积演进）+ `docs/tasks/<任务>`（一轮一夹隔离档案）；Run 锁+排队自动接棒；多仓项目 docs 独立成仓；凭据一律出 docs 入 `.auto-dev/state/credentials.yaml`
 
 ## 目录结构（插件源码）
 
@@ -124,7 +135,7 @@ auto-dev/
 ├── CLAUDE.md            # 总览（建议先读）
 ├── README.md            # 本文档
 ├── agents/              # 11 个 sub-agent
-├── commands/            # 10 个入口命令
+├── commands/            # 12 个入口命令
 ├── skills/              # 9 个 skill
 ├── hooks/               # 4 个事件钩子
 ├── scripts/             # 辅助脚本
@@ -137,6 +148,7 @@ auto-dev/
 
 | 版本 | 主要改动 |
 |---|---|
+| **0.10.0** | **docs 真值分层 + 任务档案 + Run 锁队列 + docs 独立仓**：真实项目 4 轮后 docs 现场审计发现——固定文件名互相覆盖、4 种临场归档命名并存、全量真值缺失、双窗口并发相撞、多仓 docs 无版本控制、凭据明文落 docs。①**docs 分两层**——真值层（产品需求现状/领域词表/API契约/数据库全貌/技术决策/仓库拓扑，永远代表系统现状、累积演进）+ `docs/tasks/<YYYYMMDD-中文短名>/` 任务档案层（任务卡 + 需求/计划/测试/交付，一轮一夹天然隔离，04/05/06 目录退役）；任务双名（中文档案夹给人 + 英文 TASK_ID 给分支/机房）+ 所有 dispatch prompt 显式注入 `TASK_DIR`，agent 自持身份不从共享文件反查。②**Run 互斥锁+排队**——`.auto-dev/run.lock/`（mkdir 原子 + owner/taskdir/heartbeat）+ `queue/` 排队票轮询、锁释放且为队头时**自动接棒开跑**；心跳超 30 min 判僵死提示 `--force` 接管；取代单例 RUNNING/current-task 标志；注册表 `.auto-dev/tasks.yaml` 管全任务状态（briefing→confirmed→queued→running→delivered/aborted），status 命令改注册表全景。③**delivery 真值层机械回写**——数据库全貌合并行、领域词表逐词追加、任务索引/注册表更新，禁重写全文；新命令 **`/auto-dev:docs-consolidate`**（产品需求现状按需整编，带 consolidated-through 水位）+ **`/auto-dev:migrate-docs`**（老布局一次性迁移，无法判归属进 `_未归档/` 绝不猜）。④**docs 独立仓**——多仓项目根非 git 仓时 `git -C docs init`，Brief 建档/delivery 回写/consolidate 各提交一次，写坏可回滚；hooks 改锁驱动（无锁不动作、进度日志入任务夹、docs 仓顺带提交）。⑤**凭据出 docs**——验收账号/密码唯一合法存放处 `.auto-dev/state/credentials.yaml`；RECON.md 只留 worktree。命令 10→**12**。 |
 | **0.9.4** | **UX 拍板权前置 + UX 可枚举核验 + 邻接冒烟（采购稽核规则生成 A+B 复盘落规格）**：交付后功能验收 12/12 真行为全过，用户却对 UI/UX 三轮返工——折叠默认收起/紫竖条/自创"先预览后应用"草稿块全是 run 自主拍的**产品意图型 UX 板**，且下游 gate 拿实现者自己的决策当验收基准（流水线自洽闭环，验得越认真越通不过用户）。①**UX 拍板权前置**——requirements-analyst 加「UX 决策必答类」（新功能曝光层级/模糊交互语句解读/新增强调色→选项式 Brief 问用户）；blocker-triage 把这几类**排除出 L2**：Run 中仍不打扰，查 Brief 答案→没问过则**不发明、取既有样板最保守等价物**+记 `[UX-PENDING]`；delivery-manager **交付报告置顶「UX 决策待确认」**；architect 禁在切片中发明新交互。②**UX 可枚举核验**——visual-verify 加**同页组件一致性对照**（同表单同类控件同源同款、下拉真点开看有没有选项）+ **D 类 UX 启发式清单**（空态引导/必填死胡同/入口≤1 击可见/配色纪律/贴边遮挡/操作反馈，有无原型都跑）；verifier 同清单逐项出 AC；PRD 验收标准强制含空态/死胡同项。③**recon 维度 10**——字典/下拉组件数据源归属（恒查主库的封装组件如 JDictSelectTag 在 @DS 子库模块禁用）。④**邻接冒烟**——e2e Type2 对被改页面**所有可点交互（含未改动旧按钮）**各真实点击一次断言无 5xx（抓"输入即新建分类"类带病存量交互）。⑤**环境兼容**——security-auditor 红线"SSRF 纯 IP 黑名单不过审、须配可信域名白名单"（fake-IP 代理会把公网域名解析成 198.18.x 误拦）；doctor check 17 检测 fake-IP 代理。⑥**retro 自修**——产物按 mtime 过滤（防"零产物"误报）+ 同根 L2 提示。 |
 | **0.9.3** | **验收验真实行为、消灭"假绿"（真实项目复盘落规格）**：交付后用户实用中发现 3 条"验收报告判通过、实际未达标"（消息没落库/抽取退化/过滤开关没传正文路径），根因是验了**结构/接线/空库**没验**真实数据×真实目标环境的行为**。①**verifier 验真实行为**——持久化类**回真库查行**（msg_count>0）、抽取/LLM 类**喂真实输入断言产出**；新增判定 **"无法验证（环境受限/仅结构）"** 与"未达标"一样挡交付，绝不把"跑不出错"当通过；加**看门狗+增量落盘**（浏览器卡死自救降级到 API 级、验一条即落盘）。②**e2e Type3 打真库克隆**——brownfield 迁移回放到**真实目标库的克隆**而非空库（`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op、掩盖 schema 分叉）；报告区分"真实行为 vs 仅结构"。③**recon 维度 9**——brownfield 对真库探已存在目标表的**列定义分叉**（过窄 varchar/NOT NULL 无默认/类型不符）。④**topology-probe** 标 `env_gating`（开关/网关本环境空→该功能不可测）+ `migration_watermark`（各环境迁移水位差）。⑤**done-check file-scope 基线**改 **Phase off-vertex**（非 `develop`，修波次串行误报）。⑥**worktree 顶层绝对路径**（修相对路径嵌套进仓内）。⑦有登录即在 **Brief 把可登录测试账号作为 `[必答]`**。 |
 | **0.9.2** | **需求就绪闸（模糊需求先澄清）+ UI 设计质量/风格一致**：①**需求就绪闸**——requirements-analyst(opus/max) 判"需求就绪度"+ 把关键 `[必答]` 模糊点做成"问题+选项+默认"；`NEEDS-CLARIFY` 时主 agent 在 architect 切片**之前**用 `AskUserQuestion` 主动澄清→折回 spec（含验收标准）→才切片（不在猜测上切架构）。②**UI 设计质量**——无原型"自己发挥"的页不再没人管：fullstack Step2 先定风格基准、visual-verify 无原型分支加**设计质量软闸**（间距/层级/对比/空错loading 态）、verifier 加设计维度。③**brownfield 风格一致（强调）**——recon 捕获既有设计系统（色/字/圆角/间距/组件用法），新增/改进 UI 必须与既有系统 + 现状基线一致、UIUX 友好，不引入新风格/新组件库。④**可选增强**——`ui-ux-pro-max`/`frontend-design` 作 optional external（装了就用、没装回落内置 checklist；doctor 不误报）。 |
