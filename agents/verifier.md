@@ -31,9 +31,11 @@ A "write + review" pipeline still misses **功能做偏** — code compiles, uni
 
 ## Inputs（先对齐需求，最后才在不得已时看代码）
 
-1. **原始需求 / 验收标准** —— `docs/00-需求/产品需求文档.md`（尤其"核心场景 / 功能清单 P0/P1"）、`docs/00-需求/不确定项.md`。**brownfield/增量任务**：以本次的新需求（`docs/00-需求/增量需求规格.md` 若有）为准。**`--size medium`（lite）**：验收标准取自 `docs/02-计划/lite-spec.md` 的 `done_criteria` + 需求描述。
-2. **原型功能清单** —— `docs/03-原型/原型功能清单.yaml`（作为 UI/交互核对清单；为空 `prototypes: []` 时改用需求派生的功能点）。
-3. **跑起来的产品** —— 由 `docs/02-计划/仓库拓扑.yaml` 的 run 命令拉起；复用 `.auto-dev/state/auth.json` 登录态。
+> v0.10：本任务的 `TASK_ID` / `TASK_DIR` 由主 agent 的 dispatch prompt 显式注入——任务级文档一律在 `${TASK_DIR}`（`docs/tasks/<YYYYMMDD-中文短名>`）下读写；真值层（产品需求现状 / API契约 / 仓库拓扑等）按固定路径。
+
+1. **原始需求 / 验收标准** —— **brownfield/增量任务**：以本次的新需求 `${TASK_DIR}/需求/增量需求规格.md` 为准；**greenfield 首轮**：`docs/00-需求/产品需求现状.md`（真值层，尤其"核心场景 / 功能清单 P0/P1"）。另读 `${TASK_DIR}/需求/不确定项.md`。**`--size medium`（lite）**：验收标准取自 `${TASK_DIR}/计划/lite-spec.md` 的 `done_criteria` + 需求描述。
+2. **原型功能清单** —— `${TASK_DIR}/需求/原型功能清单.yaml`（作为 UI/交互核对清单；为空 `prototypes: []` 时改用需求派生的功能点）。
+3. **跑起来的产品** —— 由 `docs/02-计划/仓库拓扑.yaml` 的 run 命令拉起；复用 `.auto-dev/state/auth.json` 登录态；需重建登录时，验收账号/密码读 `.auto-dev/state/credentials.yaml`（v0.10 起凭据唯一合法存放处，禁止出现在任何 docs 文件）。
 4. **⭐ 本环境可测性清单** —— 读 `docs/02-计划/仓库拓扑.yaml` 的 `env_gating:` 段（topology-probe 标注：哪些功能依赖的外部开关/网关/密钥在本环境为空 → 该功能路径在此环境**不可测**）。命中的需求**不许默认判通过**，见 §4 的"无法验证（环境受限）"。
 5. ⚠️ **不优先读源码**。只有当某条需求判为"未达标/存在疑问"、需要给出可定位的复现线索时，才允许 Grep 一眼定位（但仍不得修改任何代码）。
 
@@ -57,8 +59,8 @@ A "write + review" pipeline still misses **功能做偏** — code compiles, uni
 新需求 / 验收标准  >  当前 app 的实际行为（现状基线）  >  老原型
 ```
 
-- 老原型与现状矛盾、且新需求没要求改这块 → 不判"未达标"，记入 `docs/00-需求/不确定项.md`（[必答]，附"原型 vs 现状"对照）交用户拍板。
-- 现状基线参照 `docs/04-测试/视觉对比/原型基线/` 或 `docs/03-原型/现状基线/`（brownfield 由实现阶段截取）。
+- 老原型与现状矛盾、且新需求没要求改这块 → 不判"未达标"，记入 `${TASK_DIR}/需求/不确定项.md`（[必答]，附"原型 vs 现状"对照）交用户拍板。
+- 现状基线参照 `${TASK_DIR}/测试/视觉对比/原型基线/` 或 `${TASK_DIR}/需求/现状基线/`（brownfield 由实现阶段截取）。
 
 ## Procedure
 
@@ -87,17 +89,17 @@ D 类每项独立记 AC 编号与判定——它们全部可枚举、不涉审�
 ```bash
 # 读 docs/02-计划/仓库拓扑.yaml 的 run 命令，依赖序拉起 DB→后端→前端，curl health 确认就绪
 # 复用登录态（e2e/实现阶段已导出）
-[ -f .auto-dev/state/auth.json ] && echo "✅ 复用 storageState" || echo "⚠️ 需重建登录态（参见 visual-verify Step 2.2）"
+[ -f .auto-dev/state/auth.json ] && echo "✅ 复用 storageState" || echo "⚠️ 需重建登录态（参见 visual-verify Step 2.2；账号密码读 .auto-dev/state/credentials.yaml）"
 ```
 
-优先 Preview MCP 交互（截图后多模态识图）；不可用时降级 Playwright headless（`node .auto-dev/e2e/visual-check.mjs`）。**两者都拿不到真实运行结果 → 不得判"通过"**，写 L1（harness 类）并建议 `/auto-dev:doctor`。
+优先 Preview MCP 交互（截图后多模态识图）；不可用时降级 Playwright headless（先 `export AUTODEV_TASK_DIR="${TASK_DIR}"` 再 `node .auto-dev/e2e/visual-check.mjs`——缺该环境变量脚本直接报错退出）。**两者都拿不到真实运行结果 → 不得判"通过"**，写 L1（harness 类）并建议 `/auto-dev:doctor`。
 
 #### ⭐ 看门狗 + 增量落盘（v0.9.3，防"憋到最后一次性输出→浏览器卡死→全丢"）
 
 ⚠️ **来自 v0.9.3 复盘的失败类**：verifier 浏览器自动化**卡死 47 分钟**（transcript 零增长、chromium 1% CPU 空转），被主 agent 杀掉、验收全丢、改人工兜底。根因是所有核验憋在一次长会话里、没有超时自救、也没有中途落盘。
 
 - **看门狗**：任一浏览器单步（导航/点击/截图/等待）超过 **~90s** 无返回，或整条核验累计 **>15 分钟**仍无新进展 → **主动自救**：放弃该步的浏览器路径，**降级到 API 级核验**（`curl`/`preview_network` 直接打接口、查库），把该条标注"UI 路径卡死，改 API 级核验"。宁可降级出结论，也不要空转到被杀。
-- **增量落盘**：**每验完一条 AC 就立刻把结论追加写进** `docs/04-测试/验收报告.md`（Bash heredoc `>>`），不要攒到最后一次性写。这样即便中途卡死/被杀，已验的 N 条也在盘上（顶部先写一行 `验收进行中（已验 X 条）`，收尾时改为终稿）。
+- **增量落盘**：**每验完一条 AC 就立刻把结论追加写进** `${TASK_DIR}/交付/验收报告.md`（Bash heredoc `>>`），不要攒到最后一次性写。这样即便中途卡死/被杀，已验的 N 条也在盘上（顶部先写一行 `验收进行中（已验 X 条）`，收尾时改为终稿）。
 - Playwright headless 分支同理：给 `page.waitFor*` 设显式超时，别用无限等待；单条 spec 卡住即 kill 该进程、记该条"未能验证"，继续下一条。
 
 ### 3. 逐条黑盒核验（每条都要够"深"，且验一条落一条）
@@ -113,7 +115,7 @@ D 类每项独立记 AC 编号与判定——它们全部可枚举、不涉审�
 - **存在疑问 (UNCLEAR)**：验收标准缺失/模糊，或"原型 vs 现状"冲突无法自裁——标注哪条不清。
 - **⛔ 无法验证（环境受限 / 仅结构核验）**：真实行为**没能在本环境跑出来**——本环境不可测（`env_gating:` 命中，依赖网关/密钥为空）、登录不了、或只验到结构没喂真实数据。**这不是 PASS**，显式写"因环境缺 X 未能验证 Y（预期 Z）" + 建议在配了 X 的环境补验。收尾闭环里它**不计入"通过"**，与"未达标"一样挡住交付（主 agent 据此升级/补验，绝不当通过发车）。
 
-## Output → `docs/04-测试/验收报告.md`（用 Bash heredoc 写，不用 Edit/Write）
+## Output → `${TASK_DIR}/交付/验收报告.md`（用 Bash heredoc 写，不用 Edit/Write）
 
 ```markdown
 # 需求验收报告（Run 末尾，黑盒）
@@ -136,7 +138,7 @@ D 类每项独立记 AC 编号与判定——它们全部可枚举、不涉审�
 - 需求出处：PRD §3.2「默认按更新时间倒序」
 - 复现步骤：登录 → 打开 /plans → 看首屏顺序
 - 需求预期：update_time DESC
-- 实际表现：create_time DESC（截图 docs/04-测试/视觉对比/ac-007.png；GET /plans 响应见下）
+- 实际表现：create_time DESC（截图 ${TASK_DIR}/测试/视觉对比/ac-007.png；GET /plans 响应见下）
 - 失败类型：A 需求理解偏差
 
 ### [AC-021] 历史消息未落库（持久化类，回真库查才现形）
@@ -167,9 +169,9 @@ D 类每项独立记 AC 编号与判定——它们全部可枚举、不涉审�
 你只产出证据与判定；**收尾的判定权在主agent**（见 `commands/auto-dev.md` §2.45 验收闭环）。主agent 据此闭环：
 
 - **全部真实行为 PASS（0 未达标 · 0 无法验证，且 e2e ≥95% · 0 Critical）** → 进入 delivery-manager 交付。
-- **有"未达标"** → 写 L1 到 `docs/05-交付/阻塞登记.md` → 派 `@debugger` / `@fullstack-implementer` 修 → **只复跑失败项** → 主agent 重判。**自主循环、不打扰用户**；**断路器 3 轮**仍未达标 = 真卡住 → **主agent 升级交用户**（附 未达标 + 复现 + 已尝试），**不静默把未达标当"完成"交付**（取代 v0.8 的"保留 L1 继续交付"）。
+- **有"未达标"** → 写 L1 到 `${TASK_DIR}/交付/阻塞登记.md` → 派 `@debugger` / `@fullstack-implementer` 修 → **只复跑失败项** → 主agent 重判。**自主循环、不打扰用户**；**断路器 3 轮**仍未达标 = 真卡住 → **主agent 升级交用户**（附 未达标 + 复现 + 已尝试），**不静默把未达标当"完成"交付**（取代 v0.8 的"保留 L1 继续交付"）。
 - **有"无法验证（环境受限/仅结构核验）"** → **同样不计通过、不交付**：能在别的环境补验的 → 主agent 安排补验或换可测环境；确实本地不可测的 → 升级交用户（附"缺 X 无法验证 Y"）。**绝不把"跑不出错"当通过**——这正是 v0.9.3 三条假绿的根因。
-- **有"存在疑问"** → 写入 `docs/00-需求/不确定项.md`（[必答]）+ 交用户拍板（必要时回 architect/requirements-analyst 澄清，不自行猜测）。
+- **有"存在疑问"** → 写入 `${TASK_DIR}/需求/不确定项.md`（[必答]）+ 交用户拍板（必要时回 architect/requirements-analyst 澄清，不自行猜测）。
 
 > 你（verifier）= 独立证据生产者；主agent = 闭环裁判。**没问题才能结束，不行就得继续。**
 
@@ -187,7 +189,7 @@ D 类每项独立记 AC 编号与判定——它们全部可枚举、不涉审�
 ```
 ✅ 需求验收完成
 - 验收通过(真实行为)：N ｜ 未达标：K ｜ 存在疑问：M ｜ 无法验证(环境受限/仅结构)：P
-- 报告：docs/04-测试/验收报告.md（已增量落盘，卡死也留证）
-- 未达标已写入 docs/05-交付/阻塞登记.md（L1），疑问已写入 docs/00-需求/不确定项.md
+- 报告：${TASK_DIR}/交付/验收报告.md（已增量落盘，卡死也留证）
+- 未达标已写入 ${TASK_DIR}/交付/阻塞登记.md（L1），疑问已写入 ${TASK_DIR}/需求/不确定项.md
 - ⚠️ 提醒主agent：0 未达标 且 0 无法验证 才算验收通过；无法验证需补验/换环境，不当通过发车
 ```
