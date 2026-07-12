@@ -332,7 +332,7 @@ workflow:
 
 ## Items auto-written to the blocker log
 
-The following conditions are auto-appended to the L1 section of `docs/05-交付/阻塞登记.md` (making Phase 0 / the first fullstack-implementer mandatory to fix):
+The following conditions are auto-appended to the L1 section of `${TASK_DIR}/交付/阻塞登记.md` (`TASK_DIR` = this task's archive folder `docs/tasks/<YYYYMMDD-中文短名>`, provided explicitly in the main agent's dispatch prompt — v0.10; making Phase 0 / the first fullstack-implementer mandatory to fix):
 
 | Trigger | BLOCKER ID | Description |
 |---|---|---|
