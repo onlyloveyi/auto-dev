@@ -1,58 +1,25 @@
 #!/usr/bin/env bash
-# progress-tracker hook
-# 触发：SessionStart（→ start）, Stop（→ stop）（settings.json 只注册这两个事件；脚本里的 phase-start/end/blocker 分支是预留扩展，当前无调用方）
-# 作用：维护 docs/05-交付/进度日志.md 让用户和 AI 都能看到当前进度
-
+# progress-tracker hook (v0.10)
+# 触发：SessionStart（start）/ Stop（stop）；无活动 Run（无锁）则不动作
 set -euo pipefail
 
-PROGRESS_FILE="docs/05-交付/进度日志.md"
 EVENT="${1:-unknown}"
 TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+LOCK_DIR=".auto-dev/run.lock"
+[ -d "$LOCK_DIR" ] || exit 0
+TASK_DIR=$(cat "$LOCK_DIR/taskdir" 2>/dev/null || true)
+[ -n "$TASK_DIR" ] && [ -d "$TASK_DIR" ] || exit 0
 
-# 不在 git repo 也能用，但要在项目根
-if [ ! -f "docs/02-计划/仓库拓扑.yaml" ] && [ ! -f "package.json" ] && [ ! -f "pom.xml" ]; then
-  exit 0
-fi
-
-# 确保父目录存在
+PROGRESS_FILE="$TASK_DIR/交付/进度日志.md"
 mkdir -p "$(dirname "$PROGRESS_FILE")"
+[ -f "$PROGRESS_FILE" ] || printf '# 进度日志\n\n> 由 auto-dev harness 自动维护\n\n' > "$PROGRESS_FILE"
 
-# 创建文件（如果没有）
-if [ ! -f "$PROGRESS_FILE" ]; then
-  cat > "$PROGRESS_FILE" <<EOF
-# 进度追踪
-
-> 由 auto-dev harness 自动维护
-
-EOF
-fi
-
-# 追加事件
 case "$EVENT" in
-  start)
-    echo "" >> "$PROGRESS_FILE"
-    echo "## $(date +%Y-%m-%d) Session" >> "$PROGRESS_FILE"
-    echo "- ${TIMESTAMP} 🟢 Session 开始" >> "$PROGRESS_FILE"
-    ;;
-  end|stop)
-    echo "- ${TIMESTAMP} 🔴 Session 结束" >> "$PROGRESS_FILE"
-    ;;
-  phase-start)
-    PHASE="${2:-?}"
-    echo "- ${TIMESTAMP} ▶️  Phase ${PHASE} 开始" >> "$PROGRESS_FILE"
-    ;;
-  phase-end)
-    PHASE="${2:-?}"
-    echo "- ${TIMESTAMP} ✅ Phase ${PHASE} 完成" >> "$PROGRESS_FILE"
-    ;;
-  blocker)
-    LEVEL="${2:-?}"
-    DESC="${3:-?}"
-    echo "- ${TIMESTAMP} ⛔ ${LEVEL}: ${DESC}" >> "$PROGRESS_FILE"
-    ;;
-  *)
-    echo "- ${TIMESTAMP} ℹ️  ${EVENT}" >> "$PROGRESS_FILE"
-    ;;
+  start)       { echo ""; echo "## $(date +%Y-%m-%d) Session"; echo "- ${TIMESTAMP} 🟢 Session 开始"; } >> "$PROGRESS_FILE" ;;
+  end|stop)    echo "- ${TIMESTAMP} 🔴 Session 结束" >> "$PROGRESS_FILE" ;;
+  phase-start) echo "- ${TIMESTAMP} ▶️  Phase ${2:-?} 开始" >> "$PROGRESS_FILE" ;;
+  phase-end)   echo "- ${TIMESTAMP} ✅ Phase ${2:-?} 完成" >> "$PROGRESS_FILE" ;;
+  blocker)     echo "- ${TIMESTAMP} ⛔ ${2:-?}: ${3:-?}" >> "$PROGRESS_FILE" ;;
+  *)           echo "- ${TIMESTAMP} ℹ️  ${EVENT}" >> "$PROGRESS_FILE" ;;
 esac
-
 exit 0
