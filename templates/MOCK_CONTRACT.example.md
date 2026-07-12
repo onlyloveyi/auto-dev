@@ -65,7 +65,8 @@ draft → generating → editing → pending_review → archived
 ```bash
 # E2E 工程师集成回归会跑这段：
 cd .auto-dev/e2e
-npx playwright test docs/04-测试/E2E用例/mock-state-machine.spec.ts
+export AUTODEV_TASK_DIR=docs/tasks/<YYYYMMDD-中文短名>   # playwright.config.ts 由此定位任务夹的 测试/E2E用例/
+npx playwright test mock-state-machine.spec.ts
 ```
 
 期望：所有合法转移成功 + 所有非法转移被正确拦截。

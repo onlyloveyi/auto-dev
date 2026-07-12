@@ -10,9 +10,20 @@ import * as path from 'path';
 const AUTH_FILE = path.resolve(__dirname, '../state/auth.json');
 const HAS_AUTH = fs.existsSync(AUTH_FILE);
 
+// 任务档案夹：从环境变量 AUTODEV_TASK_DIR 读（v0.10 任务档案制，用例/报告不再写死 docs 固定路径）
+const PROJECT_ROOT = path.resolve(__dirname, '../..');
+const TASK_DIR_ENV = process.env.AUTODEV_TASK_DIR;
+if (!TASK_DIR_ENV) {
+  throw new Error(
+    '缺少环境变量 AUTODEV_TASK_DIR（任务档案夹，如 docs/tasks/20260711-xxx）。' +
+    '运行前先：export AUTODEV_TASK_DIR=<TASK_DIR>（相对项目根或绝对路径）'
+  );
+}
+const TASK_DIR = path.isAbsolute(TASK_DIR_ENV) ? TASK_DIR_ENV : path.resolve(PROJECT_ROOT, TASK_DIR_ENV);
+
 export default defineConfig({
-  // ⭐ spec 文件在 docs/04-测试/E2E用例/（项目交付物）
-  testDir: path.resolve(__dirname, '../../docs/04-测试/E2E用例'),
+  // ⭐ spec 文件在 ${TASK_DIR}/测试/E2E用例/（任务档案，项目交付物）
+  testDir: path.join(TASK_DIR, '测试/E2E用例'),
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -20,8 +31,8 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
 
   reporter: [
-    // HTML 报告归到 docs/04-测试/E2E报告/（项目交付物）
-    ['html', { outputFolder: path.resolve(__dirname, '../../docs/04-测试/E2E报告'), open: 'never' }],
+    // HTML 报告归到 ${TASK_DIR}/测试/E2E报告/（任务档案，项目交付物）
+    ['html', { outputFolder: path.join(TASK_DIR, '测试/E2E报告'), open: 'never' }],
     // 过程产物归 .auto-dev/artifacts/e2e/（机房，可清）
     ['json', { outputFile: path.resolve(__dirname, '../artifacts/e2e/results.json') }],
     ['list'],

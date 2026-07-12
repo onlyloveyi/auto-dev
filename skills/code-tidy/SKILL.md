@@ -17,13 +17,13 @@ Run-phase verify cluster: after all business Phases are implemented, before E2E.
 4. **Consistency** — drift from the conventions captured in RECON.md (naming, error handling, API wrapper, i18n).
 
 ## Apply
-- Apply ONLY safe, behavior-preserving edits. If a cleanup would change behavior or is uncertain → do NOT apply; log it as a suggestion in `docs/05-交付/实施决策.md`.
+- Apply ONLY safe, behavior-preserving edits. If a cleanup would change behavior or is uncertain → do NOT apply; log it as a suggestion in `${TASK_DIR}/交付/实施决策.md`（TASK_DIR = 任务档案夹，由 dispatch prompt 提供）.
 - After applying, re-run the affected module's build + unit tests. Green → keep. Red → revert that edit.
 
 ## Do NOT
-- Do NOT hunt for correctness bugs or security issues — that's tests, E2E, and security-auditor. If you spot a real bug, write it to `docs/05-交付/阻塞登记.md` (L1) for debugger; do not fix it here.
+- Do NOT hunt for correctness bugs or security issues — that's tests, E2E, and security-auditor. If you spot a real bug, write it to `${TASK_DIR}/交付/阻塞登记.md` (L1) for debugger; do not fix it here.
 - Do NOT touch `docs/01-设计/*` contracts.
 
 ## Output
 - Applied cleanups: short list (file + what changed).
-- Deferred suggestions: appended to `docs/05-交付/实施决策.md`.
+- Deferred suggestions: appended to `${TASK_DIR}/交付/实施决策.md`.

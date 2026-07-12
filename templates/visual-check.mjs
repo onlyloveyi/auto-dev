@@ -10,10 +10,11 @@
 //
 // 用法：
 //   cd .auto-dev/e2e
+//   export AUTODEV_TASK_DIR=docs/tasks/<YYYYMMDD-中文短名>   # 任务档案夹（相对项目根或绝对路径），缺省报错退出
 //   node visual-check.mjs <project-root> --phase 2 --routes "/procurement/plan/list,/procurement/plan/create"
 //
 // 输出：
-//   docs/04-测试/视觉对比/Phase{N}-真实截图/<route-slug>.png
+//   ${AUTODEV_TASK_DIR}/测试/视觉对比/Phase{N}-真实截图/<route-slug>.png
 //   stdout 里有 CONSOLE_ERRORS / NETWORK_ERRORS / SCREENSHOTS 摘要
 
 import { chromium } from 'playwright';
@@ -35,8 +36,17 @@ const baseUrl = (() => {
   return i >= 0 ? args[i+1] : 'http://localhost:3300';
 })();
 
+// 任务档案夹：从环境变量 AUTODEV_TASK_DIR 读（v0.10 任务档案制，输出不再写死 docs 固定路径）
+const TASK_DIR_ENV = process.env.AUTODEV_TASK_DIR;
+if (!TASK_DIR_ENV) {
+  console.error('❌ 缺少环境变量 AUTODEV_TASK_DIR（任务档案夹，如 docs/tasks/20260711-xxx）');
+  console.error('   调用前先：export AUTODEV_TASK_DIR=<TASK_DIR>（相对项目根或绝对路径）');
+  process.exit(2);
+}
+const TASK_DIR = path.isAbsolute(TASK_DIR_ENV) ? TASK_DIR_ENV : path.join(PROJECT_ROOT, TASK_DIR_ENV);
+
 const AUTH_FILE = path.join(PROJECT_ROOT, '.auto-dev/state/auth.json');
-const OUT_DIR = path.join(PROJECT_ROOT, `docs/04-测试/视觉对比/Phase${phase}-真实截图`);
+const OUT_DIR = path.join(TASK_DIR, `测试/视觉对比/Phase${phase}-真实截图`);
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const HAS_AUTH = fs.existsSync(AUTH_FILE);

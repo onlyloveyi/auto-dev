@@ -7,6 +7,8 @@ description: After frontend implementation is complete, start the dev server, na
 
 After the frontend is written, do not just judge it by whether you are satisfied — it must be compared against the prototype, otherwise you get "thought you did it right, actually far off" — this is the single biggest lesson from the harness history.
 
+> **TASK_DIR 由调用方（fullstack-implementer 的 dispatch prompt）提供**（任务档案夹，如 `docs/tasks/20260711-xxx`）；本 skill 的任务级读写（截图 / diff 报告 / 原型功能清单 / 现状基线）一律落在 `${TASK_DIR}` 下。调用 `.auto-dev/e2e/` 下的通用脚本（baseline-screenshots.mjs / visual-check.mjs / playwright.config.ts）前，必须先 `export AUTODEV_TASK_DIR="${TASK_DIR}"` —— 模板从该环境变量读取输出目录，缺省会报错退出。
+
 ## When to use
 
 - Before the fullstack-implementer agent commits the frontend
@@ -15,12 +17,13 @@ After the frontend is written, do not just judge it by whether you are satisfied
 
 ## Inputs
 
+- `TASK_DIR`（任务档案夹，由 dispatch prompt 提供）
 - Frontend worktree path
 - dev server launch command (typically `pnpm dev` or `npm run dev`)
 - dev server port (typically 3000 / 3300 / 5173)
 - Prototype image path (`docs/03-原型/<page>.png`)
 - Target page URL (with route)
-- Login credentials (if login is required: take test account from `.env` or `docs/05-交付/实施决策.md`)
+- Login credentials (if login is required: read the test account from `.auto-dev/state/credentials.yaml` — credentials never live in docs)
 
 ## ⭐ Step -1: Prototype baseline screenshot (must run once before the first visual verification)
 
@@ -29,11 +32,12 @@ After the frontend is written, do not just judge it by whether you are satisfied
 ```bash
 # Before the first visual verification, call the baseline screenshot script once (init has already copied it to .auto-dev/e2e/)
 cd .auto-dev/e2e
+export AUTODEV_TASK_DIR="${TASK_DIR}"   # 任务档案夹，如 docs/tasks/20260711-xxx
 node baseline-screenshots.mjs "$(pwd)/../.."
-# Output: docs/04-测试/视觉对比/原型基线/<page_id>.png
+# Output: ${TASK_DIR}/测试/视觉对比/原型基线/<page_id>.png
 ```
 
-For subsequent Phase N visual verification, compare `docs/04-测试/视觉对比/Phase${N}-真实截图/<page>.png` against `docs/04-测试/视觉对比/原型基线/<page>.png` — no longer wasting time restarting Playwright + running the prototype HTML every time.
+For subsequent Phase N visual verification, compare `${TASK_DIR}/测试/视觉对比/Phase${N}-真实截图/<page>.png` against `${TASK_DIR}/测试/视觉对比/原型基线/<page>.png` — no longer wasting time restarting Playwright + running the prototype HTML every time.
 
 **Trigger timing**:
 - After init completes (first time) / Phase 0 / user explicitly calls "refresh prototype baseline"
@@ -55,7 +59,7 @@ For subsequent Phase N visual verification, compare `docs/04-测试/视觉对比
 
 preview unavailable → use Playwright (a designed, normal dual path, not a downgrade). But **if both preview and Playwright cannot get a real screenshot**, **never** degrade to "read source code and diff" pretending to have verified — that was exactly the 0.5.6 incident. In this case:
 - Do not declare visual verification passed;
-- Write `docs/05-交付/阻塞登记.md` and mark **L1 (harness category)**: "Visual verification cannot obtain a real screenshot (preview + playwright both unavailable)";
+- Write `${TASK_DIR}/交付/阻塞登记.md` and mark **L1 (harness category)**: "Visual verification cannot obtain a real screenshot (preview + playwright both unavailable)";
 - Suggest running `/auto-dev:doctor` to troubleshoot MCP / dependencies.
 
 ## Standard flow (4 main steps + 2 shared steps = 6 steps)
@@ -132,7 +136,7 @@ grep -E "STORAGESTATE_VALID|COOKIE_COUNT|LOCAL_STORAGE_KEYS" ../logs/login.log
 # Expected: STORAGESTATE_VALID: YES ✅
 ```
 
-If `LOGIN_FAILED` → look at `.auto-dev/state/after-login-page.png` to debug; possibly the captcha was misrecognized (retry the entire Step 2.2, up to 3 times); or the account/password is wrong (write to docs/05-交付/阻塞登记.md L1 and request human help).
+If `LOGIN_FAILED` → look at `.auto-dev/state/after-login-page.png` to debug; possibly the captcha was misrecognized (retry the entire Step 2.2, up to 3 times); or the account/password is wrong (write to `${TASK_DIR}/交付/阻塞登记.md` L1 and request human help).
 
 On success `.auto-dev/state/auth.json` is ready, containing:
 - All cookies (including httpOnly; the session cookie of Spring Security projects lives here)
@@ -157,7 +161,7 @@ preview_navigate({ url: "<目标 URL>" })
 //    If the project uses a Spring Security session (httpOnly), preview still redirects to login after injection!
 //    In this case, downgrade to Step 3.2
 
-preview_screenshot({ path: "docs/04-测试/视觉对比/<page>.png", fullPage: true })
+preview_screenshot({ path: "${TASK_DIR}/测试/视觉对比/<page>.png", fullPage: true })
 preview_console_logs()
 preview_network()
 preview_stop()
@@ -170,13 +174,14 @@ preview_stop()
 ```bash
 # Generic invocation (replaces each Phase's own visualN.js)
 cd .auto-dev/e2e
+export AUTODEV_TASK_DIR="${TASK_DIR}"   # 任务档案夹，如 docs/tasks/20260711-xxx（脚本缺它会报错退出）
 node visual-check.mjs "$(pwd)/../.." \
   --phase 2 \
   --routes "/procurement/plan/list,/procurement/plan/create,/procurement/plan/123/review" \
   --base-url http://localhost:3300
 
 # Output:
-# - Screenshots: docs/04-测试/视觉对比/Phase2-真实截图/<route-slug>.png
+# - Screenshots: ${TASK_DIR}/测试/视觉对比/Phase2-真实截图/<route-slug>.png
 # - stdout JSON: contains console_errors / network_errors counts
 ```
 
@@ -200,17 +205,17 @@ kill $DEV_PID 2>/dev/null  # If you started pnpm dev yourself
 
 ### Step 5.1 ⭐ Item-by-item check of the prototype checklist yaml (**mandatory, no skipping allowed**)
 
-Read `docs/03-原型/原型功能清单.yaml`, find the component / interaction corresponding to the current page, and **test each item for real**:
+Read `${TASK_DIR}/需求/原型功能清单.yaml`, find the component / interaction corresponding to the current page, and **test each item for real**:
 
 ```bash
 # Get all elements of this page
 # Prefer yq; if not available, use python
 if command -v yq >/dev/null 2>&1; then
-  yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' docs/03-原型/原型功能清单.yaml
+  yq '.prototypes[] | select(.page_id == "plan-review") | .components[]' "${TASK_DIR}/需求/原型功能清单.yaml"
 else
   python3 -c "
 import yaml,sys,json
-d = yaml.safe_load(open('docs/03-原型/原型功能清单.yaml'))
+d = yaml.safe_load(open('${TASK_DIR}/需求/原型功能清单.yaml'))
 for p in d.get('prototypes', []):
     if p.get('page_id') == 'plan-review':
         print(json.dumps(p.get('components', []), ensure_ascii=False, indent=2))
@@ -251,17 +256,17 @@ await page.locator('button:has-text("生成")').click();
 ### Step 5.2 LLM visual diff (fallback, cannot replace 5.1)
 
 Directly Read both files (multimodal visual understanding):
-1. Actual screenshot: `docs/04-测试/视觉对比/<page>.png`
+1. Actual screenshot: `${TASK_DIR}/测试/视觉对比/<page>.png`
 2. Prototype image: `docs/03-原型/<page>.png`
 
-Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
+Diff item by item, output `${TASK_DIR}/测试/视觉对比/<page>.diff.md`:
 
 ```markdown
 # Visual diff report: <page-name>
 
 **Page**: <URL>
 **Prototype**: docs/03-原型/<page>.png
-**Actual**: docs/04-测试/视觉对比/<page>.png
+**Actual**: ${TASK_DIR}/测试/视觉对比/<page>.png
 **Capture method**: Preview MCP / Playwright headless
 
 ## Overall alignment score: <X>%
@@ -291,9 +296,9 @@ Diff item by item, output `docs/04-测试/视觉对比/<page>.diff.md`:
 
 ## Step 6 (shared): Verdict + decision (dual threshold from 0.5.8 onward)
 
-> ⭐ **v0.8 — when there is NO prototype (`docs/03-原型/原型功能清单.yaml` has `prototypes: []`)**: Threshold 1 below does NOT apply (nothing to diff against). Verify against the **requirement-derived** checklist (`source: requirement`) instead, still take a full-page screenshot + check console/network, and (brownfield) compare against the **现状基线** `docs/03-原型/现状基线/<page>.png` to ensure untouched areas didn't regress, **and run Threshold 3 (设计质量) below — 无原型 ≠ 可以丑**. Do not block the commit on a non-existent prototype.
+> ⭐ **v0.8 — when there is NO prototype (`${TASK_DIR}/需求/原型功能清单.yaml` has `prototypes: []`)**: Threshold 1 below does NOT apply (nothing to diff against). Verify against the **requirement-derived** checklist (`source: requirement`) instead, still take a full-page screenshot + check console/network, and (brownfield) compare against the **现状基线** `${TASK_DIR}/需求/现状基线/<page>.png` to ensure untouched areas didn't regress, **and run Threshold 3 (设计质量) below — 无原型 ≠ 可以丑**. Do not block the commit on a non-existent prototype.
 >
-> ⭐ **v0.8 — brownfield (增量任务)**: the old prototype may be stale. Truth order = `新需求 > 当前 app 现状(现状基线) > 老原型`. Diff the new requirement's intended changes against the result, and diff everything else against 现状基线 (no regression). A 原型-vs-现状 conflict not covered by the requirement → `docs/00-需求/不确定项.md` ([必答]), not a fail.
+> ⭐ **v0.8 — brownfield (增量任务)**: the old prototype may be stale. Truth order = `新需求 > 当前 app 现状(现状基线) > 老原型`. Diff the new requirement's intended changes against the result, and diff everything else against 现状基线 (no regression). A 原型-vs-现状 conflict not covered by the requirement → `${TASK_DIR}/需求/不确定项.md` ([必答]), not a fail.
 
 **Threshold 1 (hard, only when the prototype checklist is non-empty): prototype checklist elements + interactions must be 100% implemented**
 
@@ -317,7 +322,7 @@ Only checked after threshold 1 passes:
 
 无原型时没有原型可比，但**不等于可以丑**。对截图逐项核：
 - **通用设计 checklist**：间距/留白一致（统一标尺，不是东一块西一块）· 视觉层级清晰（主次/字阶/权重）· 文字-背景对比度够（可读 + 可达性）· 元素对齐（网格/基线）· **空态/错误态/loading 态都有像样 UI**（不是裸"暂无数据"）· 响应式不破版。
-- **⭐ brownfield 风格一致性（硬性）**：色/字/圆角/间距/组件用法与**既有系统一致**——对照 `RECON.md` 设计系统 + `docs/03-原型/现状基线/` 同类样板页；**冒出新主色 / 换了组件库 / 间距圆角跟全站不一样 = 不通过**。这就是"与已有系统风格保持一致 + UIUX 友好"的那道闸。
+- **⭐ brownfield 风格一致性（硬性）**：色/字/圆角/间距/组件用法与**既有系统一致**——对照 `RECON.md` 设计系统 + `${TASK_DIR}/需求/现状基线/` 同类样板页；**冒出新主色 / 换了组件库 / 间距圆角跟全站不一样 = 不通过**。这就是"与已有系统风格保持一致 + UIUX 友好"的那道闸。
 - **判定**：明显不达标 → 回 fullstack-implementer 调 → 重截，达标才放行（软闸：不像"清单缺项"那样硬卡 commit，但必须**诚实记录分数 + 问题清单**，不许蒙混）。
 - **⭐ 同页组件一致性对照（v0.9.4，无原型/brownfield 必做）**：同一表单/同一页面内的**同类控件逐对核对**——两个下拉/两个上传/两个日期选择器，数据源方式、组件封装、交互风格必须同源同款；**不同源/不同风格 = 告警**（复盘 #3：同一表单里"规则分类"用 a-select、"风险指标"用查主库的 JDictSelectTag → 子库项目下拉恒空，presence 级检查抓不到）。核对时**每个下拉都真点开看有没有选项**，空下拉不算实现。
 - **装了 `ui-ux-pro-max` skill** → 跑它的 review/check 出更细评分与改进项（greenfield 选风格 / brownfield 查一致性都行）；没装则用上面的内置 checklist。
@@ -341,14 +346,14 @@ Only checked after threshold 1 passes:
 - **You must look at console + network**, not just the image (a white-screen page also looks fine in a screenshot)
 - **Be honest**: 80% is 80%, do not claim 90% just to pass
 - **After a successful login you must export `.auto-dev/state/auth.json`** (Preview path exports via preview_eval, Playwright path exports via ctx.storageState) — the e2e-engineer will reuse it later
-- **When the prototype image is missing**: write to docs/05-交付/阻塞登记.md L2, skip the prototype diff but still take a full-page screenshot as evidence + check console/network. **Brownfield**: capture/use `docs/03-原型/现状基线/<page>.png` as the regression reference instead of the prototype.
+- **When the prototype image is missing**: write to `${TASK_DIR}/交付/阻塞登记.md` L2, skip the prototype diff but still take a full-page screenshot as evidence + check console/network. **Brownfield**: capture/use `${TASK_DIR}/需求/现状基线/<page>.png` as the regression reference instead of the prototype.
 - **If reading the login captcha fails 3 times**: mark L1, request human help
 
 ## Failure handling
 
 | Failure | Handling |
 |---|---|
-| dev server cannot start | Check the launch log, write to docs/05-交付/阻塞登记.md L0 |
+| dev server cannot start | Check the launch log, write to `${TASK_DIR}/交付/阻塞登记.md` L0 |
 | Page is white screen | Use console errors + network to locate the root cause |
 | All screenshots are the login page | Login state lost, re-run Step 2.2 (fresh login) |
 | Captcha misrecognized | Retry 3 times, beyond that raise an L1 BLOCKER requesting human help |
@@ -361,7 +366,7 @@ Only checked after threshold 1 passes:
 ✅ Visual verification complete (<page>)
 - Capture method: Preview MCP / Playwright headless
 - Alignment: <X>%
-- Report: docs/04-测试/视觉对比/<page>.diff.md
+- Report: ${TASK_DIR}/测试/视觉对比/<page>.diff.md
 - console errors: N
 - Network anomalies: K
 - Login state: ✅ saved to .auto-dev/state/auth.json (if logged in)

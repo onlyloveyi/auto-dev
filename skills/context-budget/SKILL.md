@@ -43,7 +43,7 @@ estimated_tokens =
 
 ```
 if estimated_tokens < threshold:
-    → 单段执行（docs/02-计划/阶段切片.md 只有 1 个 Phase）
+    → 单段执行（${TASK_DIR}/计划/阶段切片.md 只有 1 个 Phase）
 elif estimated_tokens < threshold * 2:
     → 切 2 个 Phase
 elif estimated_tokens < threshold * 3:
@@ -59,7 +59,7 @@ else:
 - **Slice by business feature** (Phase1=login full stack, Phase2=list full stack, Phase3=edit full stack)
 - **Each Phase < 70% of the threshold** (leave headroom for unexpected exploration)
 
-## Output → write to the top of `docs/02-计划/阶段切片.md`
+## Output → write to the top of `${TASK_DIR}/计划/阶段切片.md`（TASK_DIR = 任务档案夹，由 dispatch prompt 提供）
 
 ```markdown
 ## context-budget分析
@@ -89,6 +89,6 @@ Output one line: `建议 --size <档>（理由：<命中的信号>）`, and hand
 
 ## When to invoke
 
-- When the architect generates docs/02-计划/阶段切片.md
+- When the architect generates ${TASK_DIR}/计划/阶段切片.md
 - When the user directly asks "roughly how many tokens will this task take"
 - Main agent sanity check before the Run stage begins
