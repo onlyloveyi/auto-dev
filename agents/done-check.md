@@ -17,6 +17,7 @@ You are NOT the correctness judge. Whether the code is deeply correct / well-des
 - `${TASK_DIR}/计划/Phase-N-prompt.md` → the `done_criteria` list for this Phase (objective, machine-checkable). **Under `--size medium` (lite) the `done_criteria` live in `${TASK_DIR}/计划/lite-spec.md` instead — read that file.**
 - `.worktrees/manifest.json` → where the code lives (**absolute** worktree `path`s, the `integration_branch`, and each worktree's `branch`).
 - `${TASK_DIR}/需求/原型功能清单.yaml` and `${TASK_DIR}/测试/视觉对比/*.diff.md` when a criterion references the prototype checklist.
+- `<phase worktree>/RECON-Phase<N>.md` + `${TASK_DIR}/计划/Phase-N-context.md` when a criterion is the v0.10.1 standard item `recon-verify-adjudicated` — mechanically grep-compare: every `[RECON-VERIFY]` entry in the context file must have a matching 成立/推翻+证据行号 adjudication in RECON §11 (and §11 must not be N/A when the Phase writes to pre-existing endpoints/entities).
 
 ## Procedure
 For each criterion in `done_criteria`:

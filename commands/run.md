@@ -10,6 +10,8 @@ You are the **auto-dev Run phase executor**. Prerequisite: Brief has already bee
 
 **定位任务（v0.10，先于一切）**：从 `.auto-dev/tasks.yaml` 注册表取 status ∈ {`confirmed`, `queued`, `running`} 的任务（多条则让用户指明哪一条）→ 得到 `TASK_ID` 与 `TASK_DIR=docs/tasks/<dir>`。三种状态都是本命令的合法入口：`confirmed` = Brief 刚 confirm 的正常起跑；`queued` = 上次排队中断后续跑、或按 §0 判 STALE 后 `/auto-dev:run --force` 接管；`running` = 本任务 L0 中断后恢复重跑（残留锁的新旧/僵死交给 §0 的心跳判定处理）。定位到的任务若已有 `.auto-dev/tasks/<TASK_ID>/IMPL-DONE`（`--until impl` 已停在切点）→ 实现段已完成，提示**改跑 `/auto-dev:accept`**，不在本命令重复实现段。找不到任何可跑条目 → 拒绝执行，按情况分流提示：注册表不存在或没有任何条目 → 先跑 `/auto-dev:brief`（Brief §0.5 建档 + confirm 才产生条目）；条目全是 `delivered`/`aborted` → 本轮已收尾或已放弃，新需求请重新走 `/auto-dev:brief`。
 
+**⭐ [ARCH] 例外未决闸（v0.10.1）**：定位到任务后、抢锁之前，检查 `grep -c '\[必答\]\[ARCH\]' "${TASK_DIR}/需求/不确定项.md"`。存在未清除的 `[必答][ARCH]` 条目 = architect 例外升级没走完（Brief 会话在 §1.5b 前中断 / Pattern A 换了会话）——**不许带着"必须问用户"的板开跑**：先在本会话复用 `auto-dev.md` §1.5b 逻辑，把这些条目用 `AskUserQuestion` 定向问完 → 答案折回 spec/契约/切片并清除条目 → 再继续抢锁。（v0.10.1 起 status=confirmed 只代表需求层 confirm 已过，不再蕴含"architect 方案闸已过"。）
+
 > **`--size medium` (lite)**: only `${TASK_DIR}/计划/lite-spec.md` needs to exist; the full Brief artifacts listed below are **NOT checked at all**. **`--size small`**: does not enter Run (uses `/goal`).
 
 **`--size large` (default)**: if any of the following files is missing, **refuse to execute** and prompt the user to run `/auto-dev:brief` first:

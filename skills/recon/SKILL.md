@@ -318,7 +318,7 @@ grep -rn "@DS(" backend --include=*.java | sed 's/:.*@DS(/ → @DS(/' | sort -u 
 
 **判据**：组件文档/实现里写死"查 sys_dict / 主库连接"的封装组件（表字典 select、字典标签、通用 code 翻译），**在子库业务模块中禁用**——子库表用「专用 API + 普通 select/options」替代。产出写进 RECON 陷阱清单：`❌ <组件> 恒查主库，本模块在 @DS 子库语境 → 用专用接口 + a-select`。**同理检查一切"链式查询/通用工具"是否跨数据源穿透**（同根问题：@AutoLog 字典噪音、lambdaQuery 穿透落主库——见 v0.9.4 复盘 #8"同根 L2"）。
 
-### 11. ⭐ 跨端写入校验一致性（v0.10.1；本 Phase 写既有端点/实体时必查，纯新增面写 N/A）
+### 11. ⭐ 跨端写入校验一致性（v0.10.1；本 Phase 写既有端点/实体时必查，**或** Phase-N-context 存在 `[RECON-VERIFY]` 条目时必查——两者都没有才写 N/A）
 
 ⚠️ **历史教训（v0.10.1 复盘 PG-10）**：architect 必答把"采购方式字段"定为"后端只存字符串、不校验"，实际后端 DTO 有 `@Pattern` 白名单 → 真登录建方案直接 400。这是**用户在 Brief confirm 里判不对的深层技术假设**——必须在写代码前用代码证据裁决，不猜、不问用户、也不信任何人拍的板。
 
@@ -369,6 +369,9 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## 7. 测试
 [...]
 
+## 8. 原型隐式交互（本 Phase 涉及原型 HTML 时必填；无原型写 N/A）
+[grep 出的拖拽/删除/新增/搜索/行内动作等隐式交互清单——逐条对应到本 Phase 实现项]
+
 ## 9. Brownfield 目标表 schema 分叉（brownfield 必填；greenfield 写 N/A）
 [已存在的目标表 vs 新实体的列定义分叉：过窄 varchar / NOT NULL 无默认 / 类型不符 / 本环境缺表——每条给出必须补的迁移动作]
 
@@ -397,7 +400,7 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 - **Must execute all applicable dimensions**: 1-8 always; 9 in brownfield; 10 on multi-datasource projects; 11 whenever this Phase writes to pre-existing endpoints/entities (write N/A where not applicable) — missing any applicable one does not count as a qualified RECON
 - **brownfield 必须捕获设计系统**（主色/字体/圆角/间距/组件用法/样板页，在维度 4 内）——它是"新增/改进 UI 与既有系统风格保持一致"的基准；greenfield 无既有系统则留待实现时定一套连贯的（见 `fullstack-implementer` Step 2）
 - **brownfield 必须跑维度 9**（对真实 datasource 探已存在目标表的列定义分叉）——写代码/迁移前就要发现"旧表列装不下新值 / NOT NULL 没人填"，别等 INSERT 被 catch 吞掉才在交付后暴露；`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op，**不能当作建对了表的证据**
-- **写既有端点/实体必须跑维度 11**（v0.10.1）——前端将提交的值域 ⊆ 后端校验白名单要用 grep 证据核实；architect 标 `[RECON-VERIFY]` 的技术假设逐条裁决，被推翻的假设绝不带进代码
+- **写既有端点/实体、或 Phase-N-context 有 `[RECON-VERIFY]` 条目，必须跑维度 11**（v0.10.1）——前端将提交的值域 ⊆ 后端校验白名单要用 grep 证据核实；architect 标 `[RECON-VERIFY]` 的技术假设**无论本 Phase 是否写既有面都要逐条裁决**（不许因"纯新增面"写 N/A 跳过裁决），被推翻的假设绝不带进代码
 - **"Cannot tell" is not an acceptable answer**; if you cannot tell, grep the existing code of the same type and look again
 - **No assumptions**: the project may use non-mainstream solutions (in-house ORM / in-house router); write whatever the recon finds
 - **Be honest**: if you cannot find it, write "unidentified"; do not fabricate

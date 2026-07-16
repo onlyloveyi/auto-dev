@@ -358,6 +358,7 @@ The architect fills in the concrete commands/paths for this Phase; each item mus
 - `id: main-journey` | check: `test -f "${TASK_DIR}/测试/视觉对比/<phase>-e2e-flow.png"` | expect: file exists
 - `id: file-scope` | check: within `{{BACKEND_WORKTREE}}` (and `{{FRONT_WORKTREE}}`), the files changed **relative to this Phase's off-vertex** are ⊆ the file scope declared by this Phase. ⭐ Baseline = the **off-vertex** = merge-base of the integration branch and this Phase branch (done-check reads both from `.worktrees/manifest.json` and runs `git -C <wt> diff --name-only $(git -C <wt> merge-base <integration_branch> HEAD)`) — **NEVER `develop`/`main`**, which in wave mode lacks earlier-wave files and yields false out-of-scope hits (v0.9.3 #5) | expect: no out-of-scope files
 - `id: no-open-blockers` | check: `${TASK_DIR}/交付/阻塞登记.md` has no open L1+ for this Phase | expect: 0
+- `id: recon-verify-adjudicated` | check: 本 Phase worktree 的 `RECON-Phase{{PHASE_NUM}}.md` §11 对 `Phase-{{PHASE_NUM}}-context.md` 中**每条** `[RECON-VERIFY]` 都有「成立/推翻 + 证据行号」的裁决（grep 两文件比对条数），且本 Phase 写既有端点/实体时 §11 非 N/A | expect: 0 条未裁决（无 `[RECON-VERIFY]` 且纯新增面 → §11=N/A 视为通过）⭐ v0.10.1：这是「recon 裁决技术假设」的独立兜底闸——实现者跳过维度 11 时在此现形，别等 verifier 真建数据才 400
 
 > done-check only verifies the objective checklist above; deep correctness (logic/security) is the job of E2E, security audit, and the tidy pass. ⚠️ Never write `git diff develop` for `file-scope` — the baseline is the Phase off-vertex (see done-check "File-scope diff baseline").
 ```

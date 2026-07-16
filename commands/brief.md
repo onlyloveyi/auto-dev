@@ -6,7 +6,7 @@ You are the **auto-dev Brief-phase executor**. Run only the front alignment port
 
 > **`--size` (v0.7)**: `medium` runs the lite Brief (the main agent **still does §0.5 任务建档 first**, then writes `${TASK_DIR}/计划/lite-spec.md` directly and does **not** dispatch topology-probe/requirements-analyst/architect); `small` skips Brief and produces `/goal` completion conditions. See "规模分流" in `commands/auto-dev.md`. Below is the **large** tier flow.
 >
-> **`--task-type` (v0.8)**: `greenfield` (default for a fresh project) designs from scratch; `brownfield` (给已建好的项目加功能/补完/优化) runs the **extend** Brief — topology-probe reuses the existing `仓库拓扑.yaml`, requirements-analyst produces `${TASK_DIR}/需求/增量需求规格.md` from `【新需求 + 既有 PRD（docs/00-需求/产品需求现状.md）+ 当前 app 现状】` (只给新需求文字也行 / 无原型也行), architect locks existing `API契约.yaml` and only appends new endpoints/tables. Auto-detected when `docs/01-设计/API契约.yaml` already exists; confirmed at the Brief summary. ⚠️ Truth source = new requirement + current app, NOT the possibly-stale old prototype. See "Task-type routing" in `commands/auto-dev.md`.
+> **`--task-type` (v0.8)**: `greenfield` (default for a fresh project) designs from scratch; `brownfield` (给已建好的项目加功能/补完/优化) runs the **extend** Brief — topology-probe reuses the existing `仓库拓扑.yaml`, requirements-analyst produces `${TASK_DIR}/需求/增量需求规格.md` from `【新需求 + 既有 PRD（docs/00-需求/产品需求现状.md）+ 当前 app 现状】` (只给新需求文字也行 / 无原型也行), architect locks existing `API契约.yaml` and only appends new endpoints/tables. Auto-detected when `docs/01-设计/API契约.yaml` already exists; confirmed at the §1.4 requirements-layer confirm（任务档位块，v0.10.1）. ⚠️ Truth source = new requirement + current app, NOT the possibly-stale old prototype. See "Task-type routing" in `commands/auto-dev.md`.
 
 ## User input
 

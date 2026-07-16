@@ -161,7 +161,7 @@ LOOSE_DIR=$(ls -d */ 2>/dev/null | grep -vE "^(backend|front|frontend|ai|mobile|
 
 - If `$ARGUMENTS` is a path, Read those files. **If the path is an Office doc (.docx/.xlsx/.pptx) or PDF that may hold screenshots + 文字标注, you do NOT pre-convert it — `@requirements-analyst` normalizes it (extracts text + embedded images with order/association preserved; mechanism left to that agent, not a hardcoded pipeline — see its Workflow Step 1).**
 - If it is a description, treat it directly as the requirements text
-- **Determine task-type** (see "Task-type routing" above): detect greenfield vs brownfield (auto unless `--task-type` passed). In **brownfield**, treat the input as the **incremental requirement** (即便只给一段新需求文字也可以) and run steps 1.2–1.4 in their **extend** variants.
+- **Determine task-type** (see "Task-type routing" above): detect greenfield vs brownfield (auto unless `--task-type` passed). In **brownfield**, treat the input as the **incremental requirement** (即便只给一段新需求文字也可以) and run steps 1.2–1.3 and 1.5 (architect) in their **extend** variants（§1.4 confirm 本身无 extend 之分）.
 - Locate the associated prototype (`docs/03-原型/` or user-specified). **If no prototype is found**: that is OK — do not block. Tell requirements-analyst the prototype is absent; it will produce a spec-driven feature checklist (`原型功能清单.yaml` with `prototypes: []`) and add a `[必答]` open question "是否有 UI 原型？没有则按需求/现状驱动实现"。In brownfield this is the normal case (现状基线 replaces the prototype as the visual reference).
 
 ### §0.5 任务建档（v0.10，dispatch 任何 agent 之前）

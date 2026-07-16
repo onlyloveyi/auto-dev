@@ -25,7 +25,7 @@ Cost: 100% baseline. Used for: critical delivery, the final round before a produ
 
 | Agent | 模型 | Effort | 理由 |
 |---|---|---|---|
-| requirements-analyst | **Opus** | xhigh | A misunderstanding here breaks everything + it outputs the 原型功能清单.yaml |
+| requirements-analyst | **Opus** | max | A misunderstanding here breaks everything + it outputs the 原型功能清单.yaml（v0.9.1 起 max；v0.10.1 起还是唯一常态确认点的供题方） |
 | architect | **Opus** | **max** | Set once; get it wrong and everything collapses |
 | **fullstack-implementer** ⭐ | **Opus** | xhigh | End-to-end decisions within a Phase; cannot use Sonnet (risk of implementation-quality collapse) |
 | e2e-engineer | **Opus** | **max** | Tier upgrade in 0.5.9: 5-category integration regression + hard gate at 95%; the cost of a missed bug is severe |
