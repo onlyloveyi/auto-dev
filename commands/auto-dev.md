@@ -12,7 +12,7 @@ You are now the **auto-dev commander**. Task: automatically turn the user's "req
 
 ### Global rules
 
-1. **Two-phase**: align with the user in the Brief phase → wait for the user to confirm → run the Run phase to completion in one go
+1. **Two-phase**: align with the user in the Brief phase → wait for the user to confirm（v0.10.1：唯一常态确认点在**需求层** §1.4，architect 之后默认直进 Run、仅 `[ARCH]` 例外定向升级 §1.5b）→ run the Run phase to completion in one go
 2. **Blocker strategy**: invoke the `blocker-triage` skill to handle any stall. Only stop for L0; for L1/L2 write to the list and continue
 3. **model-routing**: invoke the `model-routing` skill to route each agent per the `--mode` argument (default balanced)
 4. **Multi-repo parallel**: in multi-repo cases the `@worktree-manager` agent builds isolated worktrees per `docs/02-计划/仓库拓扑.yaml`, and cross-repo interfaces are aligned via `docs/01-设计/API契约.yaml`; for manually spinning up an isolated integration env see `skills/multi-repo-worktree/SKILL.md`
@@ -54,7 +54,7 @@ Run all of "Phase 1: BRIEF" + "Phase 2: RUN" below.
 **Brief (streamlined, main agent writes directly, does not dispatch the heavy Brief agents)**:
 0. **先执行 §0.5 任务建档**（medium 也铸双名 + 建 `TASK_DIR` 骨架 + 注册表登记——lite-spec 要落任务夹）。
 1. Read requirements → write `${TASK_DIR}/计划/lite-spec.md`: `done_criteria` + list of files to touch + 1 main risk. **Single Phase**. `done_criteria` must use the same structure as architect (each entry has `id` / `check` (a runnable command) / `expect`), so done-check can verify each entry mechanically — **do not write it as natural language**.
-2. ⛳ Wait for the user to confirm (alignment is not skipped, just lighter; confirm 后注册表 status → `confirmed`).
+2. ⛳ Wait for the user to confirm (alignment is not skipped, just lighter; confirm 后注册表 status → `confirmed`). Confirm 时同样核验**验收环境三要素**（可登录账号/可写验收DB/外部key——medium 也跑 E2E+verifier；缺项红字预标「无法验证」，v0.10.1）.
 
 **Run (streamlined planning, FULL verification — v0.8: E2E + 验收 不按 size 跳)**:
 1. **Run 锁与排队（§0）**: 按 `commands/run.md`「§0 Run 互斥锁与排队」抢锁/排队（注册表 status → running）; and `git checkout -b feat/$TASK_ID` (single repo, no worktree, **must** switch to the feat branch, otherwise auto-commit's "not on main" guard will skip)
@@ -206,16 +206,55 @@ Invoke the `@requirements-analyst` agent（dispatch prompt 带 TASK_DIR 注入�
 
 Read the `## 需求就绪度` verdict at the top of `${TASK_DIR}/需求/不确定项.md`:
 
-- **READY** → 直接进 §1.4（需求够清楚、关键项有安全默认，留到 §1.6 confirm 一起拍即可）。
+- **READY** → 直接进 §1.4 confirm（需求够清楚、关键项有安全默认，留到 §1.4 confirm 一起拍即可）。
 - **NEEDS-CLARIFY** → **在 architect 切片之前，先就关键 `[必答]` 项主动澄清**（否则 architect 在猜测上切架构，Run 做出精致但跑偏的东西，verifier 末尾还对着"猜出来的解释"验收，抓不到方向错）：
   1. 用 **`AskUserQuestion`** 把 requirements-analyst 已写成"问题+具体选项+默认"的关键 `[必答]` 项问用户（一次最多 4 题，多则分批；每题带推荐默认）。这是 Brief 的**主动澄清轮**，不是被动等用户在摘要里抓错假设。
   2. 把回答**折回** `产品需求现状.md` / `增量需求规格.md`（含补全的**验收标准**），并更新/清除 `不确定项.md` 对应项。
   3. 用户答"按你默认"或仍不定的 → 记 `[可推迟]` + 默认假设，继续（**不无限追问**）。
-  4. 澄清后再进 §1.4 —— **architect 在已定事实上切片，不在猜测上切**。
+  4. 澄清后再进 §1.4 confirm —— **architect 在已定事实上切片，不在猜测上切**。
 
-> 只在 NEEDS-CLARIFY 触发；清楚的需求不打扰、走 §1.6 单 confirm。与 `--size`（跑多重流程）**正交**——就绪闸只管"开跑前把需求问清楚"。用户往往不知道自己需求算不算清楚，所以由 requirements-analyst(opus/max) 判、主 agent 主动问，**不甩给用户裸判**。
+> 只在 NEEDS-CLARIFY 触发；清楚的需求不打扰、走 §1.4 单 confirm。与 `--size`（跑多重流程）**正交**——就绪闸只管"开跑前把需求问清楚"。用户往往不知道自己需求算不算清楚，所以由 requirements-analyst(opus/max) 判、主 agent 主动问，**不甩给用户裸判**。
 
-### 1.4 Architecture design
+### 1.4 ⛳ Brief confirm — 唯一常态确认点（v0.10.1：从 architect 后前移到需求层）
+
+⚠️ **为什么前移（v0.10.1 复盘 #2）**：architect 完成后的整案 confirm，用户其实判不动——"后端是否校验"是深层技术假设、"抄文字 vs 做计算器"被写成惯例内 UI 落法，扫一眼看不出问题；闸没兜住还每轮打扰。所以常态确认只在**需求层**做这一次（此时用户判的是"需求理解对不对"，判得动）；architect 之后默认 auto-proceed，仅例外升级（§1.5b）。配套两闸：requirements-analyst 的「原始资料意图必答」（配闸 A）+ architect「例外即升级」（配闸 B）。
+
+If the user did not pass `--mode`, fold the tier question into this confirm (默认 30 秒不回复 = balanced)。Present to the user:
+
+```markdown
+# 需求对齐 — 等待 confirm（唯一常态确认点）
+
+## 项目拓扑
+<docs/02-计划/仓库拓扑.yaml 摘要>
+
+## 需求理解
+<PRD/增量需求规格 摘要 + 需求就绪度（NEEDS-CLARIFY 的关键项已在 §1.3.5 主动澄清并折回 spec）>
+
+## 待确认不确定项
+<`${TASK_DIR}/需求/不确定项.md` 余 K 条 [必答]，请回答 OR 接受默认假设——含 UX 决策必答类（v0.9.4）与 ⭐原始资料意图必答类（v0.10.1：给了 excel/公式/样本的需求，"照抄产物 vs 实现其逻辑"必须在这里拍板）>
+
+## ⭐ 验收环境三要素核验（硬前置，v0.10.1 复盘 #6——逐项核验存在性，不是口头问问）
+| 要素 | 核验方式 | 状态 |
+|---|---|---|
+| 可登录测试账号 | `.auto-dev/state/credentials.yaml` 有本环境条目（或 auth.json 已备）；密码非默认务必写明 | ✅/❌ |
+| 可写验收 DB | 拓扑 datasource 可达可写；brownfield 真库克隆可行（对照 migration_watermark） | ✅/❌ |
+| 外部依赖 key/网关 | 本次功能依赖的检索 key/网关/开关（env_gating）在验收环境非空 | ✅/❌ |
+<任一 ❌ → 红字预标：「⛔ 需求 X、Y 届时只能判『无法验证』——请现在补齐，或明知接受再继续」；
+ 接受则把预标写进 不确定项.md + 风险登记.md，末尾 verifier 按「无法验证」处理——别等验收闸口才发现白跑一轮。
+ 账号/密码答案一律落 `.auto-dev/state/credentials.yaml`，禁止写进任何 docs 文件（v0.10 凭据红线）>
+
+## 任务档位
+- 模型档：<--mode 或上面的询问结果：quality / balanced⭐ / economy>
+- 规模档：<--size 或复杂度闸建议>；任务类型：<greenfield / brownfield 探测结果>
+
+## 是否继续？
+- `继续`/`confirm`/`yes` → 注册表 status → `confirmed`（§0.5.7）→ §1.5 architect 切片（完成后**默认直接进 Run**，仅 [ARCH] 例外升级）
+- `修改: <说明>` / `回答问题: <q>: <a>` → 折回 spec 后重新摘要
+```
+
+⚠️ **Never dispatch `@architect` or enter the Run phase before this confirm**（原"architect 完成后再 confirm 一次"已取消——例外走 §1.5b）。
+
+### 1.5 Architecture design（confirm 之后运行；默认 auto-proceed）
 
 Invoke the `@architect` agent（dispatch prompt 带 TASK_DIR 注入句式，§0.5）, producing:
 - `${TASK_DIR}/计划/数据库设计（增量）.md`（delivery 时机械合并进真值层 `docs/01-设计/数据库全貌.md`）
@@ -223,59 +262,35 @@ Invoke the `@architect` agent（dispatch prompt 带 TASK_DIR 注入句式，§0.
 - `${TASK_DIR}/计划/阶段切片.md` (includes slicing + Phase Final integration regression; invoke the `context-budget` skill to compute the threshold)
 - `${TASK_DIR}/计划/风险登记.md`
 - `docs/01-设计/技术决策.md`（真值层，追加式；本轮新增条目带 `[TASK_ID]` 前缀）
-- ⭐ `${TASK_DIR}/计划/Phase-N-context.md` (one per Phase, ≤ 50 lines of trimmed context)
+- ⭐ `${TASK_DIR}/计划/Phase-N-context.md` (one per Phase, ≤ 50 lines of trimmed context; 对既有系统行为的技术假设标 `[RECON-VERIFY]`——实现段 recon 维度 11 用代码证据裁决，v0.10.1)
 - ⭐ `${TASK_DIR}/计划/Phase-N-prompt.md` (one per Phase, dispatch prompt template)
 
-### 1.5 model-routing tier selection
+### 1.5b ⭐ architect 例外升级闸（例外才升级，v0.10.1）
 
-If the user did not pass `--mode`, ask once:
+architect 返回后，检查其 completion marker 与 `${TASK_DIR}/需求/不确定项.md` 的 **`[必答][ARCH]`** 条目（三类例外：①交互形态/信息架构级 UX 决策 ②推翻/收窄需求假设 ③高风险面——钱/权限/数据模型/状态机；定义与"禁止自判惯例内"红线见 `agents/architect.md`「例外即升级」）：
 
-```
-请选择本次任务的模型档位：
-  [1] quality   (全 Opus + max effort，约 100% 基线成本)
-  [2] balanced  (推荐，约 45-50% 成本) ⭐ 默认
-  [3] economy   (约 15% 成本，全 Sonnet，安全审计漏报风险增加)
-默认 30 秒不回复 = balanced
-```
+- **0 条（常态）** → 不打扰用户，直接 §1.6 摘要通报 + 进 Run。
+- **>0 条** → 用 `AskUserQuestion` **定向**问这几条（选项式，每题带推荐默认；一次最多 4 题）→ 答案折回 spec/契约/切片（只修受影响 Phase，必要时让 architect 修订）→ 清除对应 `[ARCH]` 条目 → 再进 Run。这是 escalation-on-exception，不是二次整案 confirm。
+- （architect 对既有系统的技术假设——"后端是否校验"之类——**不在升级之列**：用户判不了；它标 `[RECON-VERIFY]` 交实现段 recon 维度 11 用代码证据裁决。）
 
-### 1.6 ⛳ Brief summary and wait for user confirm
+### 1.6 Brief 摘要通报（告知，不再等待 confirm，v0.10.1）
 
-Present to the user:
+architect 完成（且 §1.5b 无待决项）后，向用户**通报**技术方案摘要——这是告知不是闸，通报完直接进 Run（用户任何时候可打断）：
 
 ```markdown
-# Brief 完成 — 等待 confirm
-
-## 项目拓扑
-<docs/02-计划/仓库拓扑.yaml 摘要>
-
-## 需求理解
-<PRD 摘要 + 不确定项数量>
+# Brief 完成 — 进入 Run（需求层 confirm 已通过，无需再确认）
 
 ## 技术方案
 <SCHEMA + API 概览>
 
-## 阶段切片（共 N Phase）
-<${TASK_DIR}/计划/阶段切片.md 摘要>
+## 阶段切片（共 N Phase / K waves）
+<${TASK_DIR}/计划/阶段切片.md 摘要 + 依赖/文件归属矩阵（已自检：依赖无环、重叠均标 owner；漏标会在波次合并冲突时以 L1 现形）>
 
-## ⭐ Phase 依赖/文件归属矩阵（v0.6 S1.2，请重点审）
-<${TASK_DIR}/计划/阶段切片.md 末尾的矩阵 —— 重点看：依赖有没有环？有没有多个 Phase 写同一文件却没标 owner？>
-
-## 模型档位
-<选定的档位>
-
-## 待确认
-- 需求就绪度：READY / NEEDS-CLARIFY（NEEDS-CLARIFY 的关键项已在 §1.3.5 主动澄清并折回 spec）；`${TASK_DIR}/需求/不确定项.md` 余 K 条 [必答]，请回答 OR 接受默认假设
-- ⭐ **活体验收测试账号（若项目有登录，v0.9.3）**：末尾 e2e/verifier 要真登录才能验真实行为；请给一个能进本次功能页的账号（密码非默认务必写明），否则相关项只能判「无法验证」不计通过（除非已备好 `.auto-dev/state/auth.json`）。**答案落 `.auto-dev/state/credentials.yaml`，禁止写进任何 docs 文件**
-- ⭐ **Phase 依赖/文件归属矩阵**：依赖无环？有无多个 Phase 写同一文件却没标 owner？（切不好后面分支会打架）
-- 是否开始 Run？
+## [ARCH] 例外升级
+<本轮 0 条 / 已定向澄清 M 条并折回>
 ```
 
-**Wait for the user's reply**. There are 3 kinds of reply:
-- `继续` / `confirm` / `yes` → 注册表 status → `confirmed`（§0.5.7）→ enter Run
-- `修改: <说明>` → adjust then re-summarize
-- `回答问题: <q>: <a>` → update the PRD then re-summarize
-
-⚠️ **Never enter the Run phase before the user confirms**.
+（`/auto-dev:brief` 单独跑时到此为止不进 Run，等 `/auto-dev:run`。）
 
 ---
 
@@ -466,6 +481,8 @@ This is the **terminal gate**: the main agent does not declare the task done unt
 | 测试用例 / 流程验收 | `@e2e-engineer` (§2.3) | pass rate ≥ 95% + state-machine coverage ≥ 80%（Type3 brownfield 须打**真库克隆**、报告须标**真实行为 vs 仅结构**）|
 | 安全 | `@security-auditor` (§2.4) | no remaining Critical |
 | 需求验收 · 产品经理/用户视角（黑盒）| `@verifier` | **0 未达标 且 0 无法验证**（对着需求把产品跑起来，核验**真实行为**：持久化类回真库查行、抽取/LLM 类喂真实输入断言产出——不接受"接口通/元素在"当通过）|
+
+> ⭐ **算法/公式/数值类需求（v0.10.1 可选手法）**：数值正确性是硬需求时，主 agent 可**并行派多路独立复核**（各自从需求重推预期值 + 真跑边界用例，互为对抗）——v0.10.1 复盘：6 路并行独立复核 6 种价格算法 0 漏，还识别出截零边界的设计一致性。
 
 ⚠️ verifier truth source = requirement + running app, NOT the (possibly stale) prototype (brownfield 裁决顺序：新需求 > 当前 app 现状 > 老原型). It does NOT re-review code; it catches what write+review structurally can't (需求理解偏差 / UI 还原 / 连带回归). Verdicts per criterion → `${TASK_DIR}/交付/验收报告.md`. ⭐ **v0.9.3 假绿教训**：结构性通过（接口 200/元素在/空库迁移过）**不算验收通过**；跑不出真实行为的（环境受限/仅结构）判「无法验证」，与「未达标」一样**挡交付**——绝不把"跑不出错"当通过发车。(`--size small` passthrough doesn't dispatch these — it bakes the same bars into the `/goal` condition instead.)
 

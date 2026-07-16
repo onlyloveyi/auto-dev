@@ -138,6 +138,7 @@ Per the contract in docs/01-设计/API契约.yaml:
 - Mapper (MyBatis-Plus) / Repository (JPA) per the choice recorded in RECON.md
 - Service implements the full business logic; **all SQL must be parameterized** (string concatenation is not allowed)
 - Controller wraps the return value with the project's unified Result<T>
+- ⭐ **异步回填红线（v0.10.1 复盘 #5）**：后台异步任务（生成/回填/轮询补全）写**用户可编辑字段**前，必须先检查用户态（状态字段/版本号/最后编辑者）——用户已编辑或"选用未确认"的内容**不得被后台无条件覆盖**（教训：`generateOneSection` 无条件写 editor_content，用户选用的候选切章回来就没了）。对应前端配对要求见 Step 2.3
 
 #### 1.2.1 ⭐ OpenAPI x-extensions auto-landed (mandatory from 0.5.8)
 
@@ -227,6 +228,7 @@ Other requirements:
 - Forms must have frontend validation (aligned with backend validation)
 - Error states must have UI feedback
 - State store (Pinia / Vuex) per project convention
+- ⭐ 用户的"采纳/选用/编辑"等改数据动作必须**即时落库**（不是只改本地组件状态）——否则切页即丢，且后台异步生成会覆盖它（与 Step 1.2 异步回填红线成对，v0.10.1 复盘 #5：`onAdopt` 只改本地不落库）
 
 **2.4 Visual verification (mandatory, must not skip)**
 

@@ -134,7 +134,7 @@ agents:
 
 ## 何时调用
 
-- The last step (1.5) of the Brief phase asks the user to pick a mode
+- The Brief 需求层 confirm (§1.4, v0.10.1 — the pipeline's only routine confirm point) asks the user to pick a mode
 - Before the main conversation dispatches a subagent, consult the routing table
 - When the user asks "how much will this run cost", provide an estimate
 

@@ -100,6 +100,11 @@ Write `contract-regression.spec.ts`: take the set of endpoints used by Phase N-1
 - ⚠️ **历史教训（v0.9.4 复盘 #8）**：run 重造了"规则维护"表单，却没点过同一弹窗里既有的"输入即新建分类"按钮——其 `lambdaQuery` 链式查询跨数据源穿透落主库（b852471 整合期引入的存量病），带病上线后才在用户真机暴露。旧按钮在被改页面上 = 本次交付的一部分。
 - 与 recon 维度 10 呼应：点击中发现下拉恒空/字典穿透 → 同根问题（@DS 语境），按 L1 记并提示扫同类。
 
+**⭐ 异步竞态用例（v0.10.1，凡"后台异步生成/回填"与"用户可编辑"写同一数据的页面必做）**：契约回归和旅程用例都是"等后台完成再操作"的顺序脚本，抓不到**用户中途操作 vs 后台异步写入**的竞态。对每个存在后台异步任务（生成任务/轮询回填）写用户可编辑字段的页面，补两条用例：
+1. **正向竞态**：用户编辑/选用候选（**未确认**）→ 切走该章节/页面 → 等后台生成完成 → 切回，断言**用户未确认的内容没有被后台产出覆盖**。
+2. **反向竞态**：后台生成完成后用户再编辑并保存，断言保存结果不被迟到的旧任务回写覆盖。
+- ⚠️ 历史教训（v0.10.1 复盘 #5，真机使用才暴露）：资格章用户"选用"候选后切章回来，内容被后台 `generateOneSection` **无条件写 editor_content** 覆盖；前端 `onAdopt` 又只改本地不落库——两端各错一半，顺序脚本全绿。与 fullstack-implementer Step 1.2 的"异步回填红线"成对：那是写代码时的防线，这是回归时的闸。
+
 #### Type 3: Flyway round-trip
 
 ⚠️ **Historical lesson (v0.9.3 retro, KB-05)**: replaying migrations onto an **empty** DB gives a false green in brownfield. New migrations often use `CREATE TABLE IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS`; against an empty DB they all "succeed", so the report says schema ✅ — but the **real** target DB already has an older, divergent version of those tables (e.g. `role varchar(8)` too narrow, `user_id NOT NULL` with no default), where the same `IF NOT EXISTS` migration is a **no-op** and the app's INSERT silently fails. The empty-DB run cannot see divergence it never created.

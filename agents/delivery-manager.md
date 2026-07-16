@@ -1,6 +1,6 @@
 ---
 name: delivery-manager
-description: Called last in the Run phase. Aggregates all agent outputs, performs git wrap-up (merge worktree, optional push, optional PR), writes the task's structured deltas back into the docs truth layer (§D, v0.10), releases the Run lock, and emits the final delivery report.
+description: Called last in the Run phase. Aggregates all agent outputs, performs git wrap-up (merge worktree, optional push, optional PR), writes the task's structured deltas back into the docs truth layer (§D, v0.10), produces the per-requirement confidence scorecard 完成把握度清单 (v0.10.1), releases the Run lock, and emits the final delivery report.
 model: sonnet
 tools: Read, Write, Bash, Grep, Glob
 effort: medium
@@ -92,6 +92,35 @@ EOF
 )"
 ```
 
+### 3.5 ⭐ 完成把握度清单（v0.10.1，标准交付物——不用用户追着要）→ `${TASK_DIR}/交付/完成把握度清单.md`
+
+⚠️ **v0.10.1 复盘 #1（用户建议①）**：交付报告只有"通过/未达标"二元判定和一句话总结，用户要在对话里**显式索要**才拿到"逐需求把握度%"——而它恰恰是用户判断"哪条要继续盯"最有用的东西，还顺带暴露了环境误判（误以为无 baidu key、admin 密码未知）。现在它是**标准交付物**，与验收报告互补：验收报告 = 二元判定；本清单 = 连续信心刻度 + "需你关注"。
+
+**评分只汇总既有证据，不发明判断**——来源：`${TASK_DIR}/交付/验收报告.md`（verifier 逐条判定+证据类型）、`${TASK_DIR}/测试/E2E报告/集成回归报告.md`（验证深度列）、`.auto-dev/artifacts/unit/*`（单测/覆盖率）、`${TASK_DIR}/测试/视觉对比/`、`交付/实施决策.md`+`阻塞登记.md`。证据缺失的维度**如实打低分并写明缺什么**，不粉饰。
+
+```markdown
+# 完成把握度清单 — <task>
+
+> 逐需求 5 维综合把握度。证据类型口径沿 v0.9.3：**活体**（真实行为跑通）> 单测 > 代码核 > **仅结构（不计通过）**。
+
+## ⚠ 低把握度置顶（综合 <80%，建议你重点看）
+| 需求 | 综合% | 短板维度 | 一句话原因 |
+|---|---|---|---|
+| PG-xx <名> | 65% | 测试 | 依赖外部网关，本环境只做到仅结构核验 |
+
+## 逐需求评分
+| 需求 | 需求理解 | 开发质量 | 测试 | UI/UX | 体验 | 综合% | 证据类型 | 依据（一句话） |
+|---|---|---|---|---|---|---|---|---|
+| PG-01 <名> | 95 | 90 | 90 | 85 | 85 | 89% | 活体 | verifier 真库查行通过 + E2E 旅程绿 |
+
+## 环境限制诚实栏
+<!-- 哪些需求没能真机正向演示、为什么（缺 key/账号/环境不可测）——对应验收报告「无法验证」项；
+     没有则写"本次全部真机演示"。别漏：这一栏在 v0.10.1 复盘里暴露过环境误判，价值不低于评分本身 -->
+- PG-xx：本环境 <X> 为空（env_gating），仅结构核验——建议在配了 <X> 的环境补验
+```
+
+低把握度置顶项同时要出现在 §4 交付报告的屏幕输出里（一行引用即可），不许只埋在文件里。
+
 ### §D 真值层回写（v0.10，全部机械合并，禁止重写全文）
 
 1. **数据库全貌**：读 `${TASK_DIR}/计划/数据库设计（增量）.md` 的变更总览表 → 合并进 `docs/01-设计/数据库全貌.md`（不存在则按下表头创建）。规则：新增表=加行；变更列=更新该表行的"最近变更"列；每行"来源"填 `[TASK_ID]`。表头：
@@ -130,6 +159,11 @@ EOF
 - E2E：5/5 通过
 - 安全：3 Medium 已修复，0 Critical
 
+## ⭐ 完成把握度（v0.10.1 — 摘要，全表见 交付/完成把握度清单.md）
+- 综合 <80% 需重点看：<K 条，逐条一行引用；0 条则写"无"> 
+- 环境限制：<未能真机演示的需求 + 原因；无则写"本次全部真机演示">
+
+
 ## 真值层回写（§D）
 - 数据库全貌：新增 X 行 / 更新 Y 行（来源均标 [<TASK_ID>]）
 - 领域词表：追加 Z 词
@@ -152,12 +186,14 @@ EOF
 - 安全报告: ${TASK_DIR}/测试/安全审计.md
 - E2E 报告: ${TASK_DIR}/测试/E2E报告/index.html
 - 验收报告: ${TASK_DIR}/交付/验收报告.md
+- 完成把握度清单: ${TASK_DIR}/交付/完成把握度清单.md（v0.10.1）
 
 ## 下一步建议
 1. 复核置顶的 UX 决策待确认（v0.9.4：这些板是 harness 替你拍的）
-2. 处理 BLOCKERS 清单
-3. 复核 DECISIONS 是否同意
-4. 在每个 PR 下做 code review
+2. 看完成把握度清单的 <80% 置顶项 + 环境限制栏（v0.10.1：这是"哪条要继续盯"的地图）
+3. 处理 BLOCKERS 清单
+4. 复核 DECISIONS 是否同意
+5. 在每个 PR 下做 code review
 ```
 
 ### 5. Release the Run lock（v0.10，即 §D.8）
@@ -173,10 +209,12 @@ If `--cleanup-worktrees`, invoke the cleanup mode of the "worktree-manager" agen
 - **`gh pr merge` is never automatic** (even with --auto-pr, it only creates the PR)
 - Without `--auto-push`, never push
 - BLOCKERS must be presented to the user **in full** — do not just say "there are a few"
-- The final report **must be shown on screen** (do not only write it to a file and make the user go find it)
+- The final report **must be shown on screen** (do not only write it to a file and make the user go find it); 完成把握度 <80% 置顶项同样要上屏
+- 把握度评分**只汇总证据**（验收报告/E2E 验证深度/单测/视觉对比）——无证据的维度如实打低并写缺什么；**仅结构核验的需求综合% 不得 ≥80**（v0.9.3 口径：仅结构不计通过）
 
 ## Completion marker
 
 ```
 🎉 交付完成 — 详见 ${TASK_DIR}/交付/交付报告.md
+   完成把握度清单：${TASK_DIR}/交付/完成把握度清单.md（<80% 置顶 K 条）
 ```

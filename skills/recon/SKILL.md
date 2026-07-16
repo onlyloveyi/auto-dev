@@ -19,9 +19,9 @@ description: Before touching the keyboard to write code, scan the worktree to fi
 - Current Phase description (to know which modules will be written this time)
 - `TASK_DIR`（任务档案夹，由 fullstack-implementer 的 dispatch prompt 提供，任务级文档如 原型功能清单.yaml 从它下面读）
 
-## 8 (+1 brownfield) recon dimensions (cannot be skipped)
+## 11 recon dimensions (cannot be skipped)
 
-> Items 1-7 are the baseline project-convention scan; item 8 is the static analysis of implicit interactions in the prototype HTML involved in this Phase (mandatory since 0.5.8); item 9 is the brownfield target-table schema-divergence probe against the **real** datasource (mandatory in brownfield since v0.9.3 — it's what catches "new entity vs pre-existing divergent table" before the write silently fails).
+> Items 1-7 are the baseline project-convention scan; item 8 is the static analysis of implicit interactions in the prototype HTML involved in this Phase (mandatory since 0.5.8); item 9 is the brownfield target-table schema-divergence probe against the **real** datasource (mandatory in brownfield since v0.9.3 — it's what catches "new entity vs pre-existing divergent table" before the write silently fails); item 10 is the dict/dropdown component datasource-ownership probe (mandatory on multi-datasource projects since v0.9.4); item 11 is the cross-end write-validation consistency probe (mandatory whenever this Phase writes to pre-existing endpoints/entities, since v0.10.1 — it is also the adjudicator for the architect's `[RECON-VERIFY]` assumptions).
 
 ### 1. Database and migration
 
@@ -318,6 +318,25 @@ grep -rn "@DS(" backend --include=*.java | sed 's/:.*@DS(/ → @DS(/' | sort -u 
 
 **判据**：组件文档/实现里写死"查 sys_dict / 主库连接"的封装组件（表字典 select、字典标签、通用 code 翻译），**在子库业务模块中禁用**——子库表用「专用 API + 普通 select/options」替代。产出写进 RECON 陷阱清单：`❌ <组件> 恒查主库，本模块在 @DS 子库语境 → 用专用接口 + a-select`。**同理检查一切"链式查询/通用工具"是否跨数据源穿透**（同根问题：@AutoLog 字典噪音、lambdaQuery 穿透落主库——见 v0.9.4 复盘 #8"同根 L2"）。
 
+### 11. ⭐ 跨端写入校验一致性（v0.10.1；本 Phase 写既有端点/实体时必查，纯新增面写 N/A）
+
+⚠️ **历史教训（v0.10.1 复盘 PG-10）**：architect 必答把"采购方式字段"定为"后端只存字符串、不校验"，实际后端 DTO 有 `@Pattern` 白名单 → 真登录建方案直接 400。这是**用户在 Brief confirm 里判不对的深层技术假设**——必须在写代码前用代码证据裁决，不猜、不问用户、也不信任何人拍的板。
+
+```bash
+# ① 本 Phase 要写入的既有 DTO/Entity 字段——枚举后端校验注解
+grep -rn "@Pattern\|@NotNull\|@NotBlank\|@Size\|@Min\|@Max\|@Valid" \
+  backend/**/<touched-dto-or-entity>*.java | head -20
+# ② Controller/Service 入口的手写白名单/枚举校验
+grep -rn "IllegalArgument\|白名单\|ALLOWED_\|VALID_\|Enum.valueOf" \
+  backend/**/<touched-controller-or-service>*.java | head
+# ③ 数据库层约束（CHECK/枚举列）——维度 9 探真库时顺带取
+```
+
+**判据与产出**：
+- 前端本次将提交的**每个值**（枚举值/格式/长度）必须 ⊆ 后端校验白名单 ∩ DB 约束。发现"计划写入的值 ∉ 白名单" → 陷阱清单记 `❌ <字段>：前端将提交 <值>，后端 @Pattern 只允许 <集合> → 改前端取值 or 扩白名单（按需求判，扩白名单属契约变更要记实施决策）`。
+- **`[RECON-VERIFY]` 裁决义务**：Phase-N-context.md「Key decision points」里 architect 标了 `[RECON-VERIFY]` 的假设，逐条给出代码/真库证据裁决（成立/推翻+证据行号）；被推翻的假设按 blocker-triage 记 L1/实施决策，**绝不带着错误假设写代码**。
+- 把"新建一条真实数据走完整后端校验链"列入本 Phase Step 3 联调必测项（verifier 末尾还会真建数据兜底，但别把 400 留到那时才发现）。
+
 ## Output file
 
 Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate):
@@ -356,6 +375,9 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 ## 10. 字典/下拉组件数据源归属（多数据源项目必填；单库写 N/A）
 [恒查主库的封装组件清单 + 本 Phase 所在数据源语境 → 禁用/替代方案；跨数据源穿透的链式查询/通用工具]
 
+## 11. 跨端写入校验一致性（写既有端点/实体时必填；纯新增面写 N/A）
+[本 Phase 写入的既有字段的后端校验注解/白名单清单 + 前端将提交值域比对结论；[RECON-VERIFY] 假设逐条裁决（成立/推翻+证据行号）]
+
 ## ⚠️ 已识别陷阱（必须遵守）
 
 - [ ] 用 PostgreSQL 语法（不用 MySQL ENGINE/tinyint/反引号）
@@ -372,9 +394,10 @@ Write to `<worktree>/RECON.md` (one per worktree, frontend and backend separate)
 
 ## Constraints
 
-- **Must execute all 8 dimensions** (+ dimension 9 in brownfield); missing any one does not count as a qualified RECON
+- **Must execute all applicable dimensions**: 1-8 always; 9 in brownfield; 10 on multi-datasource projects; 11 whenever this Phase writes to pre-existing endpoints/entities (write N/A where not applicable) — missing any applicable one does not count as a qualified RECON
 - **brownfield 必须捕获设计系统**（主色/字体/圆角/间距/组件用法/样板页，在维度 4 内）——它是"新增/改进 UI 与既有系统风格保持一致"的基准；greenfield 无既有系统则留待实现时定一套连贯的（见 `fullstack-implementer` Step 2）
 - **brownfield 必须跑维度 9**（对真实 datasource 探已存在目标表的列定义分叉）——写代码/迁移前就要发现"旧表列装不下新值 / NOT NULL 没人填"，别等 INSERT 被 catch 吞掉才在交付后暴露；`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op，**不能当作建对了表的证据**
+- **写既有端点/实体必须跑维度 11**（v0.10.1）——前端将提交的值域 ⊆ 后端校验白名单要用 grep 证据核实；architect 标 `[RECON-VERIFY]` 的技术假设逐条裁决，被推翻的假设绝不带进代码
 - **"Cannot tell" is not an acceptable answer**; if you cannot tell, grep the existing code of the same type and look again
 - **No assumptions**: the project may use non-mainstream solutions (in-house ORM / in-house router); write whatever the recon finds
 - **Be honest**: if you cannot find it, write "unidentified"; do not fabricate

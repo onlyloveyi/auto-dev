@@ -80,6 +80,8 @@ Examples:
 2. 没问过 → **不发明**：取仓库既有样板中最保守的等价物（brownfield 沿现状基线；找不到样板 → 用最朴素的既有组件直排实现该功能）；
 3. 记入 `${TASK_DIR}/交付/实施决策.md`，条目标题打 **`[UX-PENDING]`** 标——delivery-manager 会把所有 `[UX-PENDING]` 条目提升到交付报告**顶部「UX 决策待确认」一节**，让用户第一屏看到 harness 替他拍过哪些板。
 
+> **Brief 段例外（v0.10.1）**：同类决策（交互形态级 UX / 推翻收窄需求假设 / 高风险面）若在 **Brief 的 architect 阶段**就暴露 → 走「例外即升级」`[必答][ARCH]` 定向问用户（见 `agents/architect.md`）——Brief 本来就是对齐段，升级不算打扰。**Run 中口径不变**：仍按上面 1→2→3 不打扰用户。
+
 **Handling**:
 1. **Prefer to follow the project's existing conventions** (grep existing code to learn)
 2. If no convention, pick the most common/most stable option

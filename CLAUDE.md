@@ -2,7 +2,7 @@
 
 > 把"需求文档 + 原型图"自动跑成"可交付代码 + 测试 + visual-verify + 安全审计 + PR"的一站式编排。
 >
-> 当前版本：**0.10.0**
+> 当前版本：**0.10.1**
 
 ## 核心理念
 
@@ -12,7 +12,7 @@
 Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气跑完）→ 终态汇报
 ```
 
-- **Brief**：topology-probe、需求理解、技术方案、阶段切片、模型档位选择 — 一次性对齐
+- **Brief**：topology-probe、需求理解、技术方案、阶段切片 — 一次性对齐。⭐ **唯一常态确认点在需求层**（v0.10.1）：需求理解 + 模型档/size + 验收环境三要素一次 confirm；architect 之后默认直进 Run，仅三类例外（交互形态 UX/推翻需求假设/高风险面）`[必答][ARCH]` 定向升级
 - **Run**：按**波次并行**（wave）dispatch fullstack-implementer——同波互不重叠的 Phase 各自 worktree 并发、波间按依赖序合并；遇到 L1/L2 问题不停（写阻塞登记/实施决策继续），只有 L0 致命才停
 - **终态**：先过**验收闭环**（主agent 判 e2e≥95% · 0 Critical · 0 未达标，没问题才收尾，不行就循环修/升级）→ delivery-manager 汇总报告，含 commit、测试报告、视觉对比、安全审计、待跟进清单
 
@@ -33,16 +33,17 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 | `/auto-dev:docs-consolidate` | 把 delivered 任务的增量需求规格整编进 `docs/00-需求/产品需求现状.md`（半自动真值层维护，v0.10）|
 | `/auto-dev:migrate-docs` | 老布局（≤v0.9 固定路径）docs/ 一次性迁移到 v2 真值层+任务档案（v0.10）|
 
-## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"；v0.9.4 UX 拍板权前置）
+## 11 个 Agent 架构（0.5 起合并；v0.6 加 done-check；v0.8 加 verifier；v0.9 Run 波次并行 + 验收闭环；v0.9.3 验收验真实行为消灭"假绿"；v0.9.4 UX 拍板权前置；v0.10.1 Brief 单确认+例外升级）
 
 ```
 主对话（用户在 Claude Code 里）
   │
   ├─ Brief 阶段（串行）
   │    ├─ topology-probe     sonnet/medium   ← 扫 repo 结构 + 8+2 项真值勘验（数据源/缓存/迁移/端口/profile/mock 漂移/登录加密/鉴权框架 + 环境可测性 env_gating/各环境迁移水位差 v0.9.3）
-  │    ├─ requirements-analyst   opus/xhigh      ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml（有登录→[必答]可登录测试账号 v0.9.3）
-  │    ├─ architect       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt
-  │    └─ ⛳ 等用户 confirm
+  │    ├─ requirements-analyst   opus/max        ← 读 PRD/原型，识别不确定项 + 输出原型功能清单 yaml（UX 决策必答 + 原始资料意图必答"照抄vs实现逻辑" + 验收环境三要素映射 v0.10.1）
+  │    ├─ ⛳ 唯一常态 confirm（需求层，v0.10.1 前移：模型档/size/不确定项/验收环境三要素硬前置）
+  │    ├─ architect       opus/max        ← 数据库+API契约（含 x-auth）+阶段切片+Phase-N-context/prompt（默认 auto-proceed；例外即升级 [必答][ARCH]：交互形态 UX/推翻需求假设/高风险面；技术假设标 [RECON-VERIFY] 交 recon 裁决 v0.10.1）
+  │    └─ （[ARCH] 例外项 >0 才定向 AskUserQuestion，0 条直进 Run）
   │
   └─ Run 阶段（按波次并行 wave）
        │
@@ -55,13 +56,13 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
        │
        ├─ done-check    sonnet/medium   ← 每 Phase 完成判定闸（独立跑 done_criteria，FAIL 回流调试；file-scope 基线=Phase off-vertex 非 develop v0.9.3）
        │
-       ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%；Type3 brownfield 打真库克隆非空库 v0.9.3）
+       ├─ e2e-engineer    opus/max        ← Run 末尾 5 类集成回归（硬卡点 95%；Type3 brownfield 打真库克隆非空库 v0.9.3；Type2 邻接冒烟 v0.9.4 + 异步竞态用例 v0.10.1）
        │
        ├─ security-auditor   opus/max        ← OWASP Top 10 全代码扫
        │
-       ├─ verifier ⭐      opus/max        ← 黑盒需求验收（产品经理/用户视角）：对着需求跑真实行为核验（持久化回真库查/抽取喂真实输入断言；未达标/疑问/通过/无法验证 v0.9.3），不审代码
+       ├─ verifier ⭐      opus/max        ← 黑盒需求验收（产品经理/用户视角）：对着需求跑真实行为核验（持久化回真库查/抽取喂真实输入断言；未达标/疑问/通过/无法验证 v0.9.3；E 类不伪造横切断言逐生成路径注入 v0.10.1），不审代码
        │
-       └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR（仅在验收闭环通过后才收尾）
+       └─ delivery-manager     sonnet/medium   ← 汇总+commit+(可选)PR+完成把握度清单（逐需求 5 维%+证据类型，v0.10.1；仅在验收闭环通过后才收尾）
 ```
 
 ### 历史教训：为什么合并到「fullstack-implementer」单 agent
@@ -78,7 +79,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 
 | Skill | 主要消费方 | 何时用 |
 |---|---|---|
-| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致；**v0.9.3：brownfield 加维度 9——对真库探已存在目标表的列定义分叉，过窄 varchar/NOT NULL 无默认/类型不符提前抓，`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op 不算建对**；**v0.9.4：维度 10——字典/下拉组件数据源归属，恒查主库的封装组件（如 JDictSelectTag）在 @DS 子库模块禁用**）|
+| **recon** ⭐ | fullstack-implementer Step 0 | 写代码前 grep 既有规范（DB 方言/命名/ORM/权限/前端栈/API 封装/i18n **+ 设计系统**），输出 RECON.md，**强制**（v0.9.2：brownfield 捕获既有设计系统供风格一致；**v0.9.3：brownfield 加维度 9——对真库探已存在目标表的列定义分叉，过窄 varchar/NOT NULL 无默认/类型不符提前抓，`CREATE TABLE IF NOT EXISTS` 对存量表是 no-op 不算建对**；**v0.9.4：维度 10——字典/下拉组件数据源归属，恒查主库的封装组件（如 JDictSelectTag）在 @DS 子库模块禁用**；**v0.10.1：维度 11——跨端写入校验一致性，前端将提交值域 ⊆ 后端 @Pattern/白名单用 grep 证据核实 + 裁决 architect 的 [RECON-VERIFY] 技术假设**）|
 | **visual-verify** ⭐ | fullstack-implementer Step 2.4 | 前端 commit 前用 preview 截图对比原型，对齐度 < 80% 不许 commit，**强制**；v0.9.2 无原型分支加**设计质量软闸**（丑/不友好/brownfield 风格不一致 → 调）；v0.9.4 加**同页组件一致性对照**（同表单同类控件同源同款、下拉真点开）+ **D 类 UX 启发式清单**（空态/死胡同/入口可见/贴边遮挡/反馈，有无原型都跑）|
 | **asset-archive** ⭐ | init 命令 Step 3.5 | 扫描项目根杂乱素材，按规则归到 `docs/<阶段>/`，必要时多模态识图 |
 | **prototype-parse** | requirements-analyst | 把 PNG/Figma 转成组件级规格 |
@@ -112,7 +113,7 @@ Brief 阶段（人参与）→ 你 confirm → Run 阶段（无打扰一口气�
 │           ├── 需求/  增量需求规格.md · 不确定项.md · 原型功能清单.yaml · 需求截图/ · 现状基线/ · 领域词表增量.md
 │           ├── 计划/  阶段切片.md · Phase-N-context/prompt.md · 风险登记.md · 数据库设计（增量）.md
 │           ├── 测试/  视觉对比/ · E2E用例/ · E2E报告/ · 安全审计.md
-│           └── 交付/  阻塞登记.md · 实施决策.md · 进度日志.md · 交付报告.md · 验收报告.md
+│           └── 交付/  阻塞登记.md · 实施决策.md · 进度日志.md · 交付报告.md · 验收报告.md · 完成把握度清单.md
 ├── .auto-dev/                   # 英文机房
 │   ├── tasks.yaml               # 任务注册表（取代 current-task）
 │   ├── run.lock/                # Run 互斥锁（取代 RUNNING）：owner + taskdir + heartbeat
@@ -277,6 +278,9 @@ ultracode = **session 级**最高档深思（Opus 4.7/4.8），**只作用于主
 | **UX 可枚举核验 + 数据源归属（v0.9.4）** | 验收 12/12 功能真行为全过，UI 核验却止于"元素在+能点"：JDictSelectTag 跨库下拉恒空、必填零选项死胡同、字数统计压按钮全漏 | visual-verify 加**同页组件一致性对照**（同表单同类控件必须同源同款、每个下拉真点开看有没有选项）+ **Threshold 4「D 类 UX 启发式清单」**（空态引导/必填死胡同/入口≤1 击可见/配色纪律/贴边遮挡/操作反馈——可枚举非审美，有无原型都跑）；verifier 同清单逐项出 AC（D 类）；recon **维度 10** 探字典/下拉组件数据源归属（恒查主库的封装组件在 @DS 子库模块禁用）；PRD 验收标准强制含空态/死胡同/反馈三类边界项 |
 | **邻接冒烟 + 环境兼容（v0.9.4）** | 被改造页面上带病的旧按钮（"输入即新建分类" @DS 穿透）没人点过就随交付上线；SSRF 纯 IP 黑名单在用户 fake-IP 真机误拦 OBS 合法域名（验收环境侥幸通过） | e2e Type2 加**邻接冒烟**——被改页面所有可点交互（**含未改动旧按钮**）各真实点击一次、断言无 5xx；security-auditor 红线**纯 IP 黑名单方案不过审**（须配可信域名白名单）；doctor check 17 **fake-IP 段检测**（公网域名解析落 198.18.0.0/15 即警告）；retro 加产物 mtime 过滤（防"零产物"误报）+ 同根 L2 提示 |
 | **docs 真值分层 + 任务档案制（v0.10）** ⭐ | 真实项目 4 轮后审计：固定文件名互相覆盖、4 种临场归档命名并存、全量真值缺失、多仓 docs 无版本控制、双窗口并发相撞 | docs = 真值层（累积）+ docs/tasks/<任务>（隔离档案）；Run 锁+排队自动接棒；docs 独立仓；migrate-docs 迁移老项目 |
+| **Brief 单确认 + architect 例外即升级（v0.10.1）** ⭐ | architect 完成后每轮都要用户 confirm，但本轮两个消费级误判用户在 confirm 里都判不动——PG-10"后端不校验"是深层技术假设、PG-15"抄文字 vs 做计算器"被写成惯例内落法；闸没兜住还打扰（用户建议②） | 唯一常态确认点前移到**需求层**（模型档/size/不确定项/验收环境三要素一起拍）；architect 默认 auto-proceed，仅三类例外 `[必答][ARCH]` 定向升级（交互形态 UX/推翻收窄需求假设/高风险面，禁自判"惯例内"）；**配闸 A**=requirements-analyst「原始资料意图必答」（给了 excel/公式/样本 → "照抄产物 vs 实现其逻辑"必答，PG-15 首因在需求层）；技术假设标 `[RECON-VERIFY]` 交 recon **维度 11 跨端写入校验一致性**用代码证据裁决（前端提交值域 ⊆ 后端 @Pattern 白名单），不问用户不拍死 |
+| **完成把握度清单（v0.10.1）** | 交付报告只有二元判定+一句话总结，"逐需求把握度%"要用户在对话里追着要才生成，而它才是"哪条要继续盯"的地图（用户建议①） | delivery-manager 标准交付物 `交付/完成把握度清单.md`：逐需求 5 维（需求理解/开发质量/测试/UI-UX/体验）综合% + 证据类型标注（活体/单测/代码核/仅结构，仅结构不计通过）+ <80% 自动置顶"建议你重点看" + 环境限制诚实栏；与验收报告互补（二元判定 vs 连续信心刻度） |
+| **不伪造横切断言 + 异步竞态回归（v0.10.1）** | delivered 后真机使用抓出：①"AI 汇总"无来源却编造具体成交额（58.8 万）并谎称"联网检索到"，R-04 被局部化、verifier 判通过没测这条；②用户"选用"候选未确认，切章回来被后台 generateOneSection 无条件覆盖（顺序脚本全绿抓不到竞态） | ①verifier 加 **E 类横切断言**逐生成/检索路径注入（无来源场景断言不含编造事实/不谎称来源 + 有来源抽样回溯）+ requirements-analyst 验收标准第④类边界项"不伪造"写进每个生成/检索功能；②e2e Type2 加**异步竞态用例**（正反两向）+ fullstack **异步回填红线**（后台写用户可编辑字段前查用户态；用户采纳/编辑即落库）；③验收环境三要素（账号/可写DB/外部key）升为 Brief confirm **硬前置**逐项核验，缺项红字预标「无法验证」（复盘 #6 白跑一轮） |
 
 ## Hook 列表（项目级 .claude/settings.json 启用）
 

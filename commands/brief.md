@@ -20,10 +20,11 @@ Execute all of "Phase 1: BRIEF" from the `/auto-dev:auto-dev` command:
 1. Parse input
 2. **§0.5 任务建档**（v0.10，铸双名 + 建 `TASK_DIR` 骨架 + 注册表登记——**dispatch 任何 agent 之前**，规范见下）
 3. Invoke `@topology-probe`
-4. Invoke `@requirements-analyst`
-5. Invoke `@architect`
-6. Model-tier selection
-7. Summary display（用户 confirm 通过后：注册表 status → `confirmed`，updated 刷新）
+4. Invoke `@requirements-analyst`（NEEDS-CLARIFY → 先走 §1.3.5 就绪闸澄清）
+5. **⛳ 需求层 confirm（唯一常态确认点，v0.10.1）**——模型档/size/task-type + 不确定项（含 UX 决策必答/原始资料意图必答）+ **验收环境三要素硬前置核验**（账号/可写DB/外部key，缺项红字预标「无法验证」），见 `auto-dev.md` §1.4；confirm 通过后注册表 status → `confirmed`，updated 刷新
+6. Invoke `@architect`（confirm 之后运行，默认 auto-proceed）
+7. **architect 例外升级闸**（`[必答][ARCH]` 条目 >0 才定向 AskUserQuestion——`auto-dev.md` §1.5b；0 条不打扰）
+8. Summary display（技术方案摘要**通报**，不再二次 confirm——`auto-dev.md` §1.6）
 
 ### §0.5 任务建档（v0.10，dispatch 任何 agent 之前）
 
@@ -134,7 +135,7 @@ Output:
 - docs/01-设计/技术决策.md（真值层，追加式，本轮条目带 [TASK_ID] 前缀）
 
 下一步：
-- 如对齐 OK，运行 /auto-dev:run 进入执行
+- 运行 /auto-dev:run 进入执行（需求层 confirm 已在 Brief 内完成，v0.10.1——run 不再二次确认）
 - 如需调整，编辑相关文档后再 /auto-dev:run
 ```
 
